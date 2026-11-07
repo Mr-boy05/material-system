@@ -19,8 +19,8 @@ from datetime import datetime, timedelta
 from typing import Optional, List
 
 # ==================== 版本信息 ====================
-VERSION = "3.12.27"
-VERSION_DATE = "2026-10-23"
+VERSION = "3.12.28"
+VERSION_DATE = "2026-11-07"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
 def load_env():
@@ -50,10 +50,109 @@ import bcrypt
 import openpyxl
 from io import BytesIO
 
+try:
+    from PIL import Image, ImageOps
+    PILLOW_AVAILABLE = True
+except Exception:
+    Image = None
+    ImageOps = None
+    PILLOW_AVAILABLE = False
+
 # ==================== 配置 ====================
 DATABASE_FILE = os.environ.get("DATABASE_FILE", "data/material.db")
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "static/uploads")
 MAX_UPLOAD_SIZE = 500 * 1024 * 1024  # 活动/技能文档上传上限：500MB
+
+# 图片压缩参数：原图长边 1600、JPEG 质量 82；列表用 360 长边缩略图
+IMAGE_MAX_EDGE = int(os.environ.get("IMAGE_MAX_EDGE", "1600"))
+IMAGE_THUMB_EDGE = int(os.environ.get("IMAGE_THUMB_EDGE", "360"))
+IMAGE_JPEG_QUALITY = int(os.environ.get("IMAGE_JPEG_QUALITY", "82"))
+IMAGE_UPLOAD_LIMIT = 30 * 1024 * 1024  # 单张图片上传上限：30MB
+
+
+def _load_image(raw: bytes):
+    """把上传的字节读成 PIL 图片（自动纠正手机照片方向），失败返回 None"""
+    if not PILLOW_AVAILABLE:
+        return None
+    try:
+        img = Image.open(BytesIO(raw))
+        img.load()
+        return ImageOps.exif_transpose(img)
+    except Exception:
+        return None
+
+
+def _encode_main_image(img, fmt: str) -> bytes:
+    buf = BytesIO()
+    if fmt == "PNG":
+        img.save(buf, format="PNG", optimize=True)
+    else:
+        img.save(buf, format="JPEG", quality=IMAGE_JPEG_QUALITY, optimize=True, progressive=True)
+    return buf.getvalue()
+
+
+def _make_thumb_bytes(img) -> bytes:
+    """生成缩略图：长边 360，透明图铺白底，统一输出 JPEG"""
+    thumb = img.copy()
+    thumb.thumbnail((IMAGE_THUMB_EDGE, IMAGE_THUMB_EDGE), Image.LANCZOS)
+    if thumb.mode in ("RGBA", "LA", "P"):
+        thumb = thumb.convert("RGBA")
+        bg = Image.new("RGB", thumb.size, (255, 255, 255))
+        bg.paste(thumb, mask=thumb.split()[-1])
+        thumb = bg
+    elif thumb.mode != "RGB":
+        thumb = thumb.convert("RGB")
+    buf = BytesIO()
+    thumb.save(buf, format="JPEG", quality=78, optimize=True, progressive=True)
+    return buf.getvalue()
+
+
+def _save_uploaded_image(raw: bytes, orig_ext: str) -> dict:
+    """
+    保存上传图片：自动压缩（长边 1600 / JPEG 82）并生成缩略图。
+    非图片或压缩失败时按原文件保存，保证上传功能不中断。
+    """
+    stem = uuid.uuid4().hex
+    original_size = len(raw)
+    img = _load_image(raw)
+    out_ext = (orig_ext or ".jpg").lower()
+    compressed = False
+    if img is not None:
+        has_alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
+        fmt = "PNG" if has_alpha else "JPEG"
+        if max(img.size) > IMAGE_MAX_EDGE:
+            img.thumbnail((IMAGE_MAX_EDGE, IMAGE_MAX_EDGE), Image.LANCZOS)
+        if fmt == "JPEG" and img.mode != "RGB":
+            img = img.convert("RGB")
+        data = _encode_main_image(img, fmt)
+        if len(data) <= original_size:
+            out_ext = ".png" if fmt == "PNG" else ".jpg"
+            compressed = True
+        else:
+            # 已经很小或已优化过的图，保留原文件
+            data = raw
+        try:
+            thumb = _make_thumb_bytes(img)
+            thumb_dir = os.path.join(UPLOAD_DIR, "thumbs")
+            os.makedirs(thumb_dir, exist_ok=True)
+            with open(os.path.join(thumb_dir, stem + "_thumb.jpg"), "wb") as f:
+                f.write(thumb)
+        except Exception:
+            pass
+    else:
+        data = raw
+    filename = stem + out_ext
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    with open(os.path.join(UPLOAD_DIR, filename), "wb") as f:
+        f.write(data)
+    return {
+        "url": f"/uploads/{filename}",
+        "thumb_url": f"/thumb/{filename}",
+        "filename": filename,
+        "size": len(data),
+        "original_size": original_size,
+        "compressed": compressed,
+    }
 SECRET_KEY = os.environ.get("SECRET_KEY", "material-system-secret-key-change-me-in-production")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = 24 * 7
@@ -1745,12 +1844,11 @@ def public_get_borrowed(req: LoginRequest, conn=Depends(get_db)):
 # ---------- 图片上传 ----------
 @app.post("/api/upload")
 async def upload_image(file: UploadFile = File(...), user=Depends(get_current_user)):
+    raw = await file.read()
+    if len(raw) > IMAGE_UPLOAD_LIMIT:
+        raise HTTPException(status_code=413, detail=f"图片大小不能超过{IMAGE_UPLOAD_LIMIT // (1024 * 1024)}MB")
     ext = os.path.splitext(file.filename)[1] or ".jpg"
-    filename = f"{uuid.uuid4().hex}{ext}"
-    filepath = os.path.join(UPLOAD_DIR, filename)
-    with open(filepath, "wb") as f:
-        f.write(await file.read())
-    return {"url": f"/uploads/{filename}", "filename": filename}
+    return _save_uploaded_image(raw, ext)
 
 # ---------- 领取 ----------
 @app.post("/api/borrow")
@@ -2307,15 +2405,15 @@ def batch_delete_materials(req: dict, conn=Depends(get_db), user=Depends(get_cur
 def update_material_image(material_id: str, file: UploadFile = File(...), conn=Depends(get_db), user=Depends(get_current_user)):
     if user["role"] != "admin":
         raise HTTPException(status_code=403, detail="只有管理员可以修改物资图片")
+    raw = file.file.read()
+    if len(raw) > IMAGE_UPLOAD_LIMIT:
+        raise HTTPException(status_code=413, detail=f"图片大小不能超过{IMAGE_UPLOAD_LIMIT // (1024 * 1024)}MB")
     ext = os.path.splitext(file.filename)[1] or ".jpg"
-    filename = f"{uuid.uuid4().hex}{ext}"
-    filepath = os.path.join(UPLOAD_DIR, filename)
-    with open(filepath, "wb") as f:
-        f.write(file.file.read())
+    saved = _save_uploaded_image(raw, ext)
     cur = conn.cursor()
-    cur.execute("UPDATE materials SET image=? WHERE id=?", (f"/uploads/{filename}", material_id))
+    cur.execute("UPDATE materials SET image=? WHERE id=?", (saved["url"], material_id))
     conn.commit()
-    return {"success": True, "message": "图片更新成功", "image": f"/uploads/{filename}"}
+    return {"success": True, "message": "图片更新成功", "image": saved["url"], "thumb_url": saved["thumb_url"]}
 
 # ---------- 数据备份 ----------
 @app.get("/api/backup")
@@ -3438,12 +3536,61 @@ def delete_tool_link(link_id: str, conn=Depends(get_db), user=Depends(get_curren
     return {"success": True, "message": "小工具已删除"}
 
 # ==================== 静态文件 ====================
-app.mount("/static", StaticFiles(directory="static"), name="static")
+class CachedStaticFiles(StaticFiles):
+    """静态文件加浏览器缓存头，减少重复访问产生的公网流量"""
+
+    def __init__(self, *args, max_age: int = 86400, **kwargs):
+        self.max_age = max_age
+        super().__init__(*args, **kwargs)
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = f"public, max-age={self.max_age}"
+        return response
+
+
+@app.get("/thumb/{filename}")
+def get_thumbnail(filename: str):
+    """列表缩略图：优先读已生成的缩略图，老图片按需生成并缓存"""
+    safe_name = os.path.basename(filename)
+    if not safe_name or safe_name != filename:
+        raise HTTPException(status_code=404, detail="文件不存在")
+    src_path = os.path.join(UPLOAD_DIR, safe_name)
+    if not os.path.isfile(src_path):
+        raise HTTPException(status_code=404, detail="文件不存在")
+    stem, _ = os.path.splitext(safe_name)
+    thumb_dir = os.path.join(UPLOAD_DIR, "thumbs")
+    thumb_path = os.path.join(thumb_dir, stem + "_thumb.jpg")
+    need_build = (not os.path.exists(thumb_path)) or (os.path.getmtime(thumb_path) < os.path.getmtime(src_path))
+    if need_build:
+        os.makedirs(thumb_dir, exist_ok=True)
+        generated = None
+        if PILLOW_AVAILABLE:
+            try:
+                img = Image.open(src_path)
+                img.load()
+                img = ImageOps.exif_transpose(img)
+                generated = _make_thumb_bytes(img)
+            except Exception:
+                generated = None
+        if generated is None:
+            return FileResponse(src_path, headers={"Cache-Control": "public, max-age=86400"})
+        with open(thumb_path, "wb") as f:
+            f.write(generated)
+    return FileResponse(
+        thumb_path,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
+
+
+app.mount("/static", CachedStaticFiles(directory="static", max_age=86400), name="static")
 
 # 上传文件目录
 UPLOAD_DIR = os.path.join(os.path.dirname(DATABASE_FILE), "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+app.mount("/uploads", CachedStaticFiles(directory=UPLOAD_DIR, max_age=31536000), name="uploads")
 
 @app.get("/")
 def index():

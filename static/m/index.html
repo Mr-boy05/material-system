@@ -958,7 +958,7 @@
                     if (!data.length) { box.innerHTML='<div style="text-align:center;padding:40px;color:#999">未找到相关物资</div>'; return; }
                     box.innerHTML = data.map(m=>{
                         const img = m.image 
-                            ? `<img src="${m.image}" class="img" style="cursor:pointer;" onclick="event.stopPropagation();viewImage('${m.image}','${m.name}')" title="点击放大">` 
+                            ? `<img src="${thumbOf(m.image)}" class="img" loading="lazy" decoding="async" style="cursor:pointer;" onclick="event.stopPropagation();viewImage('${m.image}','${m.name}')" title="点击放大">` 
                             : `<div class="img-ph" style="cursor:pointer;" onclick="event.stopPropagation();uploadMatImage('${m.id}')" title="点击上传图片">📷</div>`;
                         const delBtn = isAdmin ? `<button class="btn-danger" style="padding:5px 12px;font-size:12px;" onclick="event.stopPropagation();deleteMaterial('${m.id}','${m.name}')">删除</button>` : '';
                         // 位置显示
@@ -1770,6 +1770,12 @@
         }
 
         // 图片放大查看
+        // 列表缩略图地址：/uploads/xxx -> /thumb/xxx
+        function thumbOf(u) {
+            if (!u) return '';
+            const m = /^\/uploads\/([^\/]+)$/.exec(u);
+            return m ? '/thumb/' + encodeURIComponent(m[1]) : u;
+        }
         function viewImage(src, name) {
             document.getElementById('viewImgSrc').src = src;
             document.getElementById('viewImgName').textContent = name || '图片查看';

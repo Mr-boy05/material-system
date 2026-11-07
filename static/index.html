@@ -1988,7 +1988,7 @@
                 if (!filtered.length) { tbody.innerHTML='<tr><td colspan="10" class="empty">暂无物资</td></tr>'; return; }
                 let rows = [];
                 filtered.forEach(m=>{
-                    let img = m.image ? `<img src="${m.image}" class="mat-img" style="cursor:pointer;" onclick="viewImage('${m.image}','${m.name}')" title="点击放大">` : `<div class="mat-img-ph">📷</div>`;
+                    let img = m.image ? `<img src="${thumbOf(m.image)}" class="mat-img" loading="lazy" decoding="async" style="cursor:pointer;" onclick="viewImage('${m.image}','${m.name}')" title="点击放大">` : `<div class="mat-img-ph">📷</div>`;
                     let nameHtml = `<strong>${m.name}</strong>`;
                     let actionBtns = isAdmin 
                         ? `<button class="btn btn-sm" style="background:#e3f2fd;color:#1976d2;margin-right:4px;" onclick="openEditMaterial('${m.id}')">编辑</button><button class="btn btn-sm" style="background:#f0f0f0;color:#666;margin-right:4px;" onclick="showQR('${m.id}','${m.name}','${m.qr_code}')">二维码</button><button class="btn btn-sm btn-danger" onclick="deleteMaterial('${m.id}','${m.name}')">删除</button>`
@@ -2040,7 +2040,7 @@
             if (!data.length) { tbody.innerHTML='<tr><td colspan="8" class="empty">暂无物资</td></tr>'; return; }
             tbody.innerHTML = data.map(m=>{
                 let sc = m.available_stock===0?'stock-out':m.available_stock<=5?'stock-low':'stock-ok';
-                let img = m.image ? `<img src="${m.image}" class="mat-img" style="cursor:pointer;" onclick="viewImage('${m.image}','${m.name}')" title="点击放大">` : `<div class="mat-img-ph">📦</div>`;
+                let img = m.image ? `<img src="${thumbOf(m.image)}" class="mat-img" loading="lazy" decoding="async" style="cursor:pointer;" onclick="viewImage('${m.image}','${m.name}')" title="点击放大">` : `<div class="mat-img-ph">📦</div>`;
                 let selectBtn = m.available_stock > 0
                     ? `<button class="btn btn-sm btn-primary" onclick="selectBorrowMaterial('${m.id}')">选择</button>`
                     : `<button class="btn btn-sm" style="background:#f0f0f0;color:#999;cursor:not-allowed;" disabled>库存不足</button>`;
@@ -2172,7 +2172,7 @@
                         st = `<span class="status-completed">已归还</span>`;
                     }
                     if (r.remark) st += `<div style="font-size:11px;color:#999;margin-top:3px;">${r.remark}</div>`;
-                    const imgs = (r.borrow_image?`<img src="${r.borrow_image}" class="record-img" style="cursor:pointer;" onclick="viewImage('${r.borrow_image}','领取图片')" title="点击放大">`:'') + (r.return_image?`<img src="${r.return_image}" class="record-img" style="cursor:pointer;" onclick="viewImage('${r.return_image}','归还图片')" title="点击放大">`:'');
+                    const imgs = (r.borrow_image?`<img src="${thumbOf(r.borrow_image)}" class="record-img" style="cursor:pointer;" onclick="viewImage('${r.borrow_image}','领取图片')" title="点击放大">`:'') + (r.return_image?`<img src="${thumbOf(r.return_image)}" class="record-img" style="cursor:pointer;" onclick="viewImage('${r.return_image}','归还图片')" title="点击放大">`:'');
                     const userDisplay = r.user_role === 'admin'
                         ? `<span class="user-with-role">${r.user_name}<span class="role-tag">管理员</span></span>`
                         : r.user_name;
@@ -2491,6 +2491,12 @@
         }
         function resetFilter(){ document.getElementById('filterKeyword').value=''; matFilters={}; matSort={col:null,dir:1}; loadMaterials(); }
 
+        // 列表缩略图地址：/uploads/xxx -> /thumb/xxx（老图片也会按需生成）
+        function thumbOf(u) {
+            if (!u) return '';
+            const m = /^\/uploads\/([^\/]+)$/.exec(u);
+            return m ? '/thumb/' + encodeURIComponent(m[1]) : u;
+        }
         function viewImage(src, name){
             document.getElementById('viewImgSrc').src = src;
             document.getElementById('viewImgName').textContent = name || '物资图片';

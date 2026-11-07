@@ -524,6 +524,12 @@ if (!token || currentUser.role !== 'admin' || !sessionLoggedIn) {
     window.location.href = '/m/login';
 }
 
+// 列表缩略图地址：/uploads/xxx -> /thumb/xxx
+function thumbOf(u) {
+    if (!u) return '';
+    const m = /^\/uploads\/([^\/]+)$/.exec(u);
+    return m ? '/thumb/' + encodeURIComponent(m[1]) : u;
+}
 function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
@@ -789,7 +795,7 @@ async function loadMaterials() {
         list.innerHTML = listData.map(m => {
             const stockClass = m.available_stock === 0 ? 'stock-out' : (m.available_stock <= 5 ? 'stock-low' : 'stock-ok');
             const imgHtml = m.image 
-                ? `<img src="${m.image}" class="mat-img" onclick="viewMatImage('${m.image}','${m.name}')" style="cursor:pointer;">`
+                ? `<img src="${thumbOf(m.image)}" class="mat-img" loading="lazy" decoding="async" onclick="viewMatImage('${m.image}','${m.name}')" style="cursor:pointer;">`
                 : `<div class="mat-img-ph" onclick="uploadMatImage('${m.id}')" style="cursor:pointer;" title="点击上传图片">📷</div>`;
             // 多位置库存显示（可点击编辑）
             let locationsHtml = '';
