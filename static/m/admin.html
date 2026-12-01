@@ -229,6 +229,7 @@
     <div class="nav-bar"><div class="back" onclick="switchTabByName('dashboard')">←</div><div class="title">物资管理</div><div class="action" onclick="showAddMaterial()">+ 新增</div></div>
     <div class="search-bar">
         <input type="text" id="searchInput" placeholder="搜索物资名称、编号..." oninput="loadMaterials()">
+        <button class="mob-filter-btn" onclick="openCabinetModal()">🗄️ 板块</button>
         <button class="mob-filter-btn" id="mobFilterBtn" onclick="openMobMatFilter()">筛选<span class="dot" id="mobFilterDot" style="display:none;"></span></button>
     </div>
     <div id="mobMatFilterBar" style="display:none;">已筛选 <b id="mobMatFilterCount">0</b> 项 <span class="clr" onclick="clearMobMatFilter()">✕ 清除</span></div>
@@ -334,6 +335,13 @@
         </div>
         <div class="form-group"><label>单位</label><input type="text" id="newMatUnit" value="个" placeholder="个/台/支"></div>
         <div class="form-group">
+            <label>物资室 / 柜子（可选）</label>
+            <div style="display:flex;gap:6px;">
+                <select id="newMatCabRoom" onchange="onAdminAddCabRoom()" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;"></select>
+                <select id="newMatCabinet" onchange="onAdminAddCabinet()" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;"></select>
+            </div>
+        </div>
+        <div class="form-group">
             <label>存放位置与库存 <span class="req">*</span></label>
             <div id="newMatLocationRows">
                 <div class="loc-row" style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
@@ -378,7 +386,13 @@
         <div class="form-group"><label>单位</label><input type="text" id="editMatUnit"></div>
         <div class="form-group"><label>总库存数量</label><input type="number" id="editMatStock" min="0"><div style="font-size:12px;color:#999;margin-top:4px;">修改总库存会同步调整可用库存</div></div>
         <div class="form-group"><label>当前可用库存</label><input type="text" id="editMatAvailable" disabled style="background:#f5f5f5;"></div>
-        <div class="form-group"><label>存放位置</label><input type="text" id="editMatLocation"></div>
+        <div class="form-group"><label>物资室 / 柜子</label>
+            <div style="display:flex;gap:6px;">
+                <select id="editCabRoom" onchange="onAdminEditCabRoom()" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;"></select>
+                <select id="editCabinet" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;"></select>
+            </div>
+        </div>
+        <div class="form-group"><label>存放位置（未选柜子时可手动填写）</label><input type="text" id="editMatLocation"></div>
         <div class="form-group"><label>物资图片</label>
             <img id="editMatPreview" style="max-width:100%;max-height:150px;border-radius:8px;margin-bottom:8px;display:none;">
             <button class="btn-full ghost" onclick="document.getElementById('editMatImage').click()">📷 上传/更换图片</button>
@@ -497,6 +511,34 @@
             </div>
         </div>
         <button class="btn-full ghost" onclick="closeModal('mobLocationModal')">关闭</button>
+    </div>
+</div>
+
+<!-- 板块（柜子）管理弹窗 -->
+<div class="modal-mask" id="cabinetModal">
+    <div class="modal" style="max-height:80vh;overflow-y:auto;">
+        <div class="modal-title">🗄️ 板块（柜子）管理</div>
+        <div style="display:flex;gap:8px;margin:8px 0 12px;">
+            <button class="btn-sm primary" style="flex:1;" onclick="openCabinetForm()">+ 新增板块</button>
+        </div>
+        <div id="cabinetList" style="margin-bottom:12px;"><div style="text-align:center;color:#999;padding:20px;">加载中...</div></div>
+        <div id="cabinetForm" style="display:none;margin:12px 0;padding:12px;background:#f5f5f5;border-radius:8px;">
+            <input type="hidden" id="cabId">
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+                <input type="text" id="cabRoom" placeholder="物资室，如 607物资室" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;">
+                <input type="text" id="cabLabel" placeholder="柜子编号，如 1号柜子" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;">
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+                <input type="text" id="cabCategory" placeholder="类别，如 文具用品" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;">
+                <input type="number" id="cabSortOrder" placeholder="排序" value="0" min="0" style="width:90px;padding:10px;border:1px solid #ddd;border-radius:8px;">
+            </div>
+            <textarea id="cabDescription" rows="2" placeholder="划分说明（该柜放什么）" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;resize:vertical;margin-bottom:8px;"></textarea>
+            <div style="display:flex;gap:8px;">
+                <button class="btn-sm primary" onclick="saveCabinet()">保存</button>
+                <button class="btn-sm ghost" onclick="hideCabinetForm()">取消</button>
+            </div>
+        </div>
+        <button class="btn-full ghost" onclick="closeModal('cabinetModal')">关闭</button>
     </div>
 </div>
 
@@ -703,7 +745,11 @@ let mobMatFilterPending = {};
 
 function mobMatColVal(m, f){
     if (f==='condition') return [m.condition || '正常'];
-    if (f==='location') return (m.locations && m.locations.length ? m.locations.map(l=>l.location) : [m.location || '-']);
+    if (f==='location') {
+        const arr = m.locations && m.locations.length ? m.locations.map(l=>l.location) : [m.location || '-'];
+        if (m.cabinet) arr.unshift(m.cabinet.room + ' · ' + m.cabinet.label);
+        return arr;
+    }
     if (f==='operator') return [m.operator || '-'];
     return [];
 }
@@ -797,6 +843,8 @@ async function loadMaterials() {
             const imgHtml = m.image 
                 ? `<img src="${thumbOf(m.image)}" class="mat-img" loading="lazy" decoding="async" onclick="viewMatImage('${m.image}','${m.name}')" style="cursor:pointer;">`
                 : `<div class="mat-img-ph" onclick="uploadMatImage('${m.id}')" style="cursor:pointer;" title="点击上传图片">📷</div>`;
+            // 柜子板块信息
+            const _cabBlock = m.cabinet ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #f0f0f0;font-size:12px;color:#1976d2;">🏠 ${esc(m.cabinet.room)} · ${esc(m.cabinet.label)}${m.cabinet.category?'（'+esc(m.cabinet.category)+'）':''}</div>` : '';
             // 多位置库存显示（可点击编辑）
             let locationsHtml = '';
             if (m.locations && m.locations.length > 0) {
@@ -825,6 +873,7 @@ async function loadMaterials() {
                     <span>${condTag(m.condition)}</span>
                     <span>👤 ${m.operator || '未知'}</span>
                 </div>
+                ${_cabBlock}
                 ${locationsHtml}
                 <div class="actions">
                     <button class="btn-sm" style="background:#e3f2fd;color:#1976d2;" onclick="openEditMaterial('${m.id}')">✏️ 编辑</button>
@@ -976,6 +1025,96 @@ function uploadMatImage(materialId) {
 let editMatImage = '';
 let allMaterialsList = [];
 
+// ===== 物资室板块（柜子） =====
+let cabinets = [];
+function cabinetById(id){ return cabinets.find(c=>c.id===id); }
+function loadCabinets(){
+    return api('/api/cabinets').then(r=>r.json()).then(d=>{ cabinets=Array.isArray(d)?d:[]; refreshAdminCabSelects(); }).catch(()=>{});
+}
+function cabinetRooms(){ return [...new Set(cabinets.map(c=>c.room).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'zh')); }
+function fillAdminRoomSelect(sel, keep){
+    if(!sel) return;
+    const cur = keep!==undefined?keep:sel.value;
+    sel.innerHTML='<option value="">不指定柜子</option>'+cabinetRooms().map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('');
+    if(cur) sel.value=cur;
+}
+function fillAdminCabSelect(cabSel, room, keep){
+    if(!cabSel) return;
+    const list=room?cabinets.filter(c=>c.room===room):cabinets;
+    cabSel.innerHTML='<option value="">不指定柜子</option>'+list.map(c=>`<option value="${esc(c.id)}">${esc(c.label)}${c.category?'（'+esc(c.category)+'）':''}</option>`).join('');
+    if(keep) cabSel.value=keep;
+}
+function refreshAdminCabSelects(){
+    const ar=document.getElementById('newMatCabRoom'), ac=document.getElementById('newMatCabinet');
+    if(ar){ fillAdminRoomSelect(ar,ar.value); fillAdminCabSelect(ac,ar.value,ac.value); }
+    const er=document.getElementById('editCabRoom'), ec=document.getElementById('editCabinet');
+    if(er){ fillAdminRoomSelect(er,er.value); fillAdminCabSelect(ec,er.value,ec.value); }
+}
+function onAdminAddCabRoom(){ const ar=document.getElementById('newMatCabRoom'), ac=document.getElementById('newMatCabinet'); fillAdminCabSelect(ac,ar.value,''); syncAdminAddLoc(); }
+function onAdminAddCabinet(){ syncAdminAddLoc(); }
+function syncAdminAddLoc(){
+    const cab=cabinetById(document.getElementById('newMatCabinet').value);
+    const first=document.querySelector('#newMatLocationRows .loc-name');
+    if(first) first.value=cab?[cab.room,cab.label].join(' · '):'';
+}
+function onAdminEditCabRoom(){ const er=document.getElementById('editCabRoom'), ec=document.getElementById('editCabinet'); fillAdminCabSelect(ec,er.value,''); }
+function openCabinetModal(){ renderCabinetList(); document.getElementById('cabinetModal').classList.add('show'); }
+function renderCabinetList(){
+    const box=document.getElementById('cabinetList');
+    if(!box) return;
+    if(!cabinets.length){ box.innerHTML='<div style="text-align:center;color:#999;padding:20px;">暂无板块，点击「+ 新增板块」划分物资室与柜子</div>'; return; }
+    const groups={};
+    cabinets.forEach(c=>{(groups[c.room]=groups[c.room]||[]).push(c);});
+    box.innerHTML=Object.keys(groups).sort().map(room=>{
+        const rows=groups[room].map(c=>`
+            <div style="padding:10px;border:1px solid #eee;border-radius:8px;margin-bottom:8px;background:#fff;">
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <div style="flex:1;min-width:0;">
+                        <div><strong>${esc(c.label)}</strong>${c.category?` <span style="background:#e3f2fd;color:#1976d2;padding:1px 8px;border-radius:10px;font-size:11px;margin-left:4px;">${esc(c.category)}</span>`:''}</div>
+                        ${c.description?`<div style="font-size:12px;color:#666;margin-top:3px;">${esc(c.description)}</div>`:''}
+                    </div>
+                    <span style="font-size:12px;color:#999;white-space:nowrap;">${c.material_count} 件</span>
+                    <button class="btn-sm" style="background:#e3f2fd;color:#1976d2;" onclick="openCabinetForm('${c.id}')">编辑</button>
+                    <button class="btn-sm danger" onclick="deleteCabinet('${c.id}','${esc(c.label)}')">删除</button>
+                </div>
+            </div>`).join('');
+        return `<div style="margin-bottom:14px;"><div style="font-weight:600;margin-bottom:8px;">🏠 ${esc(room)}</div>${rows}</div>`;
+    }).join('');
+}
+function openCabinetForm(id){
+    const cab=id?cabinetById(id):null;
+    document.getElementById('cabId').value=id||'';
+    document.getElementById('cabRoom').value=cab?cab.room:'';
+    document.getElementById('cabLabel').value=cab?cab.label:'';
+    document.getElementById('cabCategory').value=cab?cab.category:'';
+    document.getElementById('cabDescription').value=cab?cab.description:'';
+    document.getElementById('cabSortOrder').value=cab?cab.sort_order:0;
+    document.getElementById('cabinetForm').style.display='block';
+}
+function hideCabinetForm(){ document.getElementById('cabinetForm').style.display='none'; }
+async function saveCabinet(){
+    const room=document.getElementById('cabRoom').value.trim();
+    const label=document.getElementById('cabLabel').value.trim();
+    if(!room||!label){ showToast('物资室与柜子编号不能为空'); return; }
+    const body={room,label,category:document.getElementById('cabCategory').value.trim(),description:document.getElementById('cabDescription').value.trim(),sort_order:parseInt(document.getElementById('cabSortOrder').value)||0};
+    const id=document.getElementById('cabId').value;
+    try{
+        const res=await api(id?'/api/cabinets/'+id:'/api/cabinets',{method:id?'PUT':'POST','headers':{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        const data=await res.json();
+        if(res.ok){ showToast('保存成功'); hideCabinetForm(); loadCabinets().then(renderCabinetList); }
+        else showToast(data.detail||'保存失败');
+    }catch(e){ showToast('网络错误'); }
+}
+async function deleteCabinet(id,label){
+    if(!confirm('确定删除柜子「'+label+'」吗？删除前请确保该柜子下已无物资。')) return;
+    try{
+        const res=await api('/api/cabinets/'+id,{method:'DELETE'});
+        const data=await res.json();
+        if(res.ok){ showToast('已删除'); loadCabinets().then(renderCabinetList); }
+        else showToast(data.detail||'删除失败');
+    }catch(e){ showToast('网络错误'); }
+}
+
 function openEditMaterial(id) {
     const m = allMaterialsList.find(x=>x.id===id);
     if (!m) return;
@@ -987,6 +1126,9 @@ function openEditMaterial(id) {
     document.getElementById('editMatStock').value = m.total_stock;
     document.getElementById('editMatAvailable').value = m.available_stock;
     document.getElementById('editMatLocation').value = m.location || '';
+    const er=document.getElementById('editCabRoom'), ec=document.getElementById('editCabinet');
+    if(m.cabinet){ fillAdminRoomSelect(er,m.cabinet.room); fillAdminCabSelect(ec,m.cabinet.room,m.cabinet.id); }
+    else { fillAdminRoomSelect(er,''); fillAdminCabSelect(ec,'',''); }
     editMatImage = m.image || '';
     const preview = document.getElementById('editMatPreview');
     if (m.image) { preview.src = m.image; preview.style.display='block'; }
@@ -1033,6 +1175,7 @@ async function submitEditMat() {
         unit: document.getElementById('editMatUnit').value.trim() || '个',
         total_stock: parseInt(document.getElementById('editMatStock').value) || 0,
         location: document.getElementById('editMatLocation').value.trim(),
+        cabinet_id: document.getElementById('editCabinet').value || '',
         image: editMatImage
     };
     try {
@@ -1064,6 +1207,8 @@ function showAddMaterial() {
     document.getElementById('newMatQrCode').value='';
     document.getElementById('newMatCondition').value='正常';
     document.getElementById('newMatUnit').value='个';
+    fillAdminRoomSelect(document.getElementById('newMatCabRoom'),'');
+    fillAdminCabSelect(document.getElementById('newMatCabinet'),'','');
     document.getElementById('addMatModal').classList.add('show');
 }
 
@@ -1147,6 +1292,7 @@ async function addMaterial() {
         unit: document.getElementById('newMatUnit').value.trim() || '个',
         total_stock,
         locations,
+        cabinet_id: document.getElementById('newMatCabinet').value || '',
         image: newMatImage
     };
     try {
@@ -1310,6 +1456,7 @@ async function loadMobCohorts() {
 // 打开添加用户弹窗前加载届别
 const _origShowAddUser = window.showAddUser ? window.showAddUser : null;
 window.addEventListener('DOMContentLoaded', loadMobCohorts);
+window.addEventListener('DOMContentLoaded', loadCabinets);
 
 async function addUser() {
     const username = document.getElementById('newUserName').value.trim();

@@ -19,8 +19,8 @@ from datetime import datetime, timedelta
 from typing import Optional, List
 
 # ==================== 版本信息 ====================
-VERSION = "3.12.28"
-VERSION_DATE = "2026-11-07"
+VERSION = "3.12.29"
+VERSION_DATE = "2026-12-01"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
 def load_env():
@@ -298,6 +298,26 @@ def init_db():
             loc_id = str(uuid.uuid4())
             c.execute("INSERT INTO material_locations (id, material_id, location, stock) VALUES (?, ?, ?, ?)",
                       (loc_id, m["id"], m["location"], m["total_stock"]))
+
+    # 物资室柜子（板块）表：先按物资室划分，室内再按柜子/类别细分
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS cabinets (
+            id TEXT PRIMARY KEY,
+            room TEXT NOT NULL,
+            label TEXT NOT NULL,
+            category TEXT DEFAULT '',
+            description TEXT DEFAULT '',
+            sort_order INTEGER DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(room, label)
+        )
+    """)
+    # 兼容旧库：materials 补充 cabinet_id 列
+    try:
+        c.execute("SELECT cabinet_id FROM materials LIMIT 1")
+    except Exception:
+        c.execute("ALTER TABLE materials ADD COLUMN cabinet_id TEXT DEFAULT ''")
+
     conn.commit()
 
     # 领用归还表
@@ -582,6 +602,7 @@ class MaterialCreate(BaseModel):
     location: Optional[str] = ""
     image: Optional[str] = ""
     qr_code: Optional[str] = ""
+    cabinet_id: Optional[str] = ""
     locations: list = []  # 多位置：[{"location": "A柜", "stock": 10}, ...]
 
 class MaterialUpdate(BaseModel):
@@ -593,6 +614,7 @@ class MaterialUpdate(BaseModel):
     location: Optional[str] = None
     image: Optional[str] = None
     qr_code: Optional[str] = None
+    cabinet_id: Optional[str] = None
 
 class BorrowRequest(BaseModel):
     material_id: str
@@ -1458,6 +1480,20 @@ class LocationRequest(BaseModel):
     location: str
     stock: int = 0
 
+class CabinetCreate(BaseModel):
+    room: str
+    label: str
+    category: Optional[str] = ""
+    description: Optional[str] = ""
+    sort_order: int = 0
+
+class CabinetUpdate(BaseModel):
+    room: Optional[str] = None
+    label: Optional[str] = None
+    category: Optional[str] = None
+    description: Optional[str] = None
+    sort_order: Optional[int] = None
+
 @app.post("/api/materials/{material_id}/locations")
 def add_material_location(material_id: str, req: LocationRequest, conn=Depends(get_db), user=Depends(get_current_user)):
     if user["role"] != "admin":
@@ -1544,15 +1580,137 @@ def delete_material_location(material_id: str, loc_id: str, conn=Depends(get_db)
         conn.rollback()
         raise HTTPException(status_code=500, detail=f"删除失败：{str(e)}")
 
-@app.get("/api/materials")
-def list_materials(conn=Depends(get_db), user=Depends(get_current_user)):
+def get_cabinet_dict(cur, cabinet_id):
+    """获取物资所属板块（柜子）信息"""
+    if not cabinet_id:
+        return None
+    cur.execute("SELECT id, room, label, category, description, sort_order FROM cabinets WHERE id=?", (cabinet_id,))
+    row = cur.fetchone()
+    return dict(row) if row else None
+
+def cabinet_display_name(cab):
+    if not cab:
+        return ""
+    return " · ".join([p for p in (cab.get("room"), cab.get("label")) if p])
+
+@app.get("/api/cabinets")
+def list_cabinets(conn=Depends(get_db), user=Depends(get_current_user)):
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator, created_at
-        FROM materials ORDER BY created_at DESC
+        SELECT ca.id, ca.room, ca.label, ca.category, ca.description, ca.sort_order,
+               (SELECT COUNT(*) FROM materials m WHERE m.cabinet_id=ca.id) AS material_count
+        FROM cabinets ca
+        ORDER BY ca.room, ca.sort_order, ca.label
     """)
+    return [dict(r) for r in cur.fetchall()]
+
+@app.post("/api/cabinets")
+def create_cabinet(req: CabinetCreate, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="仅管理员可操作")
+    room = req.room.strip()
+    label = req.label.strip()
+    if not room or not label:
+        raise HTTPException(status_code=400, detail="物资室与柜子编号不能为空")
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT id FROM cabinets WHERE room=? AND label=?", (room, label))
+        if cur.fetchone():
+            raise HTTPException(status_code=400, detail=f"{room} 的 {label} 已存在")
+        cab_id = str(uuid.uuid4())
+        cur.execute("""
+            INSERT INTO cabinets (id, room, label, category, description, sort_order)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (cab_id, room, label, (req.category or "").strip(), (req.description or "").strip(), int(req.sort_order or 0)))
+        conn.commit()
+        return {"success": True, "message": "板块已添加", "id": cab_id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"添加失败：{str(e)}")
+
+@app.put("/api/cabinets/{cab_id}")
+def update_cabinet(cab_id: str, req: CabinetUpdate, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="仅管理员可操作")
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT * FROM cabinets WHERE id=?", (cab_id,))
+        cab = cur.fetchone()
+        if not cab:
+            raise HTTPException(status_code=404, detail="板块不存在")
+        room = (req.room if req.room is not None else cab["room"]).strip()
+        label = (req.label if req.label is not None else cab["label"]).strip()
+        if not room or not label:
+            raise HTTPException(status_code=400, detail="物资室与柜子编号不能为空")
+        cur.execute("SELECT id FROM cabinets WHERE room=? AND label=? AND id!=?", (room, label, cab_id))
+        if cur.fetchone():
+            raise HTTPException(status_code=400, detail=f"{room} 的 {label} 已存在")
+        cur.execute("""
+            UPDATE cabinets SET room=?, label=?, category=?, description=?, sort_order=? WHERE id=?
+        """, (room, label,
+              (req.category if req.category is not None else cab["category"] or "").strip(),
+              (req.description if req.description is not None else cab["description"] or "").strip(),
+              int(req.sort_order if req.sort_order is not None else cab["sort_order"] or 0), cab_id))
+        new_label = f"{room} · {label}"
+        cur.execute("UPDATE materials SET location=? WHERE cabinet_id=?", (new_label, cab_id))
+        cur.execute("SELECT id FROM materials WHERE cabinet_id=?", (cab_id,))
+        for (mid,) in cur.fetchall():
+            cur.execute("""
+                UPDATE material_locations SET location=?
+                WHERE material_id=? AND id=(SELECT id FROM material_locations WHERE material_id=? ORDER BY created_at LIMIT 1)
+            """, (new_label, mid, mid))
+        conn.commit()
+        return {"success": True, "message": "板块已更新"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"更新失败：{str(e)}")
+
+@app.delete("/api/cabinets/{cab_id}")
+def delete_cabinet(cab_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="仅管理员可操作")
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT id FROM cabinets WHERE id=?", (cab_id,))
+        if not cur.fetchone():
+            raise HTTPException(status_code=404, detail="板块不存在")
+        cur.execute("SELECT COUNT(*) FROM materials WHERE cabinet_id=?", (cab_id,))
+        if tuple(cur.fetchone())[0] > 0:
+            raise HTTPException(status_code=400, detail="该板块下还有物资，请先调整物资归属后再删除")
+        cur.execute("DELETE FROM cabinets WHERE id=?", (cab_id,))
+        conn.commit()
+        return {"success": True, "message": "板块已删除"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail=f"删除失败：{str(e)}")
+
+@app.get("/api/materials")
+def list_materials(room: Optional[str] = None, cabinet_id: Optional[str] = None,
+                   conn=Depends(get_db), user=Depends(get_current_user)):
+    cur = conn.cursor()
+    where, args = [], []
+    if cabinet_id:
+        where.append("cabinet_id=?"); args.append(cabinet_id)
+    elif room:
+        where.append("location LIKE ?"); args.append(f"%{room}%")
+    sql = """
+        SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock,
+               location, image, operator, created_at, cabinet_id
+        FROM materials
+    """
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY created_at DESC"
+    cur.execute(sql, tuple(args))
     materials = [dict(m) for m in cur.fetchall()]
     for m in materials:
+        m["cabinet"] = get_cabinet_dict(cur, m.get("cabinet_id"))
         m["locations"] = get_material_locations(cur, m["id"])
         # 兼容旧图片路径
         if m.get("image") and m["image"].startswith("/static/uploads/"):
@@ -1564,18 +1722,19 @@ def search_materials(keyword: str = "", conn=Depends(get_db), user=Depends(get_c
     cur = conn.cursor()
     if keyword:
         cur.execute("""
-            SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator
+            SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator, cabinet_id
             FROM materials
-            WHERE name LIKE ? OR qr_code LIKE ? OR spec LIKE ? OR operator LIKE ?
+            WHERE name LIKE ? OR qr_code LIKE ? OR spec LIKE ? OR operator LIKE ? OR location LIKE ?
             ORDER BY name
-        """, (f"%{keyword}%", f"%{keyword}%", f"%{keyword}%", f"%{keyword}%"))
+        """, (f"%{keyword}%", f"%{keyword}%", f"%{keyword}%", f"%{keyword}%", f"%{keyword}%"))
     else:
         cur.execute("""
-            SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator
+            SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator, cabinet_id
             FROM materials ORDER BY name
         """)
     materials = [dict(m) for m in cur.fetchall()]
     for m in materials:
+        m["cabinet"] = get_cabinet_dict(cur, m.get("cabinet_id"))
         m["locations"] = get_material_locations(cur, m["id"])
         # 兼容旧图片路径
         if m.get("image") and m["image"].startswith("/static/uploads/"):
@@ -1709,13 +1868,15 @@ def export_materials(conn=Depends(get_db), user=Depends(get_current_user)):
 def get_material_detail(material_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator
+        SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator, cabinet_id
         FROM materials WHERE id = ?
     """, (material_id,))
     material = cur.fetchone()
     if not material:
         raise HTTPException(status_code=404, detail="未找到该物资")
-    return dict(material)
+    result = dict(material)
+    result["cabinet"] = get_cabinet_dict(cur, result.get("cabinet_id"))
+    return result
 
 @app.post("/api/materials")
 def create_material(req: MaterialCreate, conn=Depends(get_db), user=Depends(get_current_user)):
@@ -1759,14 +1920,29 @@ def create_material(req: MaterialCreate, conn=Depends(get_db), user=Depends(get_
             primary_location = req.location or ""
             locations = [{"location": primary_location, "stock": total_stock}] if primary_location and total_stock > 0 else []
 
+        # 绑定物资室板块（柜子），自动生成规范存放位置
+        cabinet_id = (req.cabinet_id or "").strip()
+        cabinet = None
+        if cabinet_id:
+            cur.execute("SELECT id, room, label FROM cabinets WHERE id=?", (cabinet_id,))
+            cabinet = cur.fetchone()
+            if not cabinet:
+                raise HTTPException(status_code=400, detail="所选板块不存在，请刷新后重试")
+            cab_label = f"{cabinet['room']} · {cabinet['label']}"
+            primary_location = cab_label
+            if locations:
+                locations[0]["location"] = cab_label
+            else:
+                locations = [{"location": cab_label, "stock": total_stock}]
+
         operator = user.get("real_name", "") or user.get("username", "")
         condition = (req.condition or "正常").strip()
         if condition not in ("全新", "正常", "损坏"):
             condition = "正常"
         cur.execute("""
-            INSERT INTO materials (id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (material_id, req.name, qr_code, req.spec, condition, req.unit, total_stock, total_stock, primary_location, req.image, operator))
+            INSERT INTO materials (id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator, cabinet_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (material_id, req.name, qr_code, req.spec, condition, req.unit, total_stock, total_stock, primary_location, req.image, operator, cabinet_id))
 
         # 创建位置记录
         for loc in locations:
@@ -2323,6 +2499,26 @@ def update_material(material_id: str, req: MaterialUpdate, conn=Depends(get_db),
     if req.location is not None:
         updates.append("location=?")
         params.append(req.location)
+
+    if req.cabinet_id is not None:
+        cid = (req.cabinet_id or "").strip()
+        if cid:
+            cur.execute("SELECT id, room, label FROM cabinets WHERE id=?", (cid,))
+            cab = cur.fetchone()
+            if not cab:
+                raise HTTPException(status_code=400, detail="所选板块不存在，请刷新后重试")
+            updates.append("cabinet_id=?")
+            params.append(cid)
+            cab_label = f"{cab['room']} · {cab['label']}"
+            updates.append("location=?")
+            params.append(cab_label)
+            cur.execute("""
+                UPDATE material_locations SET location=?
+                WHERE material_id=? AND id=(SELECT id FROM material_locations WHERE material_id=? ORDER BY created_at LIMIT 1)
+            """, (cab_label, material_id, material_id))
+        else:
+            updates.append("cabinet_id=?")
+            params.append("")
 
     if req.qr_code is not None:
         new_qr = req.qr_code.strip()

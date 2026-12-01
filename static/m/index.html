@@ -338,6 +338,13 @@
             </div>
             <div class="form-group"><label>单位</label><input type="text" id="newMatUnit" value="个" placeholder="个/台/支"></div>
             <div class="form-group">
+                <label>物资室 / 柜子（可选）</label>
+                <div style="display:flex;gap:6px;">
+                    <select id="newMatCabRoom" onchange="onNewMatCabRoomChange()" style="flex:1;padding:10px;border:1px solid #e5e7f0;border-radius:8px;background:#fff;"></select>
+                    <select id="newMatCabinet" onchange="onNewMatCabinetChange()" style="flex:1;padding:10px;border:1px solid #e5e7f0;border-radius:8px;background:#fff;"></select>
+                </div>
+            </div>
+            <div class="form-group">
                 <label>存放位置与库存 <span class="req">*</span></label>
                 <div id="newMatLocationRows">
                     <div class="loc-row" style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
@@ -722,6 +729,37 @@
         let allMaterials = [];
         let pendingBorrowMaterial = null;
 
+        // ===== 物资室板块（柜子） =====
+        let cabinets = [];
+        function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+        function cabinetById(id){ return cabinets.find(c=>c.id===id); }
+        function loadCabinets(){
+            return fetch('/api/cabinets',{headers:{'Authorization':'Bearer '+token}})
+                .then(r=>r.json()).then(d=>{ cabinets=Array.isArray(d)?d:[]; fillNewMatCabinetSelects(); }).catch(()=>{});
+        }
+        function cabinetRooms(){ return [...new Set(cabinets.map(c=>c.room).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'zh')); }
+        function fillNewMatCabinetSelects(){
+            const rs=document.getElementById('newMatCabRoom'), cs=document.getElementById('newMatCabinet');
+            if(!rs) return;
+            const keepR=rs.value, keepC=cs.value;
+            rs.innerHTML='<option value="">不指定柜子</option>'+cabinetRooms().map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('');
+            rs.value=keepR;
+            fillNewMatCabOptions(rs.value, keepC);
+        }
+        function fillNewMatCabOptions(room, keep){
+            const cs=document.getElementById('newMatCabinet'); if(!cs) return;
+            const list=room?cabinets.filter(c=>c.room===room):cabinets;
+            cs.innerHTML='<option value="">不指定柜子</option>'+list.map(c=>`<option value="${esc(c.id)}">${esc(c.label)}${c.category?'（'+esc(c.category)+'）':''}</option>`).join('');
+            if(keep) cs.value=keep;
+        }
+        function onNewMatCabRoomChange(){ const rs=document.getElementById('newMatCabRoom'), cs=document.getElementById('newMatCabinet'); fillNewMatCabOptions(rs.value,''); syncNewMatLoc(); }
+        function onNewMatCabinetChange(){ syncNewMatLoc(); }
+        function syncNewMatLoc(){
+            const cab=cabinetById(document.getElementById('newMatCabinet').value);
+            const first=document.querySelector('#newMatLocationRows .loc-name');
+            if(first) first.value=cab?[cab.room,cab.label].join(' · '):'';
+        }
+
         // 公告栏（所有用户可见）
         function loadMNotices() {
             fetch('/api/announcements', { headers:{'Authorization':'Bearer '+token}})
@@ -762,6 +800,7 @@
             .catch(()=>{});
         }
         // 页面加载后稍延迟再拉取统计数据/公告，避免与页面加载竞争导致请求被取消
+        loadCabinets();
         setTimeout(loadStats, 300);
 
         // 处理从扫码页面跳转过来的物资领取
@@ -961,9 +1000,11 @@
                             ? `<img src="${thumbOf(m.image)}" class="img" loading="lazy" decoding="async" style="cursor:pointer;" onclick="event.stopPropagation();viewImage('${m.image}','${m.name}')" title="点击放大">` 
                             : `<div class="img-ph" style="cursor:pointer;" onclick="event.stopPropagation();uploadMatImage('${m.id}')" title="点击上传图片">📷</div>`;
                         const delBtn = isAdmin ? `<button class="btn-danger" style="padding:5px 12px;font-size:12px;" onclick="event.stopPropagation();deleteMaterial('${m.id}','${m.name}')">删除</button>` : '';
-                        // 位置显示
+                        // 位置显示（优先柜子板块）
                         let locText = '';
-                        if (m.locations && m.locations.length) {
+                        if (m.cabinet) {
+                            locText = '🏠 ' + m.cabinet.room + ' · ' + m.cabinet.label + (m.cabinet.category?'（'+m.cabinet.category+'）':'');
+                        } else if (m.locations && m.locations.length) {
                             const locNames = m.locations.map(l=>l.location).filter(Boolean);
                             locText = locNames.length ? '📍 ' + (locNames.length > 2 ? locNames.slice(0,2).join('、') + ' 等' + locNames.length + '处' : locNames.join('、')) : '📍 未设置位置';
                         } else if (m.location) {
@@ -1006,6 +1047,7 @@
                     <div class="detail-row"><span class="label">单位</span><span class="value">${m.unit}</span></div>
                     <div class="detail-row"><span class="label">总库存</span><span class="value">${m.total_stock} ${m.unit}</span></div>
                     <div class="detail-row"><span class="label">可领取</span><span class="value" style="color:#2e7d32;font-weight:700">${m.available_stock} ${m.unit}</span></div>
+                    ${m.cabinet ? `<div class="detail-row"><span class="label">所属板块</span><span class="value">🏠 ${esc(m.cabinet.room)} · ${esc(m.cabinet.label)}${m.cabinet.category?'（'+esc(m.cabinet.category)+'）':''}</span></div>` : ''}
                     <div class="detail-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
                         <span class="label">存放位置</span>
                         <span class="value" style="width:100%;">
@@ -1150,6 +1192,8 @@
             document.getElementById('newMatCondition').value='正常';
             document.getElementById('newMatUnit').value='个';
             resetNewMatLocations();
+            fillNewMatCabinetSelects();
+            document.getElementById('newMatCabinet').value='';
             document.getElementById('addMatModal').style.display='flex';
         }
         function closeUserAddMat() { document.getElementById('addMatModal').style.display='none'; }
@@ -1227,6 +1271,7 @@
                 unit: document.getElementById('newMatUnit').value.trim() || '个',
                 total_stock,
                 locations,
+                cabinet_id: document.getElementById('newMatCabinet').value || '',
                 image: newMatImage
             };
             try {
