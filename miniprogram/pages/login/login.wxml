@@ -1,0 +1,20 @@
+<view class="login-wrap">
+  <view class="brand">
+    <image class="logo" src="/images/logo.png" mode="aspectFit"></image>
+    <view class="title">城治团学一站通</view>
+    <view class="subtitle">团总支 · 学生会 一站式运营工作台</view>
+  </view>
+
+  <view class="form card">
+    <view class="field">
+      <text class="label">账号</text>
+      <input class="input" placeholder="请输入学号 / 账号" value="{{username}}" data-field="username" bindinput="onInput" />
+    </view>
+    <view class="field">
+      <text class="label">密码</text>
+      <input class="input" password placeholder="请输入密码" value="{{password}}" data-field="password" bindinput="onInput" />
+    </view>
+    <button class="btn-primary" loading="{{loading}}" bindtap="onLogin">登 录</button>
+    <view class="tip muted">仅面向城治团学组织内部成员开放</view>
+  </view>
+</view>

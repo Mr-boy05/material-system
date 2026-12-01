@@ -1,0 +1,38 @@
+<view class="search-bar">
+  <view class="search-box">
+    <text class="search-icon">🔍</text>
+    <input class="search-input" placeholder="搜索物资名称 / 编号 / 规格" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" />
+  </view>
+  <view class="scan-btn" bindtap="onScan">扫码</view>
+</view>
+
+<scroll-view class="chips" scroll-x="true" enhanced show-scrollbar="{{false}}">
+  <view class="chip {{roomFilter === '' ? 'chip-on' : ''}}" data-room="" bindtap="onRoomTap">全部物资室</view>
+  <view wx:for="{{rooms}}" wx:key="*this" class="chip {{roomFilter === item ? 'chip-on' : ''}}" data-room="{{item}}" bindtap="onRoomTap">{{item}}</view>
+</scroll-view>
+
+<scroll-view wx:if="{{filteredCabinets.length}}" class="chips" scroll-x="true" enhanced show-scrollbar="{{false}}">
+  <view class="chip chip-cab {{cabinetFilter === '' ? 'chip-on' : ''}}" data-id="" bindtap="onCabinetTap">全部柜子</view>
+  <view wx:for="{{filteredCabinets}}" wx:key="id"
+        class="chip chip-cab {{cabinetFilter === item.id ? 'chip-on' : ''}}"
+        data-id="{{item.id}}" bindtap="onCabinetTap">
+    {{item.label}}{{item.category ? '·' + item.category : ''}}
+  </view>
+</scroll-view>
+
+<view wx:if="{{loading}}" class="empty">加载中…</view>
+<view wx:elif="{{list.length === 0}}" class="empty">没有找到匹配的物资</view>
+
+<view wx:for="{{list}}" wx:key="id" class="card mat-card" data-id="{{item.id}}" bindtap="onOpenDetail">
+  <image wx:if="{{item.img}}" class="thumb" src="{{item.img}}" mode="aspectFill"></image>
+  <view wx:else class="thumb thumb-ph">📦</view>
+  <view class="info">
+    <view class="name">{{item.name}}</view>
+    <view class="muted" wx:if="{{item.spec}}">规格：{{item.spec}}</view>
+    <view class="loc">📍 {{item.loc}}</view>
+    <view class="stock">
+      <text class="avail">可用 {{item.available_stock}}{{item.unit}}</text>
+      <text class="muted"> / 共 {{item.total_stock}}{{item.unit}}</text>
+    </view>
+  </view>
+</view>

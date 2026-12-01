@@ -1,0 +1,17 @@
+<view wx:if="{{loading}}" class="empty">加载中…</view>
+<view wx:elif="{{list.length === 0}}" class="empty">暂无领用 / 归还记录</view>
+
+<view wx:for="{{list}}" wx:key="id" class="card rec-card">
+  <view class="row top">
+    <view class="name">{{item.material_name}}</view>
+    <view class="badge {{item.statusClass}}">{{item.statusText}}</view>
+  </view>
+  <view class="muted" wx:if="{{item.spec}}">规格：{{item.spec}}</view>
+  <view class="meta">数量 {{item.quantity}}{{item.unit || ''}}</view>
+  <view class="meta" wx:if="{{item.activity_name}}">用途：{{item.activity_name}}</view>
+  <view class="meta" wx:if="{{item.material_location}}">位置：{{item.material_location}}</view>
+  <view class="meta">领用时间：{{item.borrowTime}}</view>
+  <view class="meta" wx:if="{{item.status !== 'active'}}">归还时间：{{item.returnTime}}</view>
+  <view class="meta" wx:if="{{item.return_location}}">归还位置：{{item.return_location}}</view>
+  <image wx:if="{{item.img}}" class="rec-img" src="{{item.img}}" mode="aspectFill" data-url="{{item.img}}" bindtap="onPreviewImage"></image>
+</view>

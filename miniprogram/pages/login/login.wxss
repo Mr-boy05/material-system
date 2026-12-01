@@ -1,0 +1,56 @@
+.login-wrap {
+  min-height: 100vh;
+  padding: 120rpx 48rpx 60rpx;
+  box-sizing: border-box;
+}
+
+.brand {
+  text-align: center;
+  margin-bottom: 60rpx;
+}
+
+.logo {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 32rpx;
+}
+
+.title {
+  font-size: 40rpx;
+  font-weight: 700;
+  margin-top: 28rpx;
+  color: #1f2d3d;
+}
+
+.subtitle {
+  font-size: 26rpx;
+  color: #8a94a6;
+  margin-top: 12rpx;
+}
+
+.field {
+  margin-bottom: 32rpx;
+}
+
+.label {
+  display: block;
+  font-size: 26rpx;
+  color: #5a6678;
+  margin-bottom: 14rpx;
+}
+
+.input {
+  background: #f5f7fa;
+  border-radius: 16rpx;
+  padding: 24rpx 24rpx;
+  font-size: 28rpx;
+}
+
+.btn-primary {
+  margin-top: 16rpx;
+}
+
+.tip {
+  text-align: center;
+  margin-top: 28rpx;
+}

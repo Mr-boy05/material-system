@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from typing import Optional, List
 
 # ==================== 版本信息 ====================
-VERSION = "3.12.29"
+VERSION = "3.13.0"
 VERSION_DATE = "2026-12-01"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -1876,6 +1876,10 @@ def get_material_detail(material_id: str, conn=Depends(get_db), user=Depends(get
         raise HTTPException(status_code=404, detail="未找到该物资")
     result = dict(material)
     result["cabinet"] = get_cabinet_dict(cur, result.get("cabinet_id"))
+    result["locations"] = get_material_locations(cur, result["id"])
+    # 兼容旧图片路径
+    if result.get("image") and result["image"].startswith("/static/uploads/"):
+        result["image"] = result["image"].replace("/static/uploads/", "/uploads/")
     return result
 
 @app.post("/api/materials")

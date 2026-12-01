@@ -1,0 +1,76 @@
+<view wx:if="{{material}}">
+  <view class="hero card">
+    <image wx:if="{{img}}" class="hero-img" src="{{img}}" mode="aspectFill" bindtap="onPreviewImage"></image>
+    <view wx:else class="hero-img hero-ph">📦</view>
+    <view class="hero-info">
+      <view class="name">{{material.name}}</view>
+      <view class="muted" wx:if="{{material.qr_code}}">编号：{{material.qr_code}}</view>
+      <view class="muted" wx:if="{{material.spec}}">规格：{{material.spec}}</view>
+      <view class="stock-row">
+        <text class="avail">可用 {{material.available_stock}}{{material.unit}}</text>
+        <text class="muted"> / 共 {{material.total_stock}}{{material.unit}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="row-line">
+      <text class="label">存放位置</text>
+      <text class="value">{{loc}}</text>
+    </view>
+    <view class="row-line" wx:if="{{material.condition}}">
+      <text class="label">物资状态</text>
+      <text class="value">{{material.condition}}</text>
+    </view>
+    <view wx:if="{{locations.length}}" class="loc-list">
+      <view class="muted">分位置库存</view>
+      <view wx:for="{{locations}}" wx:key="location" class="loc-item">
+        <text>📍 {{item.location}}</text>
+        <text class="avail">库存 {{item.stock}}{{material.unit}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="form-title">领用 / 归还</view>
+
+    <view class="row-line">
+      <text class="label">数量</text>
+      <view class="stepper">
+        <view class="step" bindtap="onQtyMinus">－</view>
+        <input class="step-num" type="number" value="{{quantity}}" bindinput="onQtyInput" />
+        <view class="step" bindtap="onQtyPlus">＋</view>
+      </view>
+    </view>
+
+    <view class="row-line">
+      <text class="label">是否归还</text>
+      <switch checked="{{needReturn}}" color="#1976d2" bindchange="onNeedReturn" />
+    </view>
+
+    <view class="field">
+      <text class="label">用途 / 活动（选填）</text>
+      <input class="input" placeholder="如：城BA篮球赛物资" value="{{activityName}}" data-field="activityName" bindinput="onField" />
+    </view>
+
+    <view class="field">
+      <text class="label">联系电话（选填）</text>
+      <input class="input" type="number" placeholder="选填" value="{{phone}}" data-field="phone" bindinput="onField" />
+    </view>
+
+    <view class="field" wx:if="{{locations.length}}">
+      <text class="label">存放位置</text>
+      <picker range="{{locations}}" range-key="location" value="{{0}}" bindchange="onPickLocation">
+        <view class="picker">{{borrowLocation || '请选择位置'}}</view>
+      </picker>
+    </view>
+
+    <view class="btns">
+      <button class="btn-primary" loading="{{busy}}" bindtap="onBorrow">领 用</button>
+      <button class="btn-ghost" loading="{{busy}}" bindtap="onReturn">归 还</button>
+    </view>
+    <view class="muted tip" wx:if="{{myBorrowed > 0}}">你当前未归还 {{myBorrowed}} 件</view>
+  </view>
+</view>
+
+<view wx:else class="empty">加载中…</view>

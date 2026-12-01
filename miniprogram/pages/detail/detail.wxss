@@ -1,0 +1,134 @@
+.hero {
+  display: flex;
+  gap: 24rpx;
+}
+
+.hero-img {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 16rpx;
+  background: #f0f3f8;
+  flex-shrink: 0;
+}
+
+.hero-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 80rpx;
+}
+
+.hero-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: 34rpx;
+  font-weight: 700;
+  margin-bottom: 12rpx;
+}
+
+.stock-row {
+  margin-top: 16rpx;
+}
+
+.avail {
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.row-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #eef1f5;
+}
+
+.row-line:last-child {
+  border-bottom: none;
+}
+
+.label {
+  color: #5a6678;
+  font-size: 26rpx;
+}
+
+.value {
+  color: #1f2d3d;
+  font-size: 27rpx;
+}
+
+.loc-list {
+  margin-top: 16rpx;
+}
+
+.loc-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 12rpx 0;
+  font-size: 26rpx;
+}
+
+.form-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 20rpx;
+}
+
+.field {
+  margin: 22rpx 0;
+}
+
+.input {
+  background: #f5f7fa;
+  border-radius: 16rpx;
+  padding: 22rpx 24rpx;
+  margin-top: 12rpx;
+}
+
+.picker {
+  background: #f5f7fa;
+  border-radius: 16rpx;
+  padding: 22rpx 24rpx;
+  margin-top: 12rpx;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.step {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  text-align: center;
+  border-radius: 12rpx;
+  background: #eef4fc;
+  color: #1976d2;
+  font-size: 32rpx;
+}
+
+.step-num {
+  width: 80rpx;
+  text-align: center;
+  font-size: 30rpx;
+}
+
+.btns {
+  display: flex;
+  gap: 24rpx;
+  margin-top: 32rpx;
+}
+
+.btns button {
+  flex: 1;
+}
+
+.tip {
+  text-align: center;
+  margin-top: 20rpx;
+}

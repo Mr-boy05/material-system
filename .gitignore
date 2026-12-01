@@ -21,3 +21,23 @@ build/
 *.log
 desktop.log
 server_*.log
+# ===== 封版补充：本地环境与产物（2026-12-01） =====
+.env
+!.env.example
+data/
+android/.build-tools/
+miniprogram/project.private.config.json
+*.apk
+server_log*.txt
+_err.log
+_out.log
+# 根目录临时截图 / 图标导出（正式 logo 保留在 static/ 下）
+app_icon_*.png
+android_studio_*.png
+android_build_status.png
+domain_info.png
+mobile_logo_issue.png
+城治系统_访问二维码.png
+小程序图标_144.png
+小程序头像_1024.png
+demo/code_screenshot.png

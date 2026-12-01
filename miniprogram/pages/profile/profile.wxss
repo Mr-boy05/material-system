@@ -1,0 +1,52 @@
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.avatar {
+  width: 110rpx;
+  height: 110rpx;
+  border-radius: 50%;
+  background: #1976d2;
+  color: #fff;
+  font-size: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: 34rpx;
+  font-weight: 700;
+  margin-bottom: 10rpx;
+}
+
+.row-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eef1f5;
+}
+
+.row-line:last-child {
+  border-bottom: none;
+}
+
+.label {
+  color: #5a6678;
+}
+
+.value {
+  color: #1f2d3d;
+}
+
+.logout-wrap {
+  margin: 48rpx 24rpx;
+}

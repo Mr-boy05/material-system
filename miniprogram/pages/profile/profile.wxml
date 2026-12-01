@@ -1,0 +1,37 @@
+<block wx:if="{{userInfo}}">
+  <view class="card user-card">
+    <view class="avatar">{{userInfo.real_name ? userInfo.real_name[0] : '员'}}</view>
+    <view class="user-info">
+      <view class="name">{{userInfo.real_name || userInfo.username}}</view>
+      <view class="muted">{{userInfo.department || '城治团学组织'}} · {{roleText}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="row-line">
+      <text class="label">账号</text>
+      <text class="value">{{userInfo.username}}</text>
+    </view>
+    <view class="row-line" wx:if="{{userInfo.phone}}">
+      <text class="label">电话</text>
+      <text class="value">{{userInfo.phone}}</text>
+    </view>
+    <view class="row-line" wx:if="{{userInfo.email}}">
+      <text class="label">邮箱</text>
+      <text class="value">{{userInfo.email}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="row-line">
+      <text class="label">系统版本</text>
+      <text class="value">v{{version}}</text>
+    </view>
+  </view>
+
+  <view class="logout-wrap">
+    <button class="btn-ghost" bindtap="onLogout">退出登录</button>
+  </view>
+</block>
+
+<view wx:else class="empty">未登录</view>

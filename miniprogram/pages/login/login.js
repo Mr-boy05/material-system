@@ -1,0 +1,74 @@
+const { request } = require('../../utils/request')
+
+Page({
+  data: {
+    username: '',
+    password: '',
+    loading: false
+  },
+
+  onLoad() {
+    if (wx.getStorageSync('token')) {
+      wx.switchTab({ url: '/pages/home/home' })
+    }
+  },
+
+  onInput(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [field]: e.detail.value })
+  },
+
+  onLogin() {
+    const { username, password } = this.data
+    if (!username.trim()) {
+      wx.showToast({ title: '请输入账号', icon: 'none' })
+      return
+    }
+    if (!password) {
+      wx.showToast({ title: '请输入密码', icon: 'none' })
+      return
+    }
+    this.doLogin(false)
+  },
+
+  doLogin(force) {
+    const { username, password, loading } = this.data
+    if (loading) return
+    this.setData({ loading: true })
+    request({
+      url: '/api/login',
+      method: 'POST',
+      auth: false,
+      data: { username: username.trim(), password, device: 'mobile', force: force }
+    }).then(res => {
+      const userInfo = {
+        user_id: res.user_id,
+        username: res.username,
+        real_name: res.real_name,
+        phone: res.phone,
+        email: res.email,
+        department: res.department,
+        role: res.role
+      }
+      getApp().setLogin(res.token, userInfo)
+      wx.showToast({ title: '登录成功', icon: 'success' })
+      setTimeout(() => wx.switchTab({ url: '/pages/home/home' }), 400)
+    }).catch(err => {
+      const msg = (err && err.message) || '登录失败'
+      if (!force && /强制|两台|同时登录|已满/.test(msg)) {
+        wx.showModal({
+          title: '登录设备已满',
+          content: msg + '，是否强制登录并踢掉旧会话？',
+          confirmText: '强制登录',
+          success: r => {
+            if (r.confirm) this.doLogin(true)
+          }
+        })
+      } else {
+        wx.showToast({ title: msg, icon: 'none' })
+      }
+    }).finally(() => {
+      this.setData({ loading: false })
+    })
+  }
+})
