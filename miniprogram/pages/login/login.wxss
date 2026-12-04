@@ -2,6 +2,8 @@
   min-height: 100vh;
   padding: 120rpx 48rpx 60rpx;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 
 .brand {
@@ -57,4 +59,14 @@
 .tip {
   text-align: center;
   margin-top: 28rpx;
+}
+
+/* 登录页底部版本号 */
+.ver {
+  margin-top: auto;
+  padding-top: 60rpx;
+  text-align: center;
+  font-size: 22rpx;
+  letter-spacing: 1rpx;
+  color: #9aa7b8;
 }

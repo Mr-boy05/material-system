@@ -4,13 +4,21 @@ Page({
   data: {
     username: '',
     password: '',
-    loading: false
+    loading: false,
+    version: ''
   },
 
   onLoad() {
+    this.loadVersion()
     if (wx.getStorageSync('token')) {
       wx.reLaunch({ url: '/pages/workbench/workbench' })
     }
+  },
+
+  loadVersion() {
+    request({ url: '/api/version', auth: false }).then(res => {
+      if (res && res.version) this.setData({ version: res.version })
+    }).catch(() => {})
   },
 
   onInput(e) {

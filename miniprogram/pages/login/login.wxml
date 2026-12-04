@@ -17,4 +17,6 @@
     <button class="btn-primary" loading="{{loading}}" bindtap="onLogin">登 录</button>
     <view class="tip muted">仅面向城治团学组织内部成员开放</view>
   </view>
+
+  <view class="ver" wx:if="{{version}}">v{{version}}</view>
 </view>
