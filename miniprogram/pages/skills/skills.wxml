@@ -10,7 +10,7 @@
   <view class="empty" wx:if="{{!loading && !files.length}}">该分类下暂无文档</view>
 
   <view class="doc" wx:for="{{files}}" wx:key="id">
-    <view class="doc-hit" bindtap="onOpen" data-id="{{item.id}}" data-title="{{item.title}}">
+    <view class="doc-hit" bindtap="onOpen" data-id="{{item.id}}" data-title="{{item.title}}" data-name="{{item.original_name || item.title}}">
       <view class="doc-icon">{{item.icon}}</view>
       <view class="doc-main">
         <view class="doc-title">{{item.title}}</view>
@@ -65,5 +65,18 @@
   <view class="sheet-actions">
     <view class="btn-cancel" bindtap="closeForm">取消</view>
     <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submit">{{saving ? '上传中…' : '开始上传'}}</view>
+  </view>
+</view>
+
+<!-- 下载进度 -->
+<view class="dl-mask" wx:if="{{dlShow}}" catchtap="noop" catchtouchmove="noop">
+  <view class="dl-box">
+    <view class="dl-title">{{dlTitle}}</view>
+    <view class="dl-name">{{dlName}}</view>
+    <view class="dl-bar">
+      <progress percent="{{dlPct}}" stroke-width="6" activeColor="#1976d2" backgroundColor="#e4ecf6" active />
+    </view>
+    <view class="dl-pct">{{dlPct}}%</view>
+    <view class="dl-sub">{{dlSub}}</view>
   </view>
 </view>

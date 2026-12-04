@@ -3,8 +3,8 @@
   <!-- 无权限 -->
   <view class="deny" wx:if="{{denied}}">
     <view class="deny-icon">🔒</view>
-    <view class="deny-title">仅管理员可见</view>
-    <view class="deny-sub">人员通讯录包含成员联系方式，仅管理员可查看</view>
+    <view class="deny-title">通讯录加载失败</view>
+    <view class="deny-sub">请检查网络后下拉刷新重试</view>
   </view>
 
   <block wx:else>
@@ -34,31 +34,33 @@
       </view>
 
       <view class="grp-body" wx:if="{{expanded === item.dept || keyword}}">
-        <view class="mem" wx:for="{{item.members}}" wx:for-item="m" wx:key="id">
-          <view class="mem-avatar {{m.role === 'admin' ? 'av-admin' : ''}}">{{m.initial}}</view>
-          <view class="mem-main">
-            <view class="mem-top">
-              <text class="mem-name">{{m.name}}</text>
-              <text class="mem-role" wx:if="{{m.role === 'admin'}}">管理员</text>
-              <text class="mem-cohort" wx:if="{{m.cohort}}">{{m.cohort}}</text>
-              <text class="mem-off" wx:if="{{m.status === 'disabled'}}">已停用</text>
-            </view>
-            <view class="mem-account">账号：{{m.username}}</view>
-            <view class="mem-sub" wx:if="{{m.phone}}" bindtap="onCall" data-phone="{{m.phone}}">
-              📞 {{m.phone}}
-            </view>
-            <view class="mem-sub mem-mail" wx:if="{{m.email}}" bindtap="onCopy" data-val="{{m.email}}">
-              ✉️ {{m.email}}
-            </view>
+        <!-- 板块一：负责人 -->
+        <block wx:if="{{item.leaderCount}}">
+          <view class="sub-head">
+            <view class="sub-bar"></view>
+            <text class="sub-title">负责人</text>
+            <text class="sub-count">{{item.leaderCount}} 人</text>
           </view>
-          <view class="mem-more" catchtap="onMore" data-id="{{m.id}}">⋯</view>
-        </view>
+          <template is="memRow" wx:for="{{item.leaders}}" wx:for-item="m" wx:key="id" data="{{...m, isAdmin: isAdmin}}" />
+        </block>
+
+        <!-- 板块二：工作人员 -->
+        <block wx:if="{{item.staffCount}}">
+          <view class="sub-head">
+            <view class="sub-bar sub-bar-staff"></view>
+            <text class="sub-title">工作人员</text>
+            <text class="sub-count">{{item.staffCount}} 人</text>
+          </view>
+          <template is="memRow" wx:for="{{item.staff}}" wx:for-item="m" wx:key="id" data="{{...m, isAdmin: isAdmin}}" />
+        </block>
+
+        <view class="grp-empty" wx:if="{{!item.leaderCount && !item.staffCount}}">该部门暂无成员</view>
       </view>
     </view>
   </block>
 
   <!-- 新增成员悬浮按钮 -->
-  <view class="fab" wx:if="{{!denied}}" bindtap="openForm">＋</view>
+  <view class="fab" wx:if="{{isAdmin && !denied}}" bindtap="openForm">＋</view>
 
 </view>
 
@@ -190,3 +192,26 @@
     <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submitEdit">{{saving ? '保存中…' : '保存修改'}}</view>
   </view>
 </view>
+
+<!-- 成员行模板 -->
+<template name="memRow">
+  <view class="mem">
+    <view class="mem-avatar {{role === 'admin' ? 'av-admin' : ''}}">{{initial}}</view>
+    <view class="mem-main">
+      <view class="mem-top">
+        <text class="mem-name">{{name}}</text>
+        <text class="mem-role" wx:if="{{role === 'admin'}}">负责人</text>
+        <text class="mem-cohort" wx:if="{{cohort}}">{{cohort}}</text>
+        <text class="mem-off" wx:if="{{status === 'disabled'}}">已停用</text>
+      </view>
+      <view class="mem-account">账号：{{username}}</view>
+      <view class="mem-sub" wx:if="{{phone}}" bindtap="onCall" data-phone="{{phone}}">
+        📞 {{phone}}
+      </view>
+      <view class="mem-sub mem-mail" wx:if="{{email}}" bindtap="onCopy" data-val="{{email}}">
+        ✉️ {{email}}
+      </view>
+    </view>
+    <view class="mem-more" wx:if="{{isAdmin}}" catchtap="onMore" data-id="{{id}}">⋯</view>
+  </view>
+</template>

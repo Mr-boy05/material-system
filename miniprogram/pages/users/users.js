@@ -15,6 +15,7 @@ Page({
   data: {
     loading: true,
     denied: false,
+    isAdmin: false,
     groups: [],
     total: 0,
     keyword: '',
@@ -44,6 +45,8 @@ Page({
   },
 
   onLoad() {
+    const info = wx.getStorageSync('userInfo') || {}
+    this.setData({ isAdmin: info.role === 'admin' })
     this.load()
     this.loadOptions()
   },
@@ -108,6 +111,10 @@ Page({
     const groups = Object.keys(map).map(k => {
       const g = map[k]
       g.members.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'zh'))
+      g.leaders = g.members.filter(m => m.role === 'admin')
+      g.staff = g.members.filter(m => m.role !== 'admin')
+      g.leaderCount = g.leaders.length
+      g.staffCount = g.staff.length
       g.count = g.members.length
       return g
     }).sort((a, b) => b.count - a.count)

@@ -192,3 +192,58 @@ page {
 /* 空态与悬浮按钮出现 */
 .empty { animation: cz-in 0.42s ease both; }
 .fab { animation: cz-pop 0.34s 0.12s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+
+/* ================= 下载进度遮罩 ================= */
+.dl-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mask);
+  animation: cz-in 0.18s ease both;
+}
+.dl-box {
+  width: 520rpx;
+  padding: 40rpx 36rpx 34rpx;
+  border-radius: 28rpx;
+  background: var(--card-strong);
+  -webkit-backdrop-filter: blur(24rpx);
+  backdrop-filter: blur(24rpx);
+  border: 1rpx solid var(--card-bd);
+  box-shadow: 0 24rpx 64rpx rgba(15, 23, 42, 0.24);
+  animation: cz-pop 0.24s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.dl-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--t1);
+  text-align: center;
+}
+.dl-name {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: var(--t3);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dl-bar { margin-top: 28rpx; }
+.dl-pct {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--brand);
+  text-align: center;
+}
+.dl-sub {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: var(--t3);
+  text-align: center;
+}

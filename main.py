@@ -981,8 +981,7 @@ def register(req: RegisterRequest, conn=Depends(get_db)):
 # ---------- 用户管理（管理员）----------
 @app.get("/api/users")
 def list_users(conn=Depends(get_db), user=Depends(get_current_user)):
-    if user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="只有管理员可以查看用户")
+    """通讯录：所有登录成员都可查看；增删改仍限管理员"""
     cur = conn.cursor()
     cur.execute("""
         SELECT id, username, real_name, phone, email, department, cohort, role, status, created_at

@@ -1,4 +1,5 @@
 const { request, BASE_URL } = require('../../utils/request')
+const dl = require('../../utils/download')
 
 Page({
   data: {
@@ -60,47 +61,35 @@ Page({
     }
 
     this.setData({ exporting: true })
-    wx.showLoading({ title: '正在生成…', mask: true })
     const filePath = wx.env.USER_DATA_PATH + '/' + conf.name
+    dl.show(this, { title: '正在生成表格', name: conf.name })
 
-    wx.downloadFile({
+    dl.download(this, {
       url: BASE_URL + conf.path,
       header: { Authorization: 'Bearer ' + token },
       filePath,
-      success: res => {
-        wx.hideLoading()
-        this.setData({ exporting: false })
-        if (res.statusCode !== 200) {
-          wx.showModal({
-            title: '导出失败',
-            content: '服务端返回 ' + res.statusCode + '，请确认当前账号为管理员。',
-            showCancel: false
-          })
-          return
-        }
-        wx.openDocument({
-          filePath: res.filePath || filePath,
-          fileType: conf.type,
-          showMenu: true,
-          success: () => {},
-          fail: () => {
-            wx.showModal({
-              title: '已下载，但无法预览',
-              content: '文件已保存到小程序本地空间。可在手机文件管理中查找，或回到电脑网页端导出。',
-              showCancel: false
-            })
-          }
-        })
-      },
-      fail: err => {
-        wx.hideLoading()
-        this.setData({ exporting: false })
+      timeout: 120000
+    }).then(res => {
+      dl.hide(this)
+      this.setData({ exporting: false })
+      const p = res.filePath || filePath
+      dl.open(p, conf.name, () => dl.share(p, conf.name))
+    }).catch(err => {
+      dl.hide(this)
+      this.setData({ exporting: false })
+      if (err && err.statusCode) {
         wx.showModal({
           title: '导出失败',
-          content: (err && err.errMsg) || '网络异常，请稍后重试。',
+          content: '服务端返回 ' + err.statusCode + '，请确认当前账号为管理员。',
           showCancel: false
         })
+        return
       }
+      wx.showModal({
+        title: '导出失败',
+        content: (err && err.errMsg) || '网络异常，请稍后重试。',
+        showCancel: false
+      })
     })
   },
 

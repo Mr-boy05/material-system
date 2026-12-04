@@ -1,4 +1,5 @@
 const { request, uploadFile, BASE_URL } = require('../../utils/request')
+const dl = require('../../utils/download')
 
 function fmtSize(n) {
   const b = Number(n) || 0
@@ -78,32 +79,24 @@ Page({
   },
 
   onOpen(e) {
-    const { id, title } = e.currentTarget.dataset
+    const { id, title, name } = e.currentTarget.dataset
     if (this.data.downloading) return
     const token = wx.getStorageSync('token')
+    const fname = name || title || '文档'
     this.setData({ downloading: id })
-    wx.showLoading({ title: '下载中', mask: true })
-    wx.downloadFile({
+    dl.show(this, { title: '正在下载文档', name: fname })
+    dl.download(this, {
       url: BASE_URL + '/api/skills/' + id + '/download',
-      header: token ? { Authorization: 'Bearer ' + token } : {},
-      success: res => {
-        wx.hideLoading()
-        this.setData({ downloading: '' })
-        if (res.statusCode !== 200) {
-          wx.showToast({ title: '下载失败', icon: 'none' })
-          return
-        }
-        wx.openDocument({
-          filePath: res.tempFilePath,
-          showMenu: true,
-          fail: () => wx.showToast({ title: '该格式暂不支持预览', icon: 'none' })
-        })
-      },
-      fail: () => {
-        wx.hideLoading()
-        this.setData({ downloading: '' })
-        wx.showToast({ title: '下载失败，请检查网络', icon: 'none' })
-      }
+      header: token ? { Authorization: 'Bearer ' + token } : {}
+    }).then(res => {
+      dl.hide(this)
+      this.setData({ downloading: '' })
+      const p = res.tempFilePath
+      dl.open(p, fname, () => dl.share(p, fname))
+    }).catch(() => {
+      dl.hide(this)
+      this.setData({ downloading: '' })
+      wx.showToast({ title: '下载失败，请检查网络', icon: 'none' })
     })
   },
 

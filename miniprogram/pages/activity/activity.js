@@ -1,4 +1,5 @@
 const { request, uploadFile, BASE_URL } = require('../../utils/request')
+const dl = require('../../utils/download')
 
 const PLAN_STATUS = {
   planned: { text: '拟定中', cls: 'st-plan' },
@@ -451,27 +452,18 @@ Page({
       wx.showToast({ title: '该文件没有扩展名，无法预览', icon: 'none' })
       return
     }
-    wx.showLoading({ title: '打开中', mask: true })
-    wx.downloadFile({
-      url: abs(f.url),
-      filePath: wx.env.USER_DATA_PATH + '/' + Date.now() + '_' + f.filename,
-      success: res => {
-        wx.hideLoading()
-        if (res.statusCode !== 200) {
-          wx.showToast({ title: '下载失败', icon: 'none' })
-          return
-        }
-        wx.openDocument({
-          filePath: res.filePath,
-          showMenu: true,
-          fail: () => wx.showToast({ title: '该格式暂不支持预览', icon: 'none' })
-        })
-      },
-      fail: () => {
-        wx.hideLoading()
+    const localPath = wx.env.USER_DATA_PATH + '/' + Date.now() + '_' + f.filename
+    dl.show(this, { title: '正在打开附件', name: f.filename })
+    dl.download(this, { url: abs(f.url), filePath: localPath })
+      .then(res => {
+        dl.hide(this)
+        const p = res.filePath || localPath
+        dl.open(p, f.filename, () => dl.share(p, f.filename))
+      })
+      .catch(() => {
+        dl.hide(this)
         wx.showToast({ title: '下载失败，请检查网络', icon: 'none' })
-      }
-    })
+      })
   },
 
   onRemoveFile(e) {

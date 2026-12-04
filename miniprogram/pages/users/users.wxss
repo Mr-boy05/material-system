@@ -96,6 +96,44 @@
   padding: 6rpx 0;
 }
 
+/* 部门内两个板块：负责人 / 工作人员 */
+.sub-head {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 26rpx 8rpx;
+}
+
+.sub-bar {
+  width: 6rpx;
+  height: 24rpx;
+  border-radius: 4rpx;
+  background: linear-gradient(180deg, var(--brand-2), var(--brand));
+  margin-right: 12rpx;
+}
+
+.sub-bar-staff {
+  background: var(--teal);
+}
+
+.sub-title {
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--t2);
+}
+
+.sub-count {
+  font-size: 20rpx;
+  color: var(--t3);
+  margin-left: 10rpx;
+}
+
+.grp-empty {
+  font-size: 24rpx;
+  color: var(--t3);
+  text-align: center;
+  padding: 40rpx 0;
+}
+
 .mem {
   display: flex;
   align-items: flex-start;

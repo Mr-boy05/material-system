@@ -58,6 +58,19 @@
 
 <tabbar active="profile" />
 
+<!-- 下载进度 -->
+<view class="dl-mask" wx:if="{{dlShow}}" catchtap="noop" catchtouchmove="noop">
+  <view class="dl-box">
+    <view class="dl-title">{{dlTitle}}</view>
+    <view class="dl-name">{{dlName}}</view>
+    <view class="dl-bar">
+      <progress percent="{{dlPct}}" stroke-width="6" activeColor="#1976d2" backgroundColor="#e4ecf6" active />
+    </view>
+    <view class="dl-pct">{{dlPct}}%</view>
+    <view class="dl-sub">{{dlSub}}</view>
+  </view>
+</view>
+
 <!-- 修改密码弹窗 -->
 <view class="mask" wx:if="{{showPwd}}" bindtap="closePwd"></view>
 <view class="sheet" wx:if="{{showPwd}}" catchtap="noop">
