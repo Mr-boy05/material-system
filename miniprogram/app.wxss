@@ -22,6 +22,8 @@ page {
   --ok: #2e7d32;
   --danger: #d9473f;
   --danger-soft: rgba(229, 57, 53, 0.09);
+  --warn-soft: rgba(255, 152, 0, 0.12);
+  --ok-soft: rgba(67, 160, 71, 0.10);
   --warn: #ef6c00;
   --teal: #26a69a;
   --gold: #fbc02d;
@@ -114,6 +116,8 @@ page {
     --ok: #5fd08a;
     --danger: #ff7b72;
     --danger-soft: rgba(255, 123, 114, 0.14);
+    --warn-soft: rgba(255, 183, 77, 0.18);
+    --ok-soft: rgba(95, 208, 138, 0.16);
     --warn: #ffb74d;
     --teal: #4dd0b1;
     --gold: #ffd54f;
@@ -131,3 +135,60 @@ page {
     box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.4);
   }
 }
+
+/* ================= 动效系统 ================= */
+@keyframes cz-up {
+  0%   { opacity: 0; transform: translate3d(0, 20rpx, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes cz-in {
+  0%   { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes cz-pop {
+  0%   { opacity: 0; transform: scale(0.9); }
+  70%  { opacity: 1; transform: scale(1.015); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes cz-sheet {
+  0%   { opacity: 0.55; transform: translate3d(0, 72rpx, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes cz-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.45; transform: scale(0.78); }
+}
+
+.anim-up { animation: cz-up 0.44s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.anim-in { animation: cz-in 0.32s ease backwards; }
+.anim-pop { animation: cz-pop 0.36s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+
+/* 弹窗：遮罩淡入 + 面板上浮 */
+.mask { animation: cz-in 0.2s ease both; }
+.sheet { animation: cz-sheet 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+
+/* 按下反馈 */
+.card,
+.grid-item,
+.seg-item,
+.chip,
+.fab,
+.btn-primary,
+.op-btn {
+  transition: transform 0.16s cubic-bezier(0.22, 0.61, 0.36, 1),
+              box-shadow 0.24s ease,
+              background-color 0.24s ease,
+              opacity 0.16s ease;
+}
+
+.card:active { transform: scale(0.992); }
+.grid-item:active,
+.seg-item:active,
+.chip:active { transform: scale(0.955); }
+.fab:active { transform: scale(0.9); }
+.btn-primary:active { transform: scale(0.972); }
+.op-btn:active { transform: scale(0.94); }
+
+/* 空态与悬浮按钮出现 */
+.empty { animation: cz-in 0.42s ease both; }
+.fab { animation: cz-pop 0.34s 0.12s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }

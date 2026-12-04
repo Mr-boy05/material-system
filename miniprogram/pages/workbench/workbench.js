@@ -51,8 +51,53 @@ Page({
 
   loadStats() {
     return request({ url: '/api/stats/overview' }).then(res => {
-      this.setData({ stats: res || {} })
+      const data = res || {}
+      // 先归零，再由 countUp 递增，避免数字直接跳变
+      this.setData({
+        stats: Object.assign({}, data, {
+          material_count: 0,
+          available_stock: 0,
+          activity_count: 0,
+          users: Object.assign({}, data.users || {}, { active: 0 })
+        })
+      })
+      this.countUp([
+        ['material_count', Number(data.material_count) || 0],
+        ['available_stock', Number(data.available_stock) || 0],
+        ['activity_count', Number(data.activity_count) || 0],
+        ['users.active', Number((data.users || {}).active) || 0]
+      ])
     }).catch(() => {})
+  },
+
+  /* 统计数字递增 */
+  countUp(targets) {
+    if (this._timer) clearInterval(this._timer)
+    const steps = 18
+    let step = 0
+    this._timer = setInterval(() => {
+      step += 1
+      const p = Math.min(1, step / steps)
+      const ease = 1 - Math.pow(1 - p, 3)
+      const patch = {}
+      targets.forEach(function (t) {
+        const key = t[0]
+        const val = Math.round(t[1] * ease)
+        patch[key === 'users.active' ? 'stats.users.active' : 'stats.' + key] = val
+      })
+      this.setData(patch)
+      if (p >= 1) {
+        clearInterval(this._timer)
+        this._timer = null
+      }
+    }, 34)
+  },
+
+  onUnload() {
+    if (this._timer) {
+      clearInterval(this._timer)
+      this._timer = null
+    }
   },
 
   loadNotice() {

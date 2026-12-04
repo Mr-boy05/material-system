@@ -386,7 +386,7 @@
 .mem-off {
   font-size: 20rpx;
   color: var(--danger);
-  background: rgba(229, 57, 53, 0.1);
+  background: var(--danger-soft);
   border-radius: 8rpx;
   padding: 2rpx 10rpx;
 }
@@ -395,3 +395,12 @@
   color: var(--t3);
   background: rgba(0, 0, 0, 0.03);
 }
+
+/* ---- 入场 ---- */
+.grp-body { animation: cz-in 0.24s ease both; }
+.mem { animation: cz-up 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.mem:nth-child(1) { animation-delay: 0.02s; }
+.mem:nth-child(2) { animation-delay: 0.05s; }
+.mem:nth-child(3) { animation-delay: 0.08s; }
+.mem:nth-child(4) { animation-delay: 0.11s; }
+.mem:nth-child(n+5) { animation-delay: 0.13s; }

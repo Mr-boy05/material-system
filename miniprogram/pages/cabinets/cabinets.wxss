@@ -51,12 +51,26 @@
 }
 
 /* 板块卡 */
-.cab {
-  display: flex;
-  align-items: stretch;
-  padding: 0;
+.cab-row {
+  position: relative;
   margin-bottom: 16rpx;
+  border-radius: 28rpx;
   overflow: hidden;
+}
+
+.cab {
+  display: block;
+  position: relative;
+  z-index: 2;
+  padding: 0;
+  margin: 0;
+  border-radius: 28rpx;
+  transition: transform 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+
+.cab-drag {
+  transition: none;
 }
 
 .cab-main {
@@ -95,17 +109,24 @@
 }
 
 .cab-del {
-  flex: 0 0 108rpx;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 140rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 23rpx;
-  color: var(--danger);
-  background: rgba(229, 57, 53, 0.05);
+  font-size: 25rpx;
+  font-weight: 600;
+  letter-spacing: 2rpx;
+  color: #fff;
+  background: #e5484d;
 }
 
 .cab-del:active {
-  background: rgba(229, 57, 53, 0.12);
+  background: #cf3b40;
 }
 
 .fld-area {
@@ -186,13 +207,15 @@
 }
 
 .sheet-body {
-  padding: 0 32rpx;
+  padding: 0 40rpx 0 32rpx;
 }
 
 .fld {
   display: flex;
   align-items: center;
   min-height: 92rpx;
+  padding-right: 10rpx;
+  box-sizing: border-box;
   border-bottom: 1rpx solid var(--line);
 }
 
@@ -218,9 +241,11 @@
   flex: 1;
   min-width: 0;
   width: 0;
+  padding: 0 8rpx 0 12rpx;
+  box-sizing: border-box;
   font-size: 27rpx;
   color: var(--t1);
-  text-align: right;
+  text-align: left;
 }
 
 .fld-in-left {
@@ -236,7 +261,8 @@
   font-size: 26rpx;
   color: var(--t1);
   line-height: 1.6;
-  padding: 12rpx 0;
+  padding: 12rpx 8rpx;
+  box-sizing: border-box;
 }
 
 .ph {
@@ -301,3 +327,11 @@
   border: 1rpx solid var(--brand-bd);
   border-radius: 18rpx;
 }
+
+/* ---- 入场 ---- */
+.hint { animation: cz-up 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.cab-row { animation: cz-up 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.cab-row:nth-child(2) { animation-delay: 0.03s; }
+.cab-row:nth-child(3) { animation-delay: 0.06s; }
+.cab-row:nth-child(4) { animation-delay: 0.09s; }
+.cab-row:nth-child(n+5) { animation-delay: 0.11s; }

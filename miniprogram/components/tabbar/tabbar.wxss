@@ -38,3 +38,21 @@
   color: var(--brand);
   font-weight: 600;
 }
+
+/* ---- 选中动效 ---- */
+.tab-item { position: relative; transition: color 0.22s ease, opacity 0.18s ease; }
+.tab-icon {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tab-on .tab-icon { transform: translateY(-6rpx) scale(1.12); }
+.tab-on::before {
+  content: "";
+  position: absolute;
+  top: 2rpx;
+  width: 6rpx;
+  height: 6rpx;
+  border-radius: 50%;
+  background: var(--brand);
+  animation: cz-in 0.26s ease both;
+}
+.tab-item:active { opacity: 0.62; }

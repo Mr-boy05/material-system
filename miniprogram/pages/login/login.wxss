@@ -70,3 +70,6 @@
   letter-spacing: 1rpx;
   color: var(--t3);
 }
+
+/* ---- 入场 ---- */
+.form { animation: cz-pop 0.46s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }

@@ -234,7 +234,7 @@
 .rec-detail {
   border-top: 1rpx solid var(--line);
   padding: 20rpx 24rpx 24rpx;
-  background: rgba(246, 250, 255, 0.6);
+  background: var(--field);
 }
 
 .dt-row {
@@ -344,12 +344,12 @@
 
 .ms-l {
   color: var(--warn);
-  background: rgba(255, 152, 0, 0.14);
+  background: var(--warn-soft);
 }
 
 .ms-b {
   color: var(--danger);
-  background: rgba(229, 57, 53, 0.11);
+  background: var(--danger-soft);
 }
 
 .mem-tools {
@@ -602,4 +602,22 @@
 
 .btn-dis {
   opacity: 0.55;
+}
+
+/* ---- 入场与展开 ---- */
+.sum-card { animation: cz-pop 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.sum-card:nth-child(1) { animation-delay: 0.02s; }
+.sum-card:nth-child(2) { animation-delay: 0.06s; }
+.sum-card:nth-child(3) { animation-delay: 0.1s; }
+.rec { animation: cz-up 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.rec:nth-child(1) { animation-delay: 0.04s; }
+.rec:nth-child(2) { animation-delay: 0.08s; }
+.rec:nth-child(3) { animation-delay: 0.12s; }
+.rec:nth-child(4) { animation-delay: 0.16s; }
+.rec:nth-child(n+5) { animation-delay: 0.18s; }
+.rec-detail { animation: cz-in 0.24s ease both; }
+.bar-col .seg { transform-origin: bottom; animation: cz-grow 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+@keyframes cz-grow {
+  0%   { opacity: 0; transform: scaleY(0.15); }
+  100% { opacity: 1; transform: scaleY(1); }
 }

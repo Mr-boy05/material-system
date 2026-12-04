@@ -25,17 +25,17 @@ page {
 }
 
 .st-active {
-  background: rgba(253, 236, 234, 0.8);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
 .st-issued {
-  background: rgba(255, 244, 229, 0.8);
+  background: var(--warn-soft);
   color: var(--warn);
 }
 
 .st-done {
-  background: rgba(232, 245, 233, 0.8);
+  background: var(--ok-soft);
   color: var(--ok);
 }
 
@@ -72,7 +72,7 @@ page {
 }
 
 .seg-on {
-  background: #ffffff;
+  background: var(--card-strong);
   color: var(--brand);
   font-weight: 600;
   box-shadow: 0 4rpx 14rpx rgba(25, 118, 210, 0.12);
@@ -89,3 +89,12 @@ page {
 .rec-del:active {
   opacity: 0.6;
 }
+
+/* ---- 入场 ---- */
+.rec-card { animation: cz-up 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.rec-card:nth-child(1) { animation-delay: 0.02s; }
+.rec-card:nth-child(2) { animation-delay: 0.06s; }
+.rec-card:nth-child(3) { animation-delay: 0.1s; }
+.rec-card:nth-child(4) { animation-delay: 0.14s; }
+.rec-card:nth-child(5) { animation-delay: 0.18s; }
+.rec-card:nth-child(n+6) { animation-delay: 0.2s; }

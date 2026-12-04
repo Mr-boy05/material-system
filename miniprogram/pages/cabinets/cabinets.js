@@ -19,6 +19,8 @@ Page({
 
   onLoad() {
     const info = wx.getStorageSync('userInfo') || {}
+    this.delPx = this.rpx2px(140)
+    this._touch = null
     this.setData({ isAdmin: info.role === 'admin' })
     this.load()
   },
@@ -68,6 +70,107 @@ Page({
   },
 
   noop() {},
+
+  rpx2px(rpx) {
+    let w = 375
+    try {
+      const info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync())
+      w = info.windowWidth || 375
+    } catch (e) {}
+    return (rpx * w) / 750
+  },
+
+  /* ===== 左滑删除 ===== */
+  onCabStart(e) {
+    const ds = e.currentTarget.dataset
+    const g = Number(ds.g)
+    const i = Number(ds.i)
+    const group = this.data.groups[g]
+    if (!group || !group.items[i]) return
+    const t = e.touches[0]
+    this._touch = {
+      x: t.clientX,
+      y: t.clientY,
+      g,
+      i,
+      base: group.items[i]._x || 0,
+      horizontal: false,
+      vertical: false,
+      moved: false
+    }
+    this.closeSwipeExcept(g, i)
+  },
+
+  onCabMove(e) {
+    const s = this._touch
+    if (!s) return
+    const t = e.touches[0]
+    const dx = t.clientX - s.x
+    const dy = t.clientY - s.y
+    if (!s.horizontal && !s.vertical) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+      if (Math.abs(dy) > Math.abs(dx)) {
+        s.vertical = true
+        return
+      }
+      s.horizontal = true
+      this.setData({ ['groups[' + s.g + '].items[' + s.i + ']._drag']: true })
+    }
+    if (s.vertical) return
+    s.moved = true
+    let x = s.base + dx
+    const max = -this.delPx
+    if (x > 0) x = 0
+    if (x < max) x = max
+    this.setData({ ['groups[' + s.g + '].items[' + s.i + ']._x']: x })
+  },
+
+  onCabEnd() {
+    const s = this._touch
+    this._touch = null
+    if (!s || !s.horizontal) return
+    const item = (this.data.groups[s.g] || { items: [] }).items[s.i]
+    if (!item) return
+    const x = item._x || 0
+    const target = x < -this.delPx / 2 ? -this.delPx : 0
+    this.setData({
+      ['groups[' + s.g + '].items[' + s.i + ']._x']: target,
+      ['groups[' + s.g + '].items[' + s.i + ']._drag']: false
+    })
+    if (target < 0) {
+      try { wx.vibrateShort({ type: 'light' }) } catch (e) {}
+    }
+  },
+
+  onCabTap(e) {
+    const ds = e.currentTarget.dataset
+    const g = Number(ds.g)
+    const i = Number(ds.i)
+    const item = (this.data.groups[g] || { items: [] }).items[i]
+    if (!item) return
+    if ((item._x || 0) < 0) {
+      this.setData({ ['groups[' + g + '].items[' + i + ']._x']: 0 })
+      return
+    }
+    this.openEdit({
+      currentTarget: { dataset: { id: ds.id, room: ds.room } }
+    })
+  },
+
+  closeSwipeExcept(g, i) {
+    const patch = {}
+    let dirty = false
+    this.data.groups.forEach((grp, gi) => {
+      grp.items.forEach((it, ii) => {
+        if (gi === g && ii === i) return
+        if (it._x) {
+          patch['groups[' + gi + '].items[' + ii + ']._x'] = 0
+          dirty = true
+        }
+      })
+    })
+    if (dirty) this.setData(patch)
+  },
 
   openAdd() {
     const rooms = this.data.rooms.length ? this.data.rooms : ['607物资室']

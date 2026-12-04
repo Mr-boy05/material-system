@@ -336,3 +336,7 @@
   font-size: 24rpx;
   margin-left: 4rpx;
 }
+
+/* ---- 入场 ---- */
+.hero { animation: cz-up 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+.card { animation: cz-up 0.44s 0.05s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }

@@ -8,21 +8,27 @@
 
   <view class="empty" wx:if="{{!loading && !groups.length}}">还没有板块，点右下角「＋」新建</view>
 
-  <view class="room" wx:for="{{groups}}" wx:key="room" wx:for-item="g">
+  <view class="room" wx:for="{{groups}}" wx:key="room" wx:for-item="g" wx:for-index="gi">
     <view class="room-head">
       <text class="room-name">🏫 {{g.room}}</text>
       <text class="room-meta">{{g.count}} 板块 · {{g.stock}} 件</text>
     </view>
 
-    <view class="cab card" wx:for="{{g.items}}" wx:key="id" wx:for-item="c">
-      <view class="cab-main" bindtap="openEdit" data-id="{{c.id}}" data-room="{{g.room}}">
-        <view class="cab-label">{{c.label}}</view>
-        <view class="cab-cat" wx:if="{{c.category}}">{{c.category}}</view>
-        <view class="cab-desc" wx:if="{{c.description}}">{{c.description}}</view>
-        <view class="cab-count">在库 {{c.material_count}} 件</view>
-      </view>
+    <view class="cab-row" wx:for="{{g.items}}" wx:key="id" wx:for-item="c" wx:for-index="ci">
       <view class="cab-del" wx:if="{{isAdmin}}" catchtap="onDelete"
             data-id="{{c.id}}" data-title="{{c.title}}" data-count="{{c.material_count}}">删除</view>
+      <view class="cab card {{c._drag ? 'cab-drag' : ''}}"
+            style="transform: translateX({{c._x || 0}}px);"
+            data-id="{{c.id}}" data-room="{{g.room}}" data-g="{{gi}}" data-i="{{ci}}"
+            bindtouchstart="onCabStart" bindtouchmove="onCabMove" bindtouchend="onCabEnd"
+            bindtap="onCabTap">
+        <view class="cab-main">
+          <view class="cab-label">{{c.label}}</view>
+          <view class="cab-cat" wx:if="{{c.category}}">{{c.category}}</view>
+          <view class="cab-desc" wx:if="{{c.description}}">{{c.description}}</view>
+          <view class="cab-count">在库 {{c.material_count}} 件</view>
+        </view>
+      </view>
     </view>
   </view>
 
