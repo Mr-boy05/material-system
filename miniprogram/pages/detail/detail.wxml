@@ -154,11 +154,11 @@
       <view class="qr-box">
         <image class="qr-img" src="{{qrDataUrl}}" mode="aspectFit" show-menu-by-longpress="{{true}}"></image>
       </view>
-      <view class="qr-tip">微信「扫一扫」识别后，直接进入该物资的领取 / 归还页</view>
+      <view class="qr-tip">在小程序首页点「扫码」，对准此码即可直达该物资的领取 / 归还页</view>
       <view class="qr-actions">
         <view class="btn-ok {{savingQr ? 'btn-dis' : ''}}" bindtap="onSaveQr">{{savingQr ? '保存中…' : '保存到相册'}}</view>
       </view>
-      <view class="qr-note">保存后可在手机相册直接打印，或发送到电脑打印，贴在柜位或物资上</view>
+      <view class="qr-note">保存后可在手机相册打印，或发到电脑打印，贴在柜位或物资上</view>
     </view>
   </view>
 </view>
