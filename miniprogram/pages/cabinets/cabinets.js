@@ -201,8 +201,17 @@ Page({
           wx.showModal({ title: '没能生成', content: msg, showCancel: false })
           return
         }
+        // 临时文件若没有扩展名，部分机型存相册会失败，先复制成 .png
+        let filePath = res.tempFilePath
+        if (!/\.(png|jpe?g)$/i.test(filePath)) {
+          const dst = wx.env.USER_DATA_PATH + '/cabinet-qr-' + Date.now() + '.png'
+          try {
+            wx.getFileSystemManager().copyFileSync(filePath, dst)
+            filePath = dst
+          } catch (err) {}
+        }
         wx.saveImageToPhotosAlbum({
-          filePath: res.tempFilePath,
+          filePath: filePath,
           success: () => {
             finish()
             wx.showToast({ title: '已存入相册', icon: 'success' })
