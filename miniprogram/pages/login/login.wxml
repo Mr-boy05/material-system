@@ -8,7 +8,7 @@
   <view class="form card">
     <view class="field">
       <text class="label">账号</text>
-      <input class="input" placeholder="请输入学号 / 账号" value="{{username}}" data-field="username" bindinput="onInput" />
+      <input class="input" placeholder="姓名全拼，如 zhouxinyue" value="{{username}}" data-field="username" bindinput="onInput" />
     </view>
     <view class="field">
       <text class="label">密码</text>
