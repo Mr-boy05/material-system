@@ -13,6 +13,10 @@
         <text class="muted"> / 共 {{material.total_stock}}{{material.unit}}</text>
       </view>
     </view>
+    <view class="qr-entry" wx:if="{{qrDataUrl}}" bindtap="onShowQr" hover-class="qr-entry-hover">
+      <image class="qr-thumb" src="{{qrDataUrl}}" mode="aspectFit"></image>
+      <text class="qr-thumb-cap">二维码</text>
+    </view>
   </view>
 
   <view class="admin-bar" wx:if="{{isAdmin}}">
@@ -138,5 +142,23 @@
   <view class="sheet-actions">
     <view class="btn-cancel" bindtap="closeEdit">取消</view>
     <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submitEdit">{{saving ? '保存中…' : '保存修改'}}</view>
+  </view>
+
+  <!-- 物资二维码：保存 / 打印 -->
+  <view class="mask" wx:if="{{showQr}}" bindtap="closeQr">
+    <view class="sheet qr-sheet" catchtap="noop">
+      <view class="qr-head">
+        <text class="qr-name">{{material.name}}</text>
+        <text class="qr-code">编号 {{material.qr_code}}</text>
+      </view>
+      <view class="qr-box">
+        <image class="qr-img" src="{{qrDataUrl}}" mode="aspectFit" show-menu-by-longpress="{{true}}"></image>
+      </view>
+      <view class="qr-tip">微信「扫一扫」识别后，直接进入该物资的领取 / 归还页</view>
+      <view class="qr-actions">
+        <view class="btn-ok {{savingQr ? 'btn-dis' : ''}}" bindtap="onSaveQr">{{savingQr ? '保存中…' : '保存到相册'}}</view>
+      </view>
+      <view class="qr-note">保存后可在手机相册直接打印，或发送到电脑打印，贴在柜位或物资上</view>
+    </view>
   </view>
 </view>

@@ -27,6 +27,10 @@ Page({
     transitCls: '',
     transitVars: '',
 
+    qrDataUrl: '',
+    showQr: false,
+    savingQr: false,
+
     isAdmin: false,
     showEdit: false,
     saving: false,
@@ -80,7 +84,7 @@ Page({
         loc: locationText(m),
         locations,
         borrowLocation: firstAvail ? firstAvail.location : (m.location || '')
-      }, () => this.playTransit())
+      }, () => { this.playTransit(); this.loadQr() })
     }).catch(err => {
       wx.showToast({ title: err.message, icon: 'none' })
     })
@@ -118,6 +122,67 @@ Page({
     }
     if (!this.data.transitCls) return
     this.setData({ transitCls: '', transitVars: '' })
+  },
+
+  // 二维码由后端按编号生成，返回 base64，避免 <image> 无法带登录凭证
+  loadQr() {
+    if (this.data.qrDataUrl) return
+    request({ url: '/api/materials/' + this.data.id + '/qrcode' }).then(res => {
+      if (res && res.data_url) this.setData({ qrDataUrl: res.data_url })
+    }).catch(() => {
+      // 生成失败不影响详情页，入口自动隐藏
+    })
+  },
+
+  onShowQr() {
+    if (!this.data.qrDataUrl) return
+    this.setData({ showQr: true })
+  },
+
+  closeQr() {
+    this.setData({ showQr: false })
+  },
+
+  onSaveQr() {
+    if (this.data.savingQr) return
+    const dataUrl = this.data.qrDataUrl || ''
+    const i = dataUrl.indexOf('base64,')
+    if (i < 0) {
+      wx.showToast({ title: '二维码未生成', icon: 'none' })
+      return
+    }
+    const b64 = dataUrl.slice(i + 7)
+    const path = wx.env.USER_DATA_PATH + '/qr_' + this.data.id + '.png'
+    this.setData({ savingQr: true })
+    wx.getFileSystemManager().writeFile({
+      filePath: path,
+      data: b64,
+      encoding: 'base64',
+      success: () => {
+        wx.saveImageToPhotosAlbum({
+          filePath: path,
+          success: () => wx.showToast({ title: '已保存到相册' }),
+          fail: err => {
+            const msg = (err && err.errMsg) || ''
+            if (msg.indexOf('auth') >= 0 || msg.indexOf('deny') >= 0) {
+              wx.showModal({
+                title: '需要相册权限',
+                content: '保存二维码需要「保存到相册」权限，请在设置中开启',
+                confirmText: '去设置',
+                success: r => { if (r.confirm) wx.openSetting() }
+              })
+            } else {
+              wx.showToast({ title: '保存失败', icon: 'none' })
+            }
+          },
+          complete: () => this.setData({ savingQr: false })
+        })
+      },
+      fail: () => {
+        this.setData({ savingQr: false })
+        wx.showToast({ title: '保存失败', icon: 'none' })
+      }
+    })
   },
 
   loadMyBorrowed() {

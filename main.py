@@ -4,6 +4,8 @@
 """
 
 import os
+import io
+import base64
 import time
 import json
 import sqlite3
@@ -22,6 +24,15 @@ try:
     from pypinyin import lazy_pinyin
 except Exception:  # 未安装时降级：账号回退为姓名本身
     lazy_pinyin = None
+
+try:
+    import qrcode as _qrcode
+    from PIL import Image as _PILImage
+    _HAS_QRCODE = True
+except Exception:  # 未安装时降级：二维码接口返回明确提示
+    _qrcode = None
+    _PILImage = None
+    _HAS_QRCODE = False
 
 # ==================== 账号生成规则 ====================
 def name_to_username(name: str) -> str:
@@ -51,7 +62,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.19.0"
+VERSION = "3.20.0"
 VERSION_DATE = "2026-12-04"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -1809,6 +1820,58 @@ def get_material_by_qr(qr_code: str, conn=Depends(get_db), user=Depends(get_curr
     if not material:
         raise HTTPException(status_code=404, detail="未找到该物资")
     return dict(material)
+
+# ---------- 物资二维码：返回 base64 PNG，小程序 <image> 可直接渲染 ----------
+@app.get("/api/materials/{material_id}/qrcode")
+def get_material_qrcode(material_id: str, size: int = 420,
+                        conn=Depends(get_db), user=Depends(get_current_user)):
+    """按物资编号生成二维码。
+
+    内容就是 qr_code 本身（如 MAT-0002 / CZ-00001），与电脑端显示的一致，
+    微信扫一扫识别后走 /api/materials/by-qr/{qr_code} 定位到该物资。
+    """
+    if not _HAS_QRCODE:
+        raise HTTPException(status_code=501, detail="服务器未安装 qrcode 库，请执行 pip install qrcode")
+
+    cur = conn.cursor()
+    cur.execute("SELECT id, name, qr_code FROM materials WHERE id = ?", (material_id,))
+    m = cur.fetchone()
+    if not m:
+        raise HTTPException(status_code=404, detail="未找到该物资")
+
+    code = (m["qr_code"] or "").strip()
+    if not code:
+        raise HTTPException(status_code=400, detail="该物资尚未编号，无法生成二维码")
+
+    try:
+        px = max(160, min(int(size or 420), 1024))
+    except (TypeError, ValueError):
+        px = 420
+
+    qr = _qrcode.QRCode(
+        version=None,
+        error_correction=_qrcode.constants.ERROR_CORRECT_M,
+        box_size=10,
+        border=2,
+    )
+    qr.add_data(code)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white").convert("RGB")
+    if img.size[0] != px:
+        img = img.resize((px, px), _PILImage.NEAREST)
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+    return {
+        "material_id": m["id"],
+        "name": m["name"],
+        "qr_code": code,
+        "size": px,
+        "data_url": "data:image/png;base64," + b64,
+    }
+
 
 # ---------- 下载导入模板（必须在 /api/materials/{material_id} 前面，否则会被当成ID） ----------
 @app.get("/api/materials/template")
