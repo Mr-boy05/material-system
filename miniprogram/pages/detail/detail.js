@@ -109,6 +109,15 @@ Page({
       wx.showToast({ title: '领用数量超过可用库存', icon: 'none' })
       return
     }
+    const tel = (phone || '').trim()
+    if (!tel) {
+      wx.showToast({ title: '请填写联系电话', icon: 'none' })
+      return
+    }
+    if (!/^1\d{10}$/.test(tel) && !/^\d{7,15}$/.test(tel)) {
+      wx.showToast({ title: '联系电话格式不正确', icon: 'none' })
+      return
+    }
     this.setData({ busy: true })
     request({
       url: '/api/borrow',

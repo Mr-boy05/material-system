@@ -51,7 +51,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.15.2"
+VERSION = "3.15.3"
 VERSION_DATE = "2026-12-04"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -2090,6 +2090,8 @@ async def upload_image(file: UploadFile = File(...), user=Depends(get_current_us
 # ---------- 领取 ----------
 @app.post("/api/borrow")
 def borrow_material(req: BorrowRequest, conn=Depends(get_db), user=Depends(get_current_user)):
+    if not (req.phone or "").strip():
+        raise HTTPException(status_code=400, detail="请填写联系电话")
     try:
         cur = conn.cursor()
         # 从指定位置扣减库存
@@ -2291,6 +2293,8 @@ def public_borrow(req: PublicBorrowRequest, conn=Depends(get_db)):
     user = authenticate_user(req.username, req.password, conn)
     if not user:
         raise HTTPException(status_code=401, detail="账号或密码错误")
+    if not (req.phone or "").strip():
+        raise HTTPException(status_code=400, detail="请填写联系电话")
     try:
         cur = conn.cursor()
         # 从指定位置扣减库存

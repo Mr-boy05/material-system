@@ -330,3 +330,9 @@
 .pick {
   color: #1976d2;
 }
+
+.req {
+  color: #e5533d;
+  font-size: 24rpx;
+  margin-left: 4rpx;
+}

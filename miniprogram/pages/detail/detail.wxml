@@ -59,8 +59,8 @@
     </view>
 
     <view class="field">
-      <text class="label">联系电话（选填）</text>
-      <input class="input" type="number" placeholder="选填" value="{{phone}}" data-field="phone" bindinput="onField" />
+      <text class="label">联系电话 <text class="req">*</text></text>
+      <input class="input" type="number" maxlength="11" placeholder="必填，用于领用联系" value="{{phone}}" data-field="phone" bindinput="onField" />
     </view>
 
     <view class="field" wx:if="{{locations.length}}">
