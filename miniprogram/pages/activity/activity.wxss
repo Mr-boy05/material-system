@@ -388,6 +388,8 @@
 
 .fld-in {
   flex: 1;
+  min-width: 0;
+  width: 0;
   font-size: 27rpx;
   color: #1f2d3d;
   text-align: right;

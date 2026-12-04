@@ -57,10 +57,10 @@
              placeholder="如：文具用品" placeholder-class="ph" />
     </view>
 
-    <view class="fld">
-      <text class="fld-lb">说明</text>
+    <view class="fld fld-col">
+      <text class="fld-lb fld-lb-top">说明</text>
       <textarea class="fld-area" value="{{form.description}}" data-field="description" bindinput="onInput"
-                placeholder="放哪些东西、注意事项（选填）" placeholder-class="ph" auto-height maxlength="200" />
+                placeholder="放哪些东西、注意事项（选填）" placeholder-class="ph" maxlength="200" />
     </view>
 
     <view class="fld">
