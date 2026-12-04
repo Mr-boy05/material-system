@@ -11,12 +11,14 @@
   </view>
 
   <!-- 公告 -->
-  <view class="card notice" wx:if="{{notice}}">
+  <view class="card notice" wx:if="{{notice || isAdmin}}">
     <view class="notice-head">
       <text class="notice-icon">📢</text>
       <text class="notice-title">通知公告</text>
+      <text class="notice-edit" wx:if="{{isAdmin}}" catchtap="openNotice">编辑</text>
     </view>
-    <view class="notice-body">{{notice}}</view>
+    <view class="notice-body" wx:if="{{notice}}">{{notice}}</view>
+    <view class="notice-empty" wx:else>暂无公告，点右上角「编辑」发布</view>
   </view>
 
   <view class="card notice notice-warn" wx:if="{{damaged.length}}">
@@ -74,3 +76,26 @@
 </view>
 
 <tabbar active="workbench" />
+
+<!-- 编辑公告 -->
+<view class="mask" wx:if="{{showNotice}}" bindtap="closeNotice"></view>
+<view class="sheet" wx:if="{{showNotice}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">编辑公告</text>
+    <text class="sheet-close" bindtap="closeNotice">✕</text>
+  </view>
+
+  <view class="sheet-body">
+    <view class="fld fld-col">
+      <textarea class="fld-area" value="{{noticeDraft}}" bindinput="onNoticeInput" maxlength="500"
+                placeholder="写通知内容，例如：本周五 18:00 在 607 物资室统一归还借用物资"
+                placeholder-class="ph" />
+    </view>
+    <view class="fld-tip">保存后电脑网页与小程序显示同一份公告；物资「损坏」的提醒由系统自动追加。</view>
+  </view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeNotice">取消</view>
+    <view class="btn-ok {{savingNotice ? 'btn-dis' : ''}}" bindtap="saveNotice">{{savingNotice ? '保存中…' : '保存公告'}}</view>
+  </view>
+</view>

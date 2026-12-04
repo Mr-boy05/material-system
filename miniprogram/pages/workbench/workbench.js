@@ -7,7 +7,12 @@ Page({
     stats: {},
     notice: '',
     damaged: [],
-    menus: []
+    menus: [],
+    isAdmin: false,
+
+    showNotice: false,
+    noticeDraft: '',
+    savingNotice: false
   },
 
   onShow() {
@@ -27,6 +32,7 @@ Page({
     ]
     this.setData({
       userInfo,
+      isAdmin,
       roleText: isAdmin ? '管理员' : '成员',
       menus
     })
@@ -34,19 +40,62 @@ Page({
     this.loadNotice()
   },
 
+  onPullDownRefresh() {
+    Promise.all([this.loadStats(), this.loadNotice()]).finally(() => {
+      wx.stopPullDownRefresh()
+    })
+  },
+
   loadStats() {
-    request({ url: '/api/stats/overview' }).then(res => {
+    return request({ url: '/api/stats/overview' }).then(res => {
       this.setData({ stats: res || {} })
     }).catch(() => {})
   },
 
   loadNotice() {
-    request({ url: '/api/announcements' }).then(res => {
+    return request({ url: '/api/announcements' }).then(res => {
       const manual = (res && res.manual) || ''
       const damaged = (res && res.damaged) || []
       this.setData({ notice: manual, damaged })
     }).catch(() => {})
   },
+
+  // ============ 编辑公告（管理员） ============
+  openNotice() {
+    this.setData({
+      showNotice: true,
+      noticeDraft: this.data.notice || '',
+      savingNotice: false
+    })
+  },
+
+  closeNotice() {
+    if (this.data.savingNotice) return
+    this.setData({ showNotice: false })
+  },
+
+  onNoticeInput(e) {
+    this.setData({ noticeDraft: e.detail.value })
+  },
+
+  saveNotice() {
+    if (this.data.savingNotice) return
+    this.setData({ savingNotice: true })
+    request({
+      url: '/api/announcements',
+      method: 'PUT',
+      data: { content: this.data.noticeDraft }
+    }).then(() => {
+      this.setData({ savingNotice: false, showNotice: false })
+      wx.showToast({ title: '公告已更新', icon: 'success' })
+      this.loadNotice()
+    }).catch(err => {
+      this.setData({ savingNotice: false })
+      wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' })
+    })
+  },
+
+  noop() {},
 
   onMenu(e) {
     const { path } = e.currentTarget.dataset
