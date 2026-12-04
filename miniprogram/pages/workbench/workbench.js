@@ -1,5 +1,8 @@
 const { request } = require('../../utils/request')
 
+// 学校一站式服务大厅（个人主体小程序不能 web-view，只能复制链接到浏览器打开）
+const SERVICE_URL = 'https://my-443.vpn.ccibe.edu.cn/'
+
 Page({
   data: {
     userInfo: null,
@@ -108,5 +111,26 @@ Page({
 
   goRecords() {
     wx.reLaunch({ url: '/pages/records/records' })
+  },
+
+  openService() {
+    wx.setClipboardData({
+      data: SERVICE_URL,
+      success: () => {
+        wx.showModal({
+          title: '链接已复制',
+          content: '小程序无法直接打开学校网页，请粘贴到手机浏览器（或微信聊天窗口）后打开。',
+          showCancel: false,
+          confirmText: '知道了'
+        })
+      },
+      fail: () => {
+        wx.showModal({
+          title: '复制失败',
+          content: '请手动访问：' + SERVICE_URL,
+          showCancel: false
+        })
+      }
+    })
   }
 })

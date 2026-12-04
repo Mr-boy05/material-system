@@ -72,6 +72,16 @@
     </view>
   </view>
 
+  <!-- 一站式服务大厅 -->
+  <view class="card service" bindtap="openService" hover-class="service-hover">
+    <view class="service-icon">🏛️</view>
+    <view class="service-main">
+      <view class="service-title">一站式服务大厅</view>
+      <view class="service-sub">学校门户 · 点击复制链接，用浏览器打开</view>
+    </view>
+    <view class="service-go">›</view>
+  </view>
+
   <view class="foot">城治团学一站通 · 学生会运营中枢</view>
 </view>
 

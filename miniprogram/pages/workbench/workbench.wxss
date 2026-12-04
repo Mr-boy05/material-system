@@ -431,3 +431,53 @@ page {
   border: 1rpx solid rgba(25, 118, 210, 0.12);
   border-radius: 18rpx;
 }
+
+/* 一站式服务大厅 */
+.service {
+  display: flex;
+  align-items: center;
+  margin-top: 20rpx;
+  padding: 26rpx 28rpx;
+  border-radius: 32rpx;
+}
+
+.service-hover {
+  transform: scale(0.985);
+  opacity: 0.9;
+}
+
+.service-icon {
+  width: 76rpx;
+  height: 76rpx;
+  flex: 0 0 76rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(135deg, #e8f1ff, #f3f8ff);
+  margin-right: 22rpx;
+}
+
+.service-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.service-title {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+  margin-bottom: 6rpx;
+}
+
+.service-sub {
+  font-size: 22rpx;
+  color: #8b98a9;
+}
+
+.service-go {
+  font-size: 36rpx;
+  color: #b6c2d2;
+  margin-left: 12rpx;
+}
