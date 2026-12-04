@@ -4,17 +4,17 @@
 
 .tip {
   font-size: 22rpx;
-  color: #94a0b2;
+  color: var(--t3);
   padding: 20rpx 34rpx 4rpx;
 }
 
 .tool {
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--card);
   -webkit-backdrop-filter: blur(24rpx);
   backdrop-filter: blur(24rpx);
-  border: 1rpx solid rgba(255, 255, 255, 0.78);
+  border: 1rpx solid var(--card-bd);
   border-radius: 26rpx;
   margin: 18rpx 24rpx;
   padding: 26rpx 20rpx 26rpx 24rpx;
@@ -53,19 +53,19 @@
 .tool-title {
   font-size: 28rpx;
   font-weight: 600;
-  color: #1f2d3d;
+  color: var(--t1);
 }
 
 .tool-remark {
   font-size: 23rpx;
-  color: #6b7688;
+  color: var(--t2);
   margin-top: 6rpx;
   line-height: 1.5;
 }
 
 .tool-url {
   font-size: 20rpx;
-  color: #a0aabb;
+  color: var(--t3);
   margin-top: 8rpx;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -79,14 +79,14 @@
   line-height: 56rpx;
   text-align: center;
   font-size: 34rpx;
-  color: #90a0b5;
+  color: var(--t3);
   border-radius: 18rpx;
-  background: rgba(236, 242, 249, 0.85);
+  background: var(--field);
   margin-left: 10rpx;
 }
 
 .tool-more:active {
-  background: rgba(25, 118, 210, 0.12);
+  background: var(--brand-soft);
 }
 
 /* ============ 通用悬浮按钮 ============ */
@@ -97,7 +97,7 @@
   width: 104rpx;
   height: 104rpx;
   border-radius: 52rpx;
-  background: linear-gradient(135deg, #2196f3, #1565c0);
+  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   color: #fff;
   font-size: 52rpx;
   line-height: 100rpx;
@@ -114,7 +114,7 @@
 .mask {
   position: fixed;
   left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(16, 32, 52, 0.42);
+  background: var(--mask);
   z-index: 1000;
 }
 
@@ -123,7 +123,7 @@
   left: 0; right: 0; bottom: 0;
   z-index: 1001;
   max-height: 86vh;
-  background: rgba(250, 252, 255, 0.98);
+  background: var(--solid);
   -webkit-backdrop-filter: blur(30rpx);
   backdrop-filter: blur(30rpx);
   border-radius: 36rpx 36rpx 0 0;
@@ -141,12 +141,12 @@
 .sheet-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1f2d3d;
+  color: var(--t1);
 }
 
 .sheet-close {
   font-size: 30rpx;
-  color: #9aa4b5;
+  color: var(--t3);
   padding: 6rpx 10rpx;
 }
 
@@ -162,7 +162,7 @@
   display: flex;
   align-items: center;
   min-height: 92rpx;
-  border-bottom: 1rpx solid rgba(25, 118, 210, 0.08);
+  border-bottom: 1rpx solid var(--line);
 }
 
 .fld-col {
@@ -174,12 +174,12 @@
   width: 176rpx;
   flex-shrink: 0;
   font-size: 26rpx;
-  color: #5b6b80;
+  color: var(--t2);
 }
 
 .fld-lb-top {
   font-size: 24rpx;
-  color: #5b6b80;
+  color: var(--t2);
   margin-bottom: 10rpx;
 }
 
@@ -188,7 +188,7 @@
   min-width: 0;
   width: 0;
   font-size: 27rpx;
-  color: #1f2d3d;
+  color: var(--t1);
   text-align: right;
 }
 
@@ -203,18 +203,18 @@
   width: 100%;
   min-height: 120rpx;
   font-size: 26rpx;
-  color: #1f2d3d;
+  color: var(--t1);
   line-height: 1.6;
   padding: 12rpx 0;
 }
 
 .ph {
-  color: #a8b2c1;
+  color: var(--t3);
 }
 
 .fld-tip {
   font-size: 21rpx;
-  color: #94a0b2;
+  color: var(--t3);
   line-height: 1.6;
   padding: 14rpx 0 4rpx;
 }
@@ -229,8 +229,8 @@
   flex: 1;
   text-align: center;
   font-size: 28rpx;
-  color: #5b6b80;
-  background: rgba(236, 242, 249, 0.9);
+  color: var(--t2);
+  background: var(--field);
   border-radius: 44rpx;
   padding: 22rpx 0;
 }
@@ -241,7 +241,7 @@
   font-size: 28rpx;
   color: #fff;
   font-weight: 600;
-  background: linear-gradient(135deg, #1e88e5, #1565c0);
+  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   border-radius: 44rpx;
   padding: 22rpx 0;
   box-shadow: 0 8rpx 20rpx rgba(21, 101, 192, 0.3);

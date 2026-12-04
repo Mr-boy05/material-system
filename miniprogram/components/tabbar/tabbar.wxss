@@ -5,10 +5,10 @@
   bottom: calc(env(safe-area-inset-bottom) + 24rpx);
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.66);
+  background: var(--card);
   -webkit-backdrop-filter: blur(28rpx);
   backdrop-filter: blur(28rpx);
-  border: 1rpx solid rgba(255, 255, 255, 0.8);
+  border: 1rpx solid var(--card-bd);
   border-radius: 40rpx;
   box-shadow: 0 10rpx 34rpx rgba(25, 118, 210, 0.18);
   padding: 12rpx 0;
@@ -22,7 +22,7 @@
   align-items: center;
   gap: 6rpx;
   padding: 12rpx 0;
-  color: #7a8699;
+  color: var(--t2);
 }
 
 .tab-icon {
@@ -35,6 +35,6 @@
 }
 
 .tab-on {
-  color: #1976d2;
+  color: var(--brand);
   font-weight: 600;
 }

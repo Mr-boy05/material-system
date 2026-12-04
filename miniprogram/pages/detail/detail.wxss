@@ -7,7 +7,7 @@
   width: 200rpx;
   height: 200rpx;
   border-radius: 22rpx;
-  background: #f0f3f8;
+  background: var(--field);
   flex-shrink: 0;
 }
 
@@ -34,7 +34,7 @@
 }
 
 .avail {
-  color: #2e7d32;
+  color: var(--ok);
   font-weight: 600;
 }
 
@@ -43,7 +43,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid rgba(238, 241, 245, 0.8);
+  border-bottom: 1rpx solid var(--line);
 }
 
 .row-line:last-child {
@@ -51,12 +51,12 @@
 }
 
 .label {
-  color: #5a6678;
+  color: var(--t2);
   font-size: 26rpx;
 }
 
 .value {
-  color: #1f2d3d;
+  color: var(--t1);
   font-size: 27rpx;
 }
 
@@ -82,20 +82,20 @@
 }
 
 .input {
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--card);
   -webkit-backdrop-filter: blur(20rpx);
   backdrop-filter: blur(20rpx);
-  border: 1rpx solid rgba(255, 255, 255, 0.75);
+  border: 1rpx solid var(--card-bd);
   border-radius: 22rpx;
   padding: 22rpx 24rpx;
   margin-top: 12rpx;
 }
 
 .picker {
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--card);
   -webkit-backdrop-filter: blur(20rpx);
   backdrop-filter: blur(20rpx);
-  border: 1rpx solid rgba(255, 255, 255, 0.75);
+  border: 1rpx solid var(--card-bd);
   border-radius: 22rpx;
   padding: 22rpx 24rpx;
   margin-top: 12rpx;
@@ -113,8 +113,8 @@
   line-height: 56rpx;
   text-align: center;
   border-radius: 20rpx;
-  background: rgba(238, 244, 252, 0.7);
-  color: #1976d2;
+  background: var(--field);
+  color: var(--brand);
   font-size: 32rpx;
 }
 
@@ -147,7 +147,7 @@
   width: 104rpx;
   height: 104rpx;
   border-radius: 52rpx;
-  background: linear-gradient(135deg, #2196f3, #1565c0);
+  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   color: #fff;
   font-size: 52rpx;
   line-height: 100rpx;
@@ -164,7 +164,7 @@
 .mask {
   position: fixed;
   left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(16, 32, 52, 0.42);
+  background: var(--mask);
   z-index: 1000;
 }
 
@@ -173,7 +173,7 @@
   left: 0; right: 0; bottom: 0;
   z-index: 1001;
   max-height: 86vh;
-  background: rgba(250, 252, 255, 0.98);
+  background: var(--solid);
   -webkit-backdrop-filter: blur(30rpx);
   backdrop-filter: blur(30rpx);
   border-radius: 36rpx 36rpx 0 0;
@@ -191,12 +191,12 @@
 .sheet-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1f2d3d;
+  color: var(--t1);
 }
 
 .sheet-close {
   font-size: 30rpx;
-  color: #9aa4b5;
+  color: var(--t3);
   padding: 6rpx 10rpx;
 }
 
@@ -212,7 +212,7 @@
   display: flex;
   align-items: center;
   min-height: 92rpx;
-  border-bottom: 1rpx solid rgba(25, 118, 210, 0.08);
+  border-bottom: 1rpx solid var(--line);
 }
 
 .fld-col {
@@ -224,12 +224,12 @@
   width: 176rpx;
   flex-shrink: 0;
   font-size: 26rpx;
-  color: #5b6b80;
+  color: var(--t2);
 }
 
 .fld-lb-top {
   font-size: 24rpx;
-  color: #5b6b80;
+  color: var(--t2);
   margin-bottom: 10rpx;
 }
 
@@ -238,7 +238,7 @@
   min-width: 0;
   width: 0;
   font-size: 27rpx;
-  color: #1f2d3d;
+  color: var(--t1);
   text-align: right;
 }
 
@@ -253,18 +253,18 @@
   width: 100%;
   min-height: 120rpx;
   font-size: 26rpx;
-  color: #1f2d3d;
+  color: var(--t1);
   line-height: 1.6;
   padding: 12rpx 0;
 }
 
 .ph {
-  color: #a8b2c1;
+  color: var(--t3);
 }
 
 .fld-tip {
   font-size: 21rpx;
-  color: #94a0b2;
+  color: var(--t3);
   line-height: 1.6;
   padding: 14rpx 0 4rpx;
 }
@@ -279,8 +279,8 @@
   flex: 1;
   text-align: center;
   font-size: 28rpx;
-  color: #5b6b80;
-  background: rgba(236, 242, 249, 0.9);
+  color: var(--t2);
+  background: var(--field);
   border-radius: 44rpx;
   padding: 22rpx 0;
 }
@@ -291,7 +291,7 @@
   font-size: 28rpx;
   color: #fff;
   font-weight: 600;
-  background: linear-gradient(135deg, #1e88e5, #1565c0);
+  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   border-radius: 44rpx;
   padding: 22rpx 0;
   box-shadow: 0 8rpx 20rpx rgba(21, 101, 192, 0.3);
@@ -312,8 +312,8 @@
   flex: 1;
   text-align: center;
   font-size: 24rpx;
-  color: #1976d2;
-  background: rgba(25, 118, 210, 0.09);
+  color: var(--brand);
+  background: var(--brand-soft);
   border-radius: 20rpx;
   padding: 18rpx 0;
 }
@@ -323,12 +323,12 @@
 }
 
 .admin-btn.danger {
-  color: #d9473f;
-  background: rgba(229, 57, 53, 0.09);
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .pick {
-  color: #1976d2;
+  color: var(--brand);
 }
 
 .req {

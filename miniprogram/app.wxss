@@ -1,16 +1,43 @@
+/* ============ 全局设计令牌（浅色） ============ */
 page {
+  /* 文字 */
+  --t1: #1f2d3d;
+  --t2: #5b6b80;
+  --t3: #94a0b2;
+  /* 品牌 */
+  --brand: #1976d2;
+  --brand-2: #1e88e5;
+  --brand-deep: #1565c0;
+  --brand-soft: rgba(25, 118, 210, 0.08);
+  --brand-bd: rgba(25, 118, 210, 0.28);
+  --line: rgba(25, 118, 210, 0.09);
+  /* 容器 */
+  --card: rgba(255, 255, 255, 0.72);
+  --card-strong: rgba(255, 255, 255, 0.9);
+  --card-bd: rgba(255, 255, 255, 0.78);
+  --solid: rgba(250, 252, 255, 0.98);
+  --field: rgba(236, 242, 249, 0.9);
+  --mask: rgba(16, 32, 52, 0.42);
+  /* 状态 */
+  --ok: #2e7d32;
+  --danger: #d9473f;
+  --danger-soft: rgba(229, 57, 53, 0.09);
+  --warn: #ef6c00;
+  --teal: #26a69a;
+  --gold: #fbc02d;
+
   background: linear-gradient(180deg, #e8f1fb 0%, #f3f6fb 32%, #f5f7fa 100%);
-  color: #1f2d3d;
+  color: var(--t1);
   font-size: 28rpx;
   font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
   min-height: 100vh;
 }
 
 .card {
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--card);
   -webkit-backdrop-filter: blur(24rpx);
   backdrop-filter: blur(24rpx);
-  border: 1rpx solid rgba(255, 255, 255, 0.75);
+  border: 1rpx solid var(--card-bd);
   border-radius: 28rpx;
   padding: 28rpx;
   margin: 24rpx;
@@ -18,7 +45,7 @@ page {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #1e88e5 0%, #1976d2 100%);
+  background: linear-gradient(135deg, var(--brand-2) 0%, var(--brand) 100%);
   color: #fff;
   border-radius: 44rpx;
   font-size: 30rpx;
@@ -35,11 +62,11 @@ page {
 }
 
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--card);
   -webkit-backdrop-filter: blur(20rpx);
   backdrop-filter: blur(20rpx);
-  color: #1976d2;
-  border: 1rpx solid rgba(25, 118, 210, 0.35);
+  color: var(--brand);
+  border: 1rpx solid var(--brand-bd);
   border-radius: 44rpx;
   font-size: 30rpx;
   padding: 20rpx 0;
@@ -47,7 +74,7 @@ page {
 }
 
 .muted {
-  color: #8a94a6;
+  color: var(--t3);
   font-size: 24rpx;
 }
 
@@ -58,7 +85,49 @@ page {
 
 .empty {
   text-align: center;
-  color: #aab3c2;
+  color: var(--t3);
   padding: 120rpx 0;
   font-size: 26rpx;
+}
+
+/* ============ 深色模式 ============ */
+@media (prefers-color-scheme: dark) {
+  page {
+    --t1: #e8eef8;
+    --t2: #a9b7ca;
+    --t3: #8494aa;
+
+    --brand: #5aa9ff;
+    --brand-2: #4d9bf0;
+    --brand-deep: #3f8fdc;
+    --brand-soft: rgba(90, 169, 255, 0.14);
+    --brand-bd: rgba(90, 169, 255, 0.36);
+    --line: rgba(140, 180, 240, 0.18);
+
+    --card: rgba(23, 33, 49, 0.72);
+    --card-strong: rgba(28, 39, 57, 0.94);
+    --card-bd: rgba(255, 255, 255, 0.09);
+    --solid: #16202f;
+    --field: rgba(255, 255, 255, 0.06);
+    --mask: rgba(0, 0, 0, 0.62);
+
+    --ok: #5fd08a;
+    --danger: #ff7b72;
+    --danger-soft: rgba(255, 123, 114, 0.14);
+    --warn: #ffb74d;
+    --teal: #4dd0b1;
+    --gold: #ffd54f;
+
+    background: linear-gradient(180deg, #0a1220 0%, #0d1626 32%, #0a111c 100%);
+    color: var(--t1);
+  }
+
+  /* 深色下弱化投影，避免蓝光刺眼 */
+  .card {
+    box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.38);
+  }
+
+  .btn-primary {
+    box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.4);
+  }
 }

@@ -115,7 +115,7 @@ page {
 .tr-bar {
   width: 34rpx;
   border-radius: 10rpx 10rpx 4rpx 4rpx;
-  background: linear-gradient(180deg, #4fc3f7, #1565c0);
+  background: linear-gradient(180deg, #4fc3f7, var(--brand-deep));
   box-shadow: 0 0 16rpx rgba(79, 195, 247, 0.35);
 }
 
@@ -138,9 +138,9 @@ page {
   height: 100%;
 }
 
-.bar-ok  { background: linear-gradient(90deg, #26a69a, #4dd0b1); }
+.bar-ok  { background: linear-gradient(90deg, var(--teal), var(--teal)); }
 .bar-low { background: linear-gradient(90deg, #f9a825, #ffca28); }
-.bar-out { background: linear-gradient(90deg, #e53935, #ef6c60); }
+.bar-out { background: linear-gradient(90deg, var(--danger), #ef6c60); }
 
 .stock-legend {
   display: flex;
@@ -205,11 +205,11 @@ page {
 .hb-fill {
   height: 100%;
   border-radius: 8rpx;
-  background: linear-gradient(90deg, #1e88e5, #64b5f6);
+  background: linear-gradient(90deg, var(--brand-2), #64b5f6);
 }
 
 .hb-fill2 {
-  background: linear-gradient(90deg, #00897b, #4dd0b1);
+  background: linear-gradient(90deg, var(--teal), var(--teal));
 }
 
 .hb-num {

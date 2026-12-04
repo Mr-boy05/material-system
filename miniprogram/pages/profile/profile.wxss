@@ -12,7 +12,7 @@ page {
   width: 110rpx;
   height: 110rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #1e88e5 0%, #1976d2 100%);
+  background: linear-gradient(135deg, var(--brand-2) 0%, var(--brand) 100%);
   color: #fff;
   font-size: 44rpx;
   display: flex;
@@ -37,7 +37,7 @@ page {
   display: flex;
   justify-content: space-between;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid rgba(238, 241, 245, 0.8);
+  border-bottom: 1rpx solid var(--line);
 }
 
 .row-line:last-child {
@@ -45,11 +45,11 @@ page {
 }
 
 .label {
-  color: #5a6678;
+  color: var(--t2);
 }
 
 .value {
-  color: #1f2d3d;
+  color: var(--t1);
 }
 
 .logout-wrap {
@@ -62,7 +62,7 @@ page {
 }
 
 .link {
-  color: #1976d2;
+  color: var(--brand);
   font-size: 26rpx;
 }
 
@@ -73,7 +73,7 @@ page {
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(16, 32, 52, 0.42);
+  background: var(--mask);
   z-index: 1000;
 }
 
@@ -83,7 +83,7 @@ page {
   right: 0;
   bottom: 0;
   z-index: 1001;
-  background: rgba(250, 252, 255, 0.97);
+  background: var(--solid);
   -webkit-backdrop-filter: blur(30rpx);
   backdrop-filter: blur(30rpx);
   border-radius: 36rpx 36rpx 0 0;
@@ -101,12 +101,12 @@ page {
 .sheet-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1f2d3d;
+  color: var(--t1);
 }
 
 .sheet-close {
   font-size: 30rpx;
-  color: #9aa4b5;
+  color: var(--t3);
   padding: 6rpx 10rpx;
 }
 
@@ -118,14 +118,14 @@ page {
   display: flex;
   align-items: center;
   min-height: 92rpx;
-  border-bottom: 1rpx solid rgba(25, 118, 210, 0.08);
+  border-bottom: 1rpx solid var(--line);
 }
 
 .fld-lb {
   width: 176rpx;
   flex-shrink: 0;
   font-size: 26rpx;
-  color: #5b6b80;
+  color: var(--t2);
 }
 
 .fld-in {
@@ -133,17 +133,17 @@ page {
   min-width: 0;
   width: 0;
   font-size: 27rpx;
-  color: #1f2d3d;
+  color: var(--t1);
   text-align: right;
 }
 
 .ph {
-  color: #a8b2c1;
+  color: var(--t3);
 }
 
 .fld-tip {
   font-size: 21rpx;
-  color: #94a0b2;
+  color: var(--t3);
   line-height: 1.6;
   padding: 14rpx 0 4rpx;
 }
@@ -158,8 +158,8 @@ page {
   flex: 1;
   text-align: center;
   font-size: 28rpx;
-  color: #5b6b80;
-  background: rgba(236, 242, 249, 0.9);
+  color: var(--t2);
+  background: var(--field);
   border-radius: 44rpx;
   padding: 22rpx 0;
 }
@@ -170,7 +170,7 @@ page {
   font-size: 28rpx;
   color: #fff;
   font-weight: 600;
-  background: linear-gradient(135deg, #1e88e5, #1565c0);
+  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   border-radius: 44rpx;
   padding: 22rpx 0;
   box-shadow: 0 8rpx 20rpx rgba(21, 101, 192, 0.3);

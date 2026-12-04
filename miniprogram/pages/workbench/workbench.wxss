@@ -21,7 +21,7 @@ page {
   height: 96rpx;
   border-radius: 32rpx;
   background: rgba(255, 255, 255, 0.24);
-  border: 1rpx solid rgba(255, 255, 255, 0.5);
+  border: 1rpx solid var(--card-bd);
   color: #fff;
   font-size: 40rpx;
   font-weight: 600;
@@ -76,12 +76,12 @@ page {
 .notice-title {
   font-size: 26rpx;
   font-weight: 600;
-  color: #1976d2;
+  color: var(--brand);
 }
 
 .notice-body {
   font-size: 26rpx;
-  color: #4a5568;
+  color: var(--t2);
   line-height: 1.7;
   word-break: break-all;
 }
@@ -92,7 +92,7 @@ page {
 }
 
 .notice-warn .notice-title {
-  color: #ef6c00;
+  color: var(--warn);
 }
 
 .notice-warn .notice-body {
@@ -109,10 +109,10 @@ page {
 
 .stat-card {
   flex: 1;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--card);
   -webkit-backdrop-filter: blur(24rpx);
   backdrop-filter: blur(24rpx);
-  border: 1rpx solid rgba(255, 255, 255, 0.75);
+  border: 1rpx solid var(--card-bd);
   border-radius: 24rpx;
   padding: 22rpx 8rpx;
   text-align: center;
@@ -122,13 +122,13 @@ page {
 .stat-num {
   font-size: 38rpx;
   font-weight: 700;
-  color: #1565c0;
+  color: var(--brand-deep);
   line-height: 1.2;
 }
 
 .stat-lb {
   font-size: 21rpx;
-  color: #8a94a6;
+  color: var(--t3);
   margin-top: 6rpx;
 }
 
@@ -136,7 +136,7 @@ page {
 .sec-title {
   font-size: 27rpx;
   font-weight: 600;
-  color: #334155;
+  color: var(--t1);
   margin: 36rpx 32rpx 18rpx;
   letter-spacing: 1rpx;
 }
@@ -152,10 +152,10 @@ page {
 .grid-item {
   width: calc((100% - 40rpx) / 3);
   box-sizing: border-box;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--card);
   -webkit-backdrop-filter: blur(24rpx);
   backdrop-filter: blur(24rpx);
-  border: 1rpx solid rgba(255, 255, 255, 0.78);
+  border: 1rpx solid var(--card-bd);
   border-radius: 28rpx;
   padding: 26rpx 12rpx 22rpx;
   text-align: center;
@@ -185,13 +185,13 @@ page {
 
 .grid-label {
   font-size: 25rpx;
-  color: #22303f;
+  color: var(--t1);
   font-weight: 500;
 }
 
 .grid-desc {
   font-size: 19rpx;
-  color: #9aa4b5;
+  color: var(--t3);
   margin-top: 6rpx;
   line-height: 1.4;
 }
@@ -209,14 +209,14 @@ page {
   align-items: center;
   justify-content: center;
   gap: 12rpx;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--card);
   -webkit-backdrop-filter: blur(24rpx);
   backdrop-filter: blur(24rpx);
-  border: 1rpx solid rgba(255, 255, 255, 0.78);
+  border: 1rpx solid var(--card-bd);
   border-radius: 24rpx;
   padding: 26rpx 0;
   font-size: 27rpx;
-  color: #1976d2;
+  color: var(--brand);
   box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.08);
 }
 
@@ -240,7 +240,7 @@ page {
   width: 104rpx;
   height: 104rpx;
   border-radius: 52rpx;
-  background: linear-gradient(135deg, #2196f3, #1565c0);
+  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   color: #fff;
   font-size: 52rpx;
   line-height: 100rpx;
@@ -257,7 +257,7 @@ page {
 .mask {
   position: fixed;
   left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(16, 32, 52, 0.42);
+  background: var(--mask);
   z-index: 1000;
 }
 
@@ -266,7 +266,7 @@ page {
   left: 0; right: 0; bottom: 0;
   z-index: 1001;
   max-height: 86vh;
-  background: rgba(250, 252, 255, 0.98);
+  background: var(--solid);
   -webkit-backdrop-filter: blur(30rpx);
   backdrop-filter: blur(30rpx);
   border-radius: 36rpx 36rpx 0 0;
@@ -284,12 +284,12 @@ page {
 .sheet-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #1f2d3d;
+  color: var(--t1);
 }
 
 .sheet-close {
   font-size: 30rpx;
-  color: #9aa4b5;
+  color: var(--t3);
   padding: 6rpx 10rpx;
 }
 
@@ -305,7 +305,7 @@ page {
   display: flex;
   align-items: center;
   min-height: 92rpx;
-  border-bottom: 1rpx solid rgba(25, 118, 210, 0.08);
+  border-bottom: 1rpx solid var(--line);
 }
 
 .fld-col {
@@ -317,19 +317,19 @@ page {
   width: 176rpx;
   flex-shrink: 0;
   font-size: 26rpx;
-  color: #5b6b80;
+  color: var(--t2);
 }
 
 .fld-lb-top {
   font-size: 24rpx;
-  color: #5b6b80;
+  color: var(--t2);
   margin-bottom: 10rpx;
 }
 
 .fld-in {
   flex: 1;
   font-size: 27rpx;
-  color: #1f2d3d;
+  color: var(--t1);
   text-align: right;
 }
 
@@ -344,18 +344,18 @@ page {
   width: 100%;
   min-height: 120rpx;
   font-size: 26rpx;
-  color: #1f2d3d;
+  color: var(--t1);
   line-height: 1.6;
   padding: 12rpx 0;
 }
 
 .ph {
-  color: #a8b2c1;
+  color: var(--t3);
 }
 
 .fld-tip {
   font-size: 21rpx;
-  color: #94a0b2;
+  color: var(--t3);
   line-height: 1.6;
   padding: 14rpx 0 4rpx;
 }
@@ -370,8 +370,8 @@ page {
   flex: 1;
   text-align: center;
   font-size: 28rpx;
-  color: #5b6b80;
-  background: rgba(236, 242, 249, 0.9);
+  color: var(--t2);
+  background: var(--field);
   border-radius: 44rpx;
   padding: 22rpx 0;
 }
@@ -382,7 +382,7 @@ page {
   font-size: 28rpx;
   color: #fff;
   font-weight: 600;
-  background: linear-gradient(135deg, #1e88e5, #1565c0);
+  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   border-radius: 44rpx;
   padding: 22rpx 0;
   box-shadow: 0 8rpx 20rpx rgba(21, 101, 192, 0.3);
@@ -396,8 +396,8 @@ page {
 .notice-edit {
   margin-left: auto;
   font-size: 22rpx;
-  color: #1976d2;
-  background: rgba(25, 118, 210, 0.09);
+  color: var(--brand);
+  background: var(--brand-soft);
   border-radius: 10rpx;
   padding: 6rpx 16rpx;
 }
@@ -408,7 +408,7 @@ page {
 
 .notice-empty {
   font-size: 23rpx;
-  color: #9aa7b8;
+  color: var(--t3);
   line-height: 1.6;
 }
 
@@ -426,8 +426,8 @@ page {
   padding: 20rpx 22rpx;
   font-size: 26rpx;
   line-height: 1.65;
-  color: #1f2d3d;
-  background: rgba(255, 255, 255, 0.92);
+  color: var(--t1);
+  background: var(--card-strong);
   border: 1rpx solid rgba(25, 118, 210, 0.12);
   border-radius: 18rpx;
 }
@@ -467,7 +467,7 @@ page {
 .service-title {
   font-size: 29rpx;
   font-weight: 600;
-  color: #1f2d3d;
+  color: var(--t1);
   margin-bottom: 6rpx;
 }
 

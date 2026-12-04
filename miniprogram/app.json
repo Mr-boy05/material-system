@@ -16,11 +16,14 @@
   ],
   "window": {
     "navigationBarTitleText": "城治团学一站通",
-    "navigationBarBackgroundColor": "#1976d2",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#f5f7fa",
+    "navigationBarBackgroundColor": "@navBg",
+    "navigationBarTextStyle": "@navText",
+    "backgroundColor": "@bgColor",
+    "backgroundTextStyle": "@bgText",
     "enablePullDownRefresh": false
   },
+  "darkmode": true,
+  "themeLocation": "theme.json",
   "style": "v2",
   "sitemapLocation": "sitemap.json"
 }

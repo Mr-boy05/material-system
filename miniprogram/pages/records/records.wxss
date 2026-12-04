@@ -26,22 +26,22 @@ page {
 
 .st-active {
   background: rgba(253, 236, 234, 0.8);
-  color: #c62828;
+  color: var(--danger);
 }
 
 .st-issued {
   background: rgba(255, 244, 229, 0.8);
-  color: #ef6c00;
+  color: var(--warn);
 }
 
 .st-done {
   background: rgba(232, 245, 233, 0.8);
-  color: #2e7d32;
+  color: var(--ok);
 }
 
 .meta {
   font-size: 25rpx;
-  color: #5a6678;
+  color: var(--t2);
   margin-top: 10rpx;
 }
 
@@ -57,7 +57,7 @@ page {
   display: flex;
   margin: 20rpx 24rpx 10rpx;
   padding: 6rpx;
-  background: rgba(255, 255, 255, 0.62);
+  background: var(--card);
   border-radius: 22rpx;
   backdrop-filter: blur(24rpx);
 }
@@ -66,14 +66,14 @@ page {
   flex: 1;
   text-align: center;
   font-size: 24rpx;
-  color: #7b8794;
+  color: var(--t3);
   padding: 14rpx 0;
   border-radius: 16rpx;
 }
 
 .seg-on {
   background: #ffffff;
-  color: #1976d2;
+  color: var(--brand);
   font-weight: 600;
   box-shadow: 0 4rpx 14rpx rgba(25, 118, 210, 0.12);
 }
@@ -82,7 +82,7 @@ page {
   margin-top: 16rpx;
   text-align: right;
   font-size: 22rpx;
-  color: #d9473f;
+  color: var(--danger);
   padding: 8rpx 4rpx 2rpx;
 }
 
