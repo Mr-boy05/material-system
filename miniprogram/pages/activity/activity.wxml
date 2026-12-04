@@ -15,6 +15,11 @@
             bindtap="onDept" data-dept="{{item}}">{{item}}</view>
     </scroll-view>
 
+    <view class="tip-line">
+      <text class="tip-ico">💡</text>
+      <text class="tip-txt">点卡片可展开详情，在里面选择「标记完成」或「编辑」；标记完成后会自动生成活动记录和考勤。</text>
+    </view>
+
     <view class="empty" wx:if="{{!loading && !plans.length}}">暂无活动规划，点右下角＋新增</view>
 
     <block wx:for="{{plans}}" wx:key="id">
@@ -75,6 +80,27 @@
             <view class="dt-row" wx:if="{{item.organizer}}"><text class="dt-lb">组织</text><text class="dt-val">{{item.organizer}}</text></view>
             <view class="dt-row" wx:if="{{item.description}}"><text class="dt-lb">简介</text><text class="dt-val">{{item.description}}</text></view>
             <view class="dt-row" wx:if="{{item.creator_name}}"><text class="dt-lb">录入</text><text class="dt-val">{{item.creator_name}}</text></view>
+
+            <view class="file-block">
+              <view class="file-head">
+                <text class="file-title">活动附件<text class="file-num" wx:if="{{item.fileCount}}">（{{item.fileCount}}）</text></text>
+                <text class="file-add" wx:if="{{item.canEdit}}" catchtap="onPickFile" data-id="{{item.id}}">＋ 上传</text>
+              </view>
+
+              <view class="file-empty" wx:if="{{!item.fileCount}}">
+                暂无附件<text class="file-empty-tip" wx:if="{{item.canEdit}}"> · 可从微信聊天记录选择</text>
+              </view>
+
+              <view class="file-item" wx:for="{{item.files}}" wx:key="url" wx:for-item="f" wx:for-index="fi">
+                <view class="file-thumb" catchtap="onOpenFile" data-id="{{item.id}}" data-idx="{{fi}}">{{f.isImg ? '🖼' : f.tag}}</view>
+                <view class="file-info" catchtap="onOpenFile" data-id="{{item.id}}" data-idx="{{fi}}">
+                  <text class="file-name">{{f.filename}}</text>
+                  <text class="file-size" wx:if="{{f.sizeText}}">{{f.sizeText}}</text>
+                </view>
+                <text class="file-del" wx:if="{{item.canEdit}}" catchtap="onRemoveFile" data-id="{{item.id}}" data-idx="{{fi}}">✕</text>
+              </view>
+            </view>
+
             <view class="op-row">
               <view class="op-btn op-danger" bindtap="onDeleteActivity" data-id="{{item.id}}">删除记录</view>
             </view>

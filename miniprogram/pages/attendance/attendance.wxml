@@ -151,21 +151,46 @@
         <text class="mem-all" bindtap="markAll">全部改为出勤</text>
       </view>
 
+      <view class="mem-search-box">
+        <text class="mem-search-ico">🔍</text>
+        <input class="mem-search-in" value="{{memKeyword}}" bindinput="onMemSearch"
+               placeholder="搜索姓名或部门" placeholder-class="ph" confirm-type="search" />
+        <text class="mem-search-clr" wx:if="{{memKeyword}}" bindtap="onMemClear">✕</text>
+      </view>
+
       <view wx:if="{{memberLoading}}" class="mem-loading">人员加载中…</view>
       <view wx:elif="{{!members.length}}" class="mem-loading">没有第三届成员（请先在人员通讯录录入）</view>
+      <view wx:elif="{{!memberGroups.length}}" class="mem-loading">没有找到「{{memKeyword}}」相关成员</view>
 
-      <view class="mem" wx:for="{{members}}" wx:key="uid">
-        <view class="mem-info">
-          <text class="mem-name">{{item.name}}</text>
-          <text class="mem-dept">{{item.department}}</text>
+      <view class="grp" wx:for="{{memberGroups}}" wx:key="dept" wx:for-item="g">
+        <view class="grp-head" bindtap="onGroupToggle" data-dept="{{g.dept}}">
+          <view class="grp-l">
+            <text class="grp-name">{{g.dept}}</text>
+            <text class="grp-num">{{g.members.length}}人</text>
+          </view>
+          <view class="grp-r">
+            <text class="grp-stat">
+              <text class="gs-a">到{{g.attend}}</text>
+              <text class="gs-l">假{{g.leave}}</text>
+              <text class="gs-b">缺{{g.absent}}</text>
+            </text>
+            <text class="grp-all" catchtap="onGroupAll" data-dept="{{g.dept}}">全到</text>
+            <text class="grp-arrow">{{g.open ? '▾' : '▸'}}</text>
+          </view>
         </view>
-        <view class="mem-ops">
-          <view class="mem-btn {{item.status === 'attend' ? 'on-att' : ''}}"
-                catchtap="onStatus" data-uid="{{item.uid}}" data-st="attend">到</view>
-          <view class="mem-btn {{item.status === 'leave' ? 'on-leave' : ''}}"
-                catchtap="onStatus" data-uid="{{item.uid}}" data-st="leave">假</view>
-          <view class="mem-btn {{item.status === 'absent' ? 'on-absent' : ''}}"
-                catchtap="onStatus" data-uid="{{item.uid}}" data-st="absent">缺</view>
+
+        <view class="grp-body" wx:if="{{g.open}}">
+          <view class="mem" wx:for="{{g.members}}" wx:key="uid" wx:for-item="m">
+            <text class="mem-name">{{m.name}}</text>
+            <view class="mem-ops">
+              <view class="mem-btn {{m.status === 'attend' ? 'on-att' : ''}}"
+                    catchtap="onStatus" data-uid="{{m.uid}}" data-st="attend">到</view>
+              <view class="mem-btn {{m.status === 'leave' ? 'on-leave' : ''}}"
+                    catchtap="onStatus" data-uid="{{m.uid}}" data-st="leave">假</view>
+              <view class="mem-btn {{m.status === 'absent' ? 'on-absent' : ''}}"
+                    catchtap="onStatus" data-uid="{{m.uid}}" data-st="absent">缺</view>
+            </view>
+          </view>
         </view>
       </view>
     </view>

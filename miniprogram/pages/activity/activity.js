@@ -1,9 +1,52 @@
-const { request } = require('../../utils/request')
+const { request, uploadFile, BASE_URL } = require('../../utils/request')
 
 const PLAN_STATUS = {
   planned: { text: '拟定中', cls: 'st-plan' },
   confirmed: { text: '已确认', cls: 'st-confirm' },
   done: { text: '已完成', cls: 'st-done' }
+}
+
+const IMG_EXT = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg']
+
+function parseFiles(v) {
+  let arr = v
+  if (typeof arr === 'string') {
+    try { arr = JSON.parse(arr) } catch (e) { arr = [] }
+  }
+  return Array.isArray(arr) ? arr : []
+}
+
+function extOf(name) {
+  const seg = (name || '').split('.')
+  return seg.length > 1 ? seg.pop().toLowerCase() : ''
+}
+
+function sizeText(n) {
+  const size = Number(n) || 0
+  if (!size) return ''
+  if (size >= 1024 * 1024) return (size / 1024 / 1024).toFixed(1) + 'MB'
+  if (size >= 1024) return (size / 1024).toFixed(0) + 'KB'
+  return size + 'B'
+}
+
+function decorateFiles(v) {
+  return parseFiles(v).map(f => {
+    const name = f.filename || f.name || '未命名文件'
+    const ext = extOf(name)
+    return {
+      url: f.url || '',
+      filename: name,
+      size: Number(f.size) || 0,
+      sizeText: sizeText(f.size),
+      ext: ext,
+      isImg: IMG_EXT.indexOf(ext) >= 0,
+      tag: (ext || 'FILE').toUpperCase().slice(0, 4)
+    }
+  })
+}
+
+function rawFiles(files) {
+  return (files || []).map(f => ({ url: f.url, filename: f.filename, size: f.size }))
 }
 
 const PLAN_TYPES = [
@@ -34,6 +77,9 @@ Page({
     expanded: '',
     isAdmin: false,
     myDept: '',
+    myId: '',
+    myName: '',
+    uploading: false,
 
     showForm: false,
     saving: false,
@@ -62,6 +108,8 @@ Page({
     this.setData({
       isAdmin: info.role === 'admin',
       myDept: info.department || '',
+      myId: info.user_id || '',
+      myName: info.real_name || info.username || '',
       typeLabels: PLAN_TYPES.map(t => t.label)
     })
     this.load()
@@ -97,17 +145,30 @@ Page({
         }
       })
 
-      const a = (acts || []).map(x => ({
-        id: x.id,
-        title: x.title || '未命名活动',
-        start_time: (x.start_time || '').replace('T', ' ').slice(0, 16),
-        location: x.location || '',
-        organizer: x.organizer || '',
-        description: x.description || '',
-        dept_owner: x.dept_owner || '',
-        creator_name: x.creator_name || '',
-        status: x.status || ''
-      }))
+      const me = wx.getStorageSync('userInfo') || {}
+      const myId = me.user_id || ''
+      const myDept = me.department || ''
+      const isAdmin = me.role === 'admin'
+
+      const a = (acts || []).map(x => {
+        const files = decorateFiles(x.files)
+        const deptOwner = x.dept_owner || ''
+        const creatorId = x.creator_id || ''
+        return {
+          id: x.id,
+          title: x.title || '未命名活动',
+          start_time: (x.start_time || '').replace('T', ' ').slice(0, 16),
+          location: x.location || '',
+          organizer: x.organizer || '',
+          description: x.description || '',
+          dept_owner: deptOwner,
+          creator_name: x.creator_name || '',
+          status: x.status || '',
+          files,
+          fileCount: files.length,
+          canEdit: isAdmin || (!!creatorId && creatorId === myId) || (!!deptOwner && deptOwner === myDept)
+        }
+      })
 
       const deptSet = {}
       p.forEach(x => { deptSet[x.department] = 1 })
@@ -240,7 +301,7 @@ Page({
         description: (f.description || '').trim(),
         plan_type: f.plan_type || 'activity'
       }
-      this.save('/api/activity-plans', this.data.editingId, body)
+      this.save('/api/activity-plans', this.data.editingId, body, 'plan')
     } else {
       const body = {
         title,
@@ -250,11 +311,11 @@ Page({
         description: (f.description || '').trim(),
         status: 'done'
       }
-      this.save('/api/activities', this.data.editingId, body)
+      this.save('/api/activities', this.data.editingId, body, 'record')
     }
   },
 
-  save(base, id, body) {
+  save(base, id, body, kind) {
     this.setData({ saving: true })
     const editing = !!id
     request({
@@ -263,11 +324,183 @@ Page({
       data: body
     }).then(() => {
       this.setData({ saving: false, showForm: false })
-      wx.showToast({ title: editing ? '已保存' : '已创建', icon: 'success' })
+      if (!editing && kind === 'plan') {
+        wx.showModal({
+          title: '规划已创建',
+          content: '点这条规划卡片可以展开，在详情里选择「标记完成」或「编辑」。标记完成后会自动生成活动记录和考勤。',
+          showCancel: false,
+          confirmText: '知道了'
+        })
+      } else {
+        wx.showToast({ title: editing ? '已保存' : '已创建', icon: 'success' })
+      }
       this.load()
     }).catch(err => {
       this.setData({ saving: false })
       wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' })
+    })
+  },
+
+  // ---------- 活动附件 ----------
+  findActivity(id) {
+    return this.data.activities.find(x => x.id === id) || null
+  },
+
+  onPickFile(e) {
+    const id = e.currentTarget.dataset.id
+    const it = this.findActivity(id)
+    if (!it) return
+    if (!it.canEdit) {
+      wx.showToast({ title: '只有管理员或所属部门可以上传', icon: 'none' })
+      return
+    }
+    if (this.data.uploading) return
+    wx.chooseMessageFile({
+      count: 9,
+      type: 'all',
+      success: r => {
+        const list = (r.tempFiles || []).map(f => ({
+          path: f.path,
+          name: f.name || '未命名文件',
+          size: f.size || 0
+        }))
+        if (list.length) this.uploadFiles(it, list)
+      },
+      fail: err => {
+        const msg = (err && err.errMsg) || ''
+        if (msg.indexOf('cancel') >= 0) return
+        wx.showModal({
+          title: '无法选择文件',
+          content: '请先在微信里把文件发送到任意聊天（可发给“文件传输助手”），再从这里选择。',
+          showCancel: false,
+          confirmText: '知道了'
+        })
+      }
+    })
+  },
+
+  uploadFiles(it, list) {
+    const total = list.length
+    const added = []
+    this.setData({ uploading: true })
+    wx.showLoading({ title: '上传 1/' + total, mask: true })
+
+    const finish = (tip, isErr) => {
+      if (!added.length) {
+        wx.hideLoading()
+        this.setData({ uploading: false })
+        wx.showToast({ title: tip || '上传失败', icon: 'none' })
+        return
+      }
+      const files = rawFiles(it.files).concat(added)
+      request({
+        url: '/api/activities/' + it.id,
+        method: 'PUT',
+        data: { files }
+      }).then(() => {
+        wx.hideLoading()
+        this.setData({ uploading: false })
+        wx.showToast({ title: tip || ('已上传 ' + added.length + ' 个'), icon: isErr ? 'none' : 'success' })
+        this.load()
+      }).catch(err => {
+        wx.hideLoading()
+        this.setData({ uploading: false })
+        wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' })
+      })
+    }
+
+    const next = i => {
+      if (i >= total) {
+        finish('', false)
+        return
+      }
+      wx.showLoading({ title: '上传 ' + (i + 1) + '/' + total, mask: true })
+      uploadFile(list[i].path, { url: '/api/activities/upload', name: 'file' })
+        .then(res => {
+          added.push({
+            url: res.url,
+            filename: list[i].name,
+            size: res.size || list[i].size || 0
+          })
+          next(i + 1)
+        })
+        .catch(err => {
+          const msg = (err && err.message) || '上传失败'
+          finish(added.length ? ('已传 ' + added.length + ' 个，剩余失败') : msg, true)
+        })
+    }
+    next(0)
+  },
+
+  onOpenFile(e) {
+    const { id, idx } = e.currentTarget.dataset
+    const it = this.findActivity(id)
+    if (!it) return
+    const f = (it.files || [])[Number(idx)]
+    if (!f || !f.url) return
+    const abs = u => (u.indexOf('http') === 0 ? u : BASE_URL + u)
+
+    if (f.isImg) {
+      const urls = (it.files || []).filter(x => x.isImg && x.url).map(x => abs(x.url))
+      if (urls.length) {
+        wx.previewImage({ urls, current: abs(f.url) })
+        return
+      }
+    }
+    if (!f.ext) {
+      wx.showToast({ title: '该文件没有扩展名，无法预览', icon: 'none' })
+      return
+    }
+    wx.showLoading({ title: '打开中', mask: true })
+    wx.downloadFile({
+      url: abs(f.url),
+      filePath: wx.env.USER_DATA_PATH + '/' + Date.now() + '_' + f.filename,
+      success: res => {
+        wx.hideLoading()
+        if (res.statusCode !== 200) {
+          wx.showToast({ title: '下载失败', icon: 'none' })
+          return
+        }
+        wx.openDocument({
+          filePath: res.filePath,
+          showMenu: true,
+          fail: () => wx.showToast({ title: '该格式暂不支持预览', icon: 'none' })
+        })
+      },
+      fail: () => {
+        wx.hideLoading()
+        wx.showToast({ title: '下载失败，请检查网络', icon: 'none' })
+      }
+    })
+  },
+
+  onRemoveFile(e) {
+    const { id, idx } = e.currentTarget.dataset
+    const it = this.findActivity(id)
+    if (!it) return
+    const f = (it.files || [])[Number(idx)]
+    if (!f) return
+    wx.showModal({
+      title: '删除附件',
+      content: '确定删除「' + f.filename + '」吗？',
+      confirmColor: '#e53935',
+      success: r => {
+        if (!r.confirm) return
+        const files = rawFiles(it.files).filter((x, i) => i !== Number(idx))
+        wx.showLoading({ title: '处理中', mask: true })
+        request({
+          url: '/api/activities/' + id,
+          method: 'PUT',
+          data: { files }
+        }).then(() => {
+          wx.hideLoading()
+          wx.showToast({ title: '已删除', icon: 'success' })
+          this.load()
+        }).catch(err => {
+          wx.hideLoading()
+          wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' })
+        })
+      }
     })
   },
 

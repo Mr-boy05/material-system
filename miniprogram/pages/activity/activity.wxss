@@ -467,3 +467,131 @@
 .tl-item:nth-child(3) { animation-delay: 0.12s; }
 .tl-item:nth-child(n+4) { animation-delay: 0.15s; }
 .tl-detail { animation: cz-in 0.22s ease both; }
+
+/* ---- 规划提示 ---- */
+.tip-line {
+  display: flex;
+  align-items: flex-start;
+  padding: 14rpx 18rpx;
+  margin-bottom: 16rpx;
+  background: var(--brand-soft);
+  border-radius: 16rpx;
+  animation: cz-up 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+.tip-ico {
+  font-size: 20rpx;
+  margin-right: 10rpx;
+  line-height: 1.7;
+}
+
+.tip-txt {
+  flex: 1;
+  font-size: 20rpx;
+  color: var(--t2);
+  line-height: 1.7;
+}
+
+/* ---- 活动附件 ---- */
+.file-block {
+  margin-top: 8rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx dashed var(--line);
+}
+
+.file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8rpx;
+}
+
+.file-title {
+  font-size: 21rpx;
+  color: var(--t3);
+}
+
+.file-num {
+  font-size: 20rpx;
+  color: var(--t3);
+}
+
+.file-add {
+  font-size: 21rpx;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 12rpx;
+  padding: 7rpx 16rpx;
+  transition: transform 0.16s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.file-add:active {
+  transform: scale(0.95);
+}
+
+.file-empty {
+  font-size: 21rpx;
+  color: var(--t3);
+  padding: 8rpx 0 4rpx;
+}
+
+.file-empty-tip {
+  font-size: 20rpx;
+  opacity: 0.8;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  padding: 10rpx 0;
+  border-bottom: 1rpx solid var(--line);
+  animation: cz-in 0.24s ease both;
+}
+
+.file-item:last-child {
+  border-bottom: none;
+}
+
+.file-thumb {
+  flex-shrink: 0;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 12rpx;
+  background: var(--field);
+  color: var(--brand);
+  font-size: 18rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16rpx;
+  overflow: hidden;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.file-name {
+  font-size: 23rpx;
+  color: var(--t1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-size {
+  font-size: 19rpx;
+  color: var(--t3);
+  margin-top: 4rpx;
+}
+
+.file-del {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: var(--t3);
+  padding: 10rpx 0 10rpx 20rpx;
+}

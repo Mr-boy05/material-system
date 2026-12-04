@@ -27,6 +27,8 @@ Page({
     typeLabels: TYPE_LIST.map(t => t.label),
     form: { title: '', type: 'meeting', typeLabel: '例会考勤', date: '', remark: '' },
     members: [],
+    memberGroups: [],
+    memKeyword: '',
     memberLoading: false,
     stat: { attend: 0, leave: 0, absent: 0 }
   },
@@ -149,20 +151,90 @@ Page({
     })
   },
 
-  applyMembers(members) {
+  applyMembers(members, forceOpen) {
     let a = 0, l = 0, b = 0
     members.forEach(m => {
       if (m.status === 'attend') a++
       else if (m.status === 'leave') l++
       else b++
     })
-    this.setData({ members, stat: { attend: a, leave: l, absent: b } })
+    this.setData({
+      members,
+      memberGroups: this.buildGroups(members, !!forceOpen),
+      stat: { attend: a, leave: l, absent: b }
+    })
+  },
+
+  // 按部门切成可折叠分组
+  buildGroups(members, forceOpen) {
+    const kw = (this.data.memKeyword || '').trim()
+    const map = {}
+    const order = []
+    members.forEach(m => {
+      if (kw && (m.name + ' ' + m.department).indexOf(kw) < 0) return
+      if (!map[m.department]) {
+        map[m.department] = { dept: m.department, members: [], attend: 0, leave: 0, absent: 0, open: true }
+        order.push(m.department)
+      }
+      const g = map[m.department]
+      g.members.push(m)
+      if (m.status === 'attend') g.attend++
+      else if (m.status === 'leave') g.leave++
+      else g.absent++
+    })
+
+    const collapsed = this._collapsed || {}
+    const groups = order.map(d => {
+      const g = map[d]
+      g.open = (kw || forceOpen) ? true : collapsed[d] !== true
+      return g
+    })
+    groups.sort((x, y) => {
+      if (x.dept === '未分组') return 1
+      if (y.dept === '未分组') return -1
+      if (y.members.length !== x.members.length) return y.members.length - x.members.length
+      return x.dept.localeCompare(y.dept)
+    })
+    return groups
+  },
+
+  onMemSearch(e) {
+    this.setData({ memKeyword: e.detail.value || '' })
+    this.applyMembers(this.data.members, true)
+  },
+
+  onMemClear() {
+    this.setData({ memKeyword: '' })
+    this.applyMembers(this.data.members, true)
+  },
+
+  onGroupToggle(e) {
+    const dept = e.currentTarget.dataset.dept
+    const groups = this.data.memberGroups.map(g => {
+      if (g.dept !== dept) return g
+      const open = !g.open
+      this._collapsed = this._collapsed || {}
+      this._collapsed[dept] = !open
+      return Object.assign({}, g, { open })
+    })
+    this.setData({ memberGroups: groups })
+  },
+
+  onGroupAll(e) {
+    const dept = e.currentTarget.dataset.dept
+    const members = this.data.members.map(m =>
+      m.department === dept ? Object.assign({}, m, { status: 'attend' }) : m
+    )
+    this.applyMembers(members)
   },
 
   openAdd() {
+    this._collapsed = {}
     this.setData({
       showForm: true,
       editingId: '',
+      memKeyword: '',
+      memberGroups: [],
       form: { title: '', type: 'meeting', typeLabel: '例会考勤', date: today(), remark: '' }
     })
     this.loadMembers(null)
@@ -178,9 +250,12 @@ Page({
       ;(r.leave || []).forEach(x => { if (x && x.id) statusMap[x.id] = 'leave' })
       ;(r.absentees || []).forEach(x => { if (x && x.id) statusMap[x.id] = 'absent' })
       const t = TYPE_LIST.find(x => x.value === (r.type || 'meeting')) || TYPE_LIST[0]
+      this._collapsed = {}
       this.setData({
         showForm: true,
         editingId: id,
+        memKeyword: '',
+        memberGroups: [],
         form: {
           title: r.title || '',
           type: t.value,

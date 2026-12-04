@@ -379,6 +379,113 @@
   padding: 30rpx 0;
 }
 
+/* ---- 成员搜索 ---- */
+.mem-search-box {
+  display: flex;
+  align-items: center;
+  height: 74rpx;
+  padding: 0 22rpx;
+  margin: 4rpx 0 10rpx;
+  background: var(--field);
+  border-radius: 38rpx;
+}
+
+.mem-search-ico {
+  font-size: 20rpx;
+  opacity: 0.45;
+  margin-right: 10rpx;
+}
+
+.mem-search-in {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  font-size: 24rpx;
+  color: var(--t1);
+}
+
+.mem-search-clr {
+  font-size: 22rpx;
+  color: var(--t3);
+  padding: 6rpx 4rpx 6rpx 14rpx;
+}
+
+/* ---- 部门分组 ---- */
+.grp {
+  margin-bottom: 6rpx;
+}
+
+.grp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 18rpx;
+  margin: 12rpx 0 4rpx;
+  background: var(--field);
+  border-radius: 18rpx;
+}
+
+.grp-head:active {
+  opacity: 0.75;
+}
+
+.grp-l {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.grp-name {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: var(--t1);
+  max-width: 240rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grp-num {
+  font-size: 19rpx;
+  color: var(--t3);
+  margin-left: 12rpx;
+}
+
+.grp-r {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.grp-stat {
+  font-size: 19rpx;
+  margin-right: 12rpx;
+}
+
+.gs-a { color: var(--ok); }
+.gs-l { color: var(--warn); margin-left: 8rpx; }
+.gs-b { color: var(--danger); margin-left: 8rpx; }
+
+.grp-all {
+  font-size: 19rpx;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 10rpx;
+  padding: 5rpx 12rpx;
+  margin-right: 10rpx;
+}
+
+.grp-arrow {
+  font-size: 18rpx;
+  color: var(--t3);
+  width: 20rpx;
+  text-align: center;
+}
+
+.grp-body {
+  animation: cz-in 0.22s ease both;
+}
+
 .mem {
   display: flex;
   align-items: center;
@@ -395,9 +502,14 @@
 }
 
 .mem-name {
+  flex: 1;
+  min-width: 0;
   font-size: 26rpx;
   color: var(--t1);
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mem-dept {
