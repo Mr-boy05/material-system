@@ -51,7 +51,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.15.4"
+VERSION = "3.15.5"
 VERSION_DATE = "2026-12-04"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -475,7 +475,7 @@ def init_db():
     if "category" not in _cols:
         c.execute("ALTER TABLE skill_files ADD COLUMN category TEXT DEFAULT '其他'")
 
-    _default_cohorts = ["第二届", "第三届"]
+    _default_cohorts = ["第三届"]
     for _idx, _cn in enumerate(_default_cohorts):
         _ex = c.execute("SELECT id FROM cohorts WHERE name=?", (_cn,)).fetchone()
         if not _ex:
