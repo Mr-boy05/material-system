@@ -39,13 +39,15 @@ function request(options) {
   })
 }
 
-function uploadFile(filePath) {
+function uploadFile(filePath, options) {
+  const { url = '/api/upload', name = 'file', formData = {} } = options || {}
   const token = wx.getStorageSync('token')
   return new Promise((resolve, reject) => {
     wx.uploadFile({
-      url: BASE_URL + '/api/upload',
+      url: BASE_URL + url,
       filePath,
-      name: 'file',
+      name,
+      formData,
       header: token ? { Authorization: 'Bearer ' + token } : {},
       success(res) {
         if (res.statusCode === 401) {
@@ -63,7 +65,7 @@ function uploadFile(filePath) {
         }
       },
       fail() {
-        reject({ message: '图片上传失败' })
+        reject({ message: '文件上传失败，请检查网络' })
       }
     })
   })

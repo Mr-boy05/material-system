@@ -14,7 +14,25 @@ Page({
     activityName: '',
     phone: '',
     borrowLocation: '',
-    busy: false
+    busy: false,
+
+    isAdmin: false,
+    showEdit: false,
+    saving: false,
+    conditionLabels: ['全新', '正常', '损坏'],
+    cabLabels: ['不绑定板块'],
+    cabIds: [''],
+    form: {
+      name: '',
+      spec: '',
+      unit: '',
+      total_stock: '',
+      condition: '正常',
+      qr_code: '',
+      location: '',
+      cabinet_id: '',
+      cabinet_label: '不绑定板块'
+    }
   },
 
   onLoad(options) {
@@ -23,9 +41,11 @@ Page({
       wx.showToast({ title: '缺少物资编号', icon: 'none' })
       return
     }
-    this.setData({ id })
+    const info = wx.getStorageSync('userInfo') || {}
+    this.setData({ id, isAdmin: info.role === 'admin' })
     this.loadDetail()
     this.loadMyBorrowed()
+    if (info.role === 'admin') this.loadCabinets()
   },
 
   loadDetail() {
@@ -154,5 +174,121 @@ Page({
   onPreviewImage() {
     if (!this.data.img) return
     wx.previewImage({ urls: [fullUrl(this.data.material.image)] })
-  }
+  },
+
+  loadCabinets() {
+    request({ url: '/api/cabinets' }).then(cabs => {
+      const arr = Array.isArray(cabs) ? cabs : []
+      this.setData({
+        cabLabels: ['不绑定板块'].concat(
+          arr.map(c => c.room + ' · ' + c.label + (c.category ? '（' + c.category + '）' : ''))
+        ),
+        cabIds: [''].concat(arr.map(c => c.id))
+      })
+    }).catch(() => {})
+  },
+
+  openEdit() {
+    const m = this.data.material
+    if (!m) return
+    const idx = (this.data.cabIds || []).indexOf(m.cabinet_id || '')
+    const cabLabel = idx > 0 ? this.data.cabLabels[idx] : '不绑定板块'
+    this.setData({
+      showEdit: true,
+      form: {
+        name: m.name || '',
+        spec: m.spec || '',
+        unit: m.unit || '个',
+        total_stock: String(m.total_stock == null ? 0 : m.total_stock),
+        condition: m.condition || '正常',
+        qr_code: m.qr_code || '',
+        location: m.location || '',
+        cabinet_id: m.cabinet_id || '',
+        cabinet_label: cabLabel
+      }
+    })
+  },
+
+  closeEdit() {
+    if (this.data.saving) return
+    this.setData({ showEdit: false })
+  },
+
+  onEditInput(e) {
+    const field = e.currentTarget.dataset.field
+    const patch = {}
+    patch['form.' + field] = e.detail.value
+    this.setData(patch)
+  },
+
+  onConditionPick(e) {
+    this.setData({ 'form.condition': this.data.conditionLabels[Number(e.detail.value)] || '正常' })
+  },
+
+  onCabinetPick(e) {
+    const i = Number(e.detail.value)
+    const ids = this.data.cabIds || []
+    const labels = this.data.cabLabels || []
+    this.setData({
+      'form.cabinet_id': ids[i] || '',
+      'form.cabinet_label': labels[i] || '不绑定板块'
+    })
+  },
+
+  submitEdit() {
+    const f = this.data.form
+    const name = (f.name || '').trim()
+    if (!name) {
+      wx.showToast({ title: '物资名称不能为空', icon: 'none' })
+      return
+    }
+    const stock = parseInt(f.total_stock, 10)
+    if (isNaN(stock) || stock < 0) {
+      wx.showToast({ title: '请输入正确的库存数量', icon: 'none' })
+      return
+    }
+    if (this.data.saving) return
+    this.setData({ saving: true })
+    request({
+      url: '/api/materials/' + this.data.id,
+      method: 'PUT',
+      data: {
+        name,
+        spec: (f.spec || '').trim(),
+        unit: (f.unit || '个').trim() || '个',
+        condition: f.condition || '正常',
+        total_stock: stock,
+        qr_code: (f.qr_code || '').trim(),
+        location: (f.location || '').trim(),
+        cabinet_id: f.cabinet_id || ''
+      }
+    }).then(() => {
+      this.setData({ saving: false, showEdit: false })
+      wx.showToast({ title: '已保存', icon: 'success' })
+      this.loadDetail()
+    }).catch(err => {
+      this.setData({ saving: false })
+      wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' })
+    })
+  },
+
+  onDelete() {
+    const m = this.data.material
+    wx.showModal({
+      title: '删除物资',
+      content: '将删除「' + ((m && m.name) || '') + '」及其领用记录，且不可恢复。确定吗？',
+      confirmColor: '#e53935',
+      success: r => {
+        if (!r.confirm) return
+        request({ url: '/api/materials/' + this.data.id, method: 'DELETE' }).then(() => {
+          wx.showToast({ title: '已删除', icon: 'success' })
+          setTimeout(() => wx.navigateBack(), 600)
+        }).catch(err => {
+          wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' })
+        })
+      }
+    })
+  },
+
+  noop() {}
 })

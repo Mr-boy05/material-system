@@ -18,9 +18,41 @@ from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta
 from typing import Optional, List
 
+try:
+    from pypinyin import lazy_pinyin
+except Exception:  # 未安装时降级：账号回退为姓名本身
+    lazy_pinyin = None
+
+# ==================== 账号生成规则 ====================
+def name_to_username(name: str) -> str:
+    """中文姓名 -> 全拼小写账号；无拼音库时回退为去空格原名"""
+    raw = (name or "").strip()
+    if not raw:
+        return ""
+    if lazy_pinyin is None:
+        return "".join(raw.split())
+    py = "".join(lazy_pinyin(raw))
+    py = "".join(ch for ch in py if ch.isalnum()).lower()
+    return py or "".join(raw.split())
+
+
+def unique_username(cur, base: str) -> str:
+    """重名账号自动追加 2、3、4…"""
+    if not base:
+        return base
+    name = base
+    n = 1
+    while True:
+        cur.execute("SELECT id FROM users WHERE username = ?", (name,))
+        if not cur.fetchone():
+            return name
+        n += 1
+        name = "%s%d" % (base, n)
+
+
 # ==================== 版本信息 ====================
-VERSION = "3.13.0"
-VERSION_DATE = "2026-12-01"
+VERSION = "3.15.0"
+VERSION_DATE = "2026-12-04"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
 def load_env():
@@ -574,7 +606,7 @@ class RegisterRequest(BaseModel):
     code: str = ""
 
 class UserCreateRequest(BaseModel):
-    username: str
+    username: str = ""
     password: str = "123456"
     real_name: str = ""
     phone: str = ""
@@ -886,26 +918,51 @@ def list_users(conn=Depends(get_db), user=Depends(get_current_user)):
     """)
     return [dict(u) for u in cur.fetchall()]
 
+@app.get("/api/pinyin")
+def suggest_username(name: str = "", conn=Depends(get_db), user=Depends(get_current_user)):
+    """按姓名给出唯一拼音账号建议（管理员）"""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以使用")
+    base = name_to_username(name)
+    cur = conn.cursor()
+    final = unique_username(cur, base) if base else ""
+    return {"name": (name or "").strip(), "base": base, "username": final}
+
+
 @app.post("/api/users")
 def create_user(req: UserCreateRequest, conn=Depends(get_db), user=Depends(get_current_user)):
     if user["role"] != "admin":
         raise HTTPException(status_code=403, detail="只有管理员可以创建用户")
-    username = req.username.strip()
-    if not username:
-        raise HTTPException(status_code=400, detail="用户名不能为空")
     cur = conn.cursor()
-    cur.execute("SELECT id FROM users WHERE username = ?", (username,))
+    real_name = (req.real_name or "").strip()
+    typed = (req.username or "").strip()
+
+    # 账号留空时：按真实姓名自动生成全拼账号
+    if not typed:
+        typed = name_to_username(real_name)
+    if not typed:
+        raise HTTPException(status_code=400, detail="请填写姓名或用户名")
+
+    # 手填账号重名直接报错；自动生成的账号重名自动加后缀
+    cur.execute("SELECT id FROM users WHERE username = ?", (typed,))
     if cur.fetchone():
-        raise HTTPException(status_code=400, detail="该用户名已存在")
+        if (req.username or "").strip():
+            raise HTTPException(status_code=400, detail="该用户名已存在")
+        username = unique_username(cur, typed)
+    else:
+        username = typed
+
     password = req.password if req.password else "123456"
-    real_name = req.real_name if req.real_name else username
+    if not real_name:
+        real_name = username
     user_id = str(uuid.uuid4())
     cur.execute("""
         INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, role, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')
     """, (user_id, username, hash_password(password), real_name, req.phone, req.email, req.department, req.cohort, req.role))
     conn.commit()
-    return {"success": True, "message": "用户创建成功", "user_id": user_id}
+    return {"success": True, "message": "用户创建成功", "user_id": user_id,
+            "username": username, "password": password}
 
 @app.put("/api/users/{user_id}")
 def update_user(user_id: str, req: UserUpdateRequest, conn=Depends(get_db), user=Depends(get_current_user)):

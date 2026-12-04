@@ -1,0 +1,105 @@
+<view class="dash">
+
+  <view class="dash-head">
+    <view class="dh-title">城治团学 · 数据总览</view>
+    <view class="dh-sub">MATERIAL & OPERATION OVERVIEW</view>
+  </view>
+
+  <!-- 核心指标 -->
+  <view class="kpi-row">
+    <view class="kpi">
+      <view class="kpi-num">{{s.material_count || 0}}</view>
+      <view class="kpi-lb">物资种类</view>
+    </view>
+    <view class="kpi">
+      <view class="kpi-num">{{s.total_stock || 0}}</view>
+      <view class="kpi-lb">库存总量</view>
+    </view>
+    <view class="kpi">
+      <view class="kpi-num k-cyan">{{s.available_stock || 0}}</view>
+      <view class="kpi-lb">当前可用</view>
+    </view>
+    <view class="kpi">
+      <view class="kpi-num k-orange">{{s.borrowed_stock || 0}}</view>
+      <view class="kpi-lb">借出在外</view>
+    </view>
+  </view>
+
+  <!-- 借用趋势 -->
+  <view class="panel">
+    <view class="panel-head">
+      <text class="panel-title">近 7 天借用趋势</text>
+      <text class="panel-tag">单位：件</text>
+    </view>
+    <view class="trend">
+      <view class="tr-col" wx:for="{{trend}}" wx:key="date">
+        <view class="tr-num">{{item.count}}</view>
+        <view class="tr-bar" style="height:{{item.h}}rpx"></view>
+        <view class="tr-date">{{item.date}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 库存结构 -->
+  <view class="panel">
+    <view class="panel-head">
+      <text class="panel-title">库存健康度</text>
+    </view>
+    <view class="stack-bar">
+      <view class="sb-seg bar-ok" style="width:{{item.pct}}%" wx:for="{{stock}}" wx:key="label"></view>
+    </view>
+    <view class="stock-legend">
+      <view class="sl-item" wx:for="{{stock}}" wx:key="label">
+        <view class="sl-dot {{item.cls}}"></view>
+        <text class="sl-lb">{{item.label}}</text>
+        <text class="sl-num">{{item.value}}</text>
+        <text class="sl-pct">{{item.pct}}%</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 部门分布 -->
+  <view class="panel" wx:if="{{depts.length}}">
+    <view class="panel-head">
+      <text class="panel-title">成员部门分布</text>
+    </view>
+    <view class="hbar" wx:for="{{depts}}" wx:key="name">
+      <text class="hb-name">{{item.name}}</text>
+      <view class="hb-track">
+        <view class="hb-fill" style="width:{{item.pct}}%"></view>
+      </view>
+      <text class="hb-num">{{item.count}}</text>
+    </view>
+  </view>
+
+  <!-- 存放位置 -->
+  <view class="panel" wx:if="{{locations.length}}">
+    <view class="panel-head">
+      <text class="panel-title">物资存放分布</text>
+    </view>
+    <view class="hbar" wx:for="{{locations}}" wx:key="name">
+      <text class="hb-name">{{item.name}}</text>
+      <view class="hb-track">
+        <view class="hb-fill hb-fill2" style="width:{{item.pct}}%"></view>
+      </view>
+      <text class="hb-num">{{item.count}}</text>
+    </view>
+  </view>
+
+  <!-- 运营指标 -->
+  <view class="panel">
+    <view class="panel-head">
+      <text class="panel-title">组织运营</text>
+    </view>
+    <view class="ops">
+      <view class="op"><text class="op-n">{{s.activity_count || 0}}</text><text class="op-l">活动记录</text></view>
+      <view class="op"><text class="op-n">{{s.activity_plans.total || 0}}</text><text class="op-l">活动规划</text></view>
+      <view class="op"><text class="op-n">{{s.attendance_count || 0}}</text><text class="op-l">考勤场次</text></view>
+      <view class="op"><text class="op-n">{{s.skill_count || 0}}</text><text class="op-l">技能文档</text></view>
+      <view class="op"><text class="op-n">{{s.users.active || 0}}</text><text class="op-l">在册成员</text></view>
+      <view class="op"><text class="op-n">{{s.borrow_count || 0}}</text><text class="op-l">借出笔数</text></view>
+    </view>
+  </view>
+
+  <view class="dash-foot">数据实时取自 material-system</view>
+</view>

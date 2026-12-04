@@ -1,0 +1,254 @@
+page {
+  background: #0d1f33;
+}
+
+.dash {
+  min-height: 100vh;
+  background: radial-gradient(circle at 12% 0%, #143a5e 0%, #0d1f33 46%, #0a1828 100%);
+  padding: 20rpx 24rpx 70rpx;
+  box-sizing: border-box;
+}
+
+.dash-head {
+  padding: 24rpx 8rpx 28rpx;
+}
+
+.dh-title {
+  font-size: 38rpx;
+  font-weight: 700;
+  color: #eaf4ff;
+  letter-spacing: 2rpx;
+}
+
+.dh-sub {
+  font-size: 18rpx;
+  color: rgba(122, 190, 255, 0.55);
+  letter-spacing: 3rpx;
+  margin-top: 10rpx;
+}
+
+/* KPI */
+.kpi-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.kpi {
+  width: calc((100% - 16rpx) / 2);
+  box-sizing: border-box;
+  background: linear-gradient(160deg, rgba(38, 96, 150, 0.42), rgba(20, 52, 84, 0.5));
+  border: 1rpx solid rgba(90, 170, 255, 0.22);
+  border-radius: 24rpx;
+  padding: 26rpx 24rpx;
+}
+
+.kpi-num {
+  font-size: 52rpx;
+  font-weight: 700;
+  color: #6fc3ff;
+  line-height: 1.1;
+  letter-spacing: 1rpx;
+}
+
+.k-cyan { color: #4ee0c8; }
+.k-orange { color: #ffb74d; }
+
+.kpi-lb {
+  font-size: 21rpx;
+  color: rgba(180, 214, 245, 0.62);
+  margin-top: 8rpx;
+  letter-spacing: 1rpx;
+}
+
+/* 面板 */
+.panel {
+  margin-top: 22rpx;
+  background: rgba(24, 58, 92, 0.42);
+  border: 1rpx solid rgba(90, 170, 255, 0.16);
+  border-radius: 24rpx;
+  padding: 26rpx 24rpx;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.panel-title {
+  font-size: 25rpx;
+  color: #cfe6ff;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+
+.panel-tag {
+  font-size: 18rpx;
+  color: rgba(150, 195, 235, 0.5);
+}
+
+/* 趋势 */
+.trend {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 250rpx;
+  padding: 0 4rpx;
+}
+
+.tr-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.tr-num {
+  font-size: 18rpx;
+  color: #7abfff;
+  margin-bottom: 6rpx;
+}
+
+.tr-bar {
+  width: 34rpx;
+  border-radius: 10rpx 10rpx 4rpx 4rpx;
+  background: linear-gradient(180deg, #4fc3f7, #1565c0);
+  box-shadow: 0 0 16rpx rgba(79, 195, 247, 0.35);
+}
+
+.tr-date {
+  font-size: 18rpx;
+  color: rgba(150, 195, 235, 0.55);
+  margin-top: 12rpx;
+}
+
+/* 库存结构 */
+.stack-bar {
+  display: flex;
+  height: 22rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sb-seg {
+  height: 100%;
+}
+
+.bar-ok  { background: linear-gradient(90deg, #26a69a, #4dd0b1); }
+.bar-low { background: linear-gradient(90deg, #f9a825, #ffca28); }
+.bar-out { background: linear-gradient(90deg, #e53935, #ef6c60); }
+
+.stock-legend {
+  display: flex;
+  margin-top: 24rpx;
+}
+
+.sl-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.sl-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 4rpx;
+}
+
+.sl-lb {
+  font-size: 19rpx;
+  color: rgba(180, 214, 245, 0.7);
+}
+
+.sl-num {
+  font-size: 22rpx;
+  color: #dceeff;
+  font-weight: 600;
+}
+
+.sl-pct {
+  font-size: 17rpx;
+  color: rgba(150, 195, 235, 0.45);
+}
+
+/* 横向条 */
+.hbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.hb-name {
+  width: 150rpx;
+  font-size: 21rpx;
+  color: rgba(190, 220, 248, 0.78);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hb-track {
+  flex: 1;
+  height: 16rpx;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 8rpx;
+  overflow: hidden;
+  margin: 0 14rpx;
+}
+
+.hb-fill {
+  height: 100%;
+  border-radius: 8rpx;
+  background: linear-gradient(90deg, #1e88e5, #64b5f6);
+}
+
+.hb-fill2 {
+  background: linear-gradient(90deg, #00897b, #4dd0b1);
+}
+
+.hb-num {
+  width: 56rpx;
+  text-align: right;
+  font-size: 21rpx;
+  color: #9fd2ff;
+}
+
+/* 运营 */
+.ops {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.op {
+  width: 33.33%;
+  padding: 14rpx 0;
+  text-align: center;
+}
+
+.op-n {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #7abfff;
+}
+
+.op-l {
+  display: block;
+  font-size: 19rpx;
+  color: rgba(180, 214, 245, 0.6);
+  margin-top: 6rpx;
+}
+
+.dash-foot {
+  text-align: center;
+  font-size: 18rpx;
+  color: rgba(120, 165, 210, 0.4);
+  margin-top: 34rpx;
+  letter-spacing: 2rpx;
+}

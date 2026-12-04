@@ -1,5 +1,7 @@
-const { request } = require('../../utils/request')
+const { request, uploadFile, BASE_URL } = require('../../utils/request')
 const { thumbUrl, locationText } = require('../../utils/format')
+
+const CONDITIONS = ['全新', '正常', '损坏']
 
 Page({
   data: {
@@ -11,14 +13,39 @@ Page({
     cabinetFilter: '',
     rawList: [],
     list: [],
-    loading: false
+    loading: false,
+
+    isAdmin: false,
+    showForm: false,
+    saving: false,
+    conditionLabels: CONDITIONS,
+    cabLabels: [],
+    cabIds: [],
+    form: {
+      name: '',
+      spec: '',
+      unit: '个',
+      total_stock: '',
+      condition: '正常',
+      cabinet_id: '',
+      cabinet_label: '不绑定板块',
+      location: '',
+      qr_code: '',
+      image: ''
+    },
+    imgPreview: '',
+    uploading: false
   },
+
+  noop() {},
 
   onShow() {
     if (!wx.getStorageSync('token')) {
       wx.reLaunch({ url: '/pages/login/login' })
       return
     }
+    const info = wx.getStorageSync('userInfo') || {}
+    this.setData({ isAdmin: info.role === 'admin' })
     this.loadCabinets()
     this.loadList()
   },
@@ -29,7 +56,11 @@ Page({
       const rooms = [...new Set(cabinets.map(c => c.room).filter(Boolean))].sort((a, b) =>
         String(a).localeCompare(String(b), 'zh-CN')
       )
-      this.setData({ cabinets, rooms })
+      const cabLabels = ['不绑定板块'].concat(
+        cabinets.map(c => c.room + ' · ' + c.label + (c.category ? '（' + c.category + '）' : ''))
+      )
+      const cabIds = [''].concat(cabinets.map(c => c.id))
+      this.setData({ cabinets, rooms, cabLabels, cabIds })
       this.refreshCabinetOptions()
     }).catch(() => {})
   },
@@ -104,6 +135,10 @@ Page({
     wx.navigateTo({ url: '/pages/detail/detail?id=' + id })
   },
 
+  onCabinets() {
+    wx.navigateTo({ url: '/pages/cabinets/cabinets' })
+  },
+
   onScan() {
     wx.scanCode({
       onlyFromCamera: false,
@@ -123,6 +158,133 @@ Page({
   onPullDownRefresh() {
     Promise.all([this.loadCabinets(), this.loadList()]).finally(() => {
       wx.stopPullDownRefresh()
+    })
+  },
+
+  // ---------- 新增物资 ----------
+  chooseImage() {
+    if (this.data.uploading) return
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['camera', 'album'],
+      sizeType: ['compressed'],
+      success: res => {
+        const f = (res.tempFiles || [])[0]
+        if (!f) return
+        this.setData({ uploading: true })
+        wx.showLoading({ title: '上传中…', mask: true })
+        uploadFile(f.tempFilePath, { url: '/api/upload', name: 'file' }).then(data => {
+          wx.hideLoading()
+          const url = (data && (data.url || data.image || data.path)) || ''
+          this.setData({
+            uploading: false,
+            'form.image': url,
+            imgPreview: url ? (String(url).indexOf('http') === 0 ? url : BASE_URL + url) : ''
+          })
+        }).catch(err => {
+          wx.hideLoading()
+          this.setData({ uploading: false })
+          wx.showToast({ title: (err && err.message) || '上传失败', icon: 'none' })
+        })
+      }
+    })
+  },
+
+  clearImage() {
+    this.setData({ 'form.image': '', imgPreview: '' })
+  },
+
+  onPreviewFormImage() {
+    if (this.data.imgPreview) wx.previewImage({ urls: [this.data.imgPreview] })
+  },
+
+  openAdd() {
+    this.setData({
+      showForm: true,
+      imgPreview: '',
+      form: {
+        name: '',
+        spec: '',
+        unit: '个',
+        total_stock: '',
+        condition: '正常',
+        cabinet_id: '',
+        cabinet_label: '不绑定板块',
+        location: '',
+        qr_code: '',
+        image: ''
+      }
+    })
+  },
+
+  closeForm() {
+    if (this.data.saving) return
+    this.setData({ showForm: false })
+  },
+
+  onInput(e) {
+    const field = e.currentTarget.dataset.field
+    const patch = {}
+    patch['form.' + field] = e.detail.value
+    this.setData(patch)
+  },
+
+  onConditionPick(e) {
+    this.setData({ 'form.condition': CONDITIONS[Number(e.detail.value)] || '正常' })
+  },
+
+  onCabinetPick(e) {
+    const i = Number(e.detail.value)
+    const ids = this.data.cabIds || []
+    const labels = this.data.cabLabels || []
+    this.setData({
+      'form.cabinet_id': ids[i] || '',
+      'form.cabinet_label': labels[i] || '不绑定板块'
+    })
+  },
+
+  submit() {
+    const f = this.data.form
+    const name = (f.name || '').trim()
+    if (!name) {
+      wx.showToast({ title: '请输入物资名称', icon: 'none' })
+      return
+    }
+    const stock = parseInt(f.total_stock, 10)
+    if (isNaN(stock) || stock < 0) {
+      wx.showToast({ title: '请输入正确的库存数量', icon: 'none' })
+      return
+    }
+    if (this.data.saving) return
+
+    this.setData({ saving: true })
+    request({
+      url: '/api/materials',
+      method: 'POST',
+      data: {
+        name,
+        spec: (f.spec || '').trim(),
+        unit: (f.unit || '个').trim() || '个',
+        total_stock: stock,
+        condition: f.condition || '正常',
+        cabinet_id: f.cabinet_id || '',
+        location: (f.location || '').trim(),
+        qr_code: (f.qr_code || '').trim(),
+        image: f.image || '',
+        locations: []
+      }
+    }).then(res => {
+      this.setData({ saving: false, showForm: false })
+      wx.showModal({
+        title: '添加成功',
+        content: '物资编号：' + ((res && res.qr_code) || '系统已生成'),
+        showCancel: false
+      })
+      this.loadList()
+    }).catch(err => {
+      this.setData({ saving: false })
+      wx.showToast({ title: (err && err.message) || '添加失败', icon: 'none' })
     })
   }
 })

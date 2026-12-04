@@ -1,0 +1,192 @@
+<view class="page">
+
+  <!-- 无权限 -->
+  <view class="deny" wx:if="{{denied}}">
+    <view class="deny-icon">🔒</view>
+    <view class="deny-title">仅管理员可见</view>
+    <view class="deny-sub">人员通讯录包含成员联系方式，仅管理员可查看</view>
+  </view>
+
+  <block wx:else>
+    <!-- 搜索 -->
+    <view class="search-wrap">
+      <view class="search">
+        <text class="search-icon">🔍</text>
+        <input class="search-input" placeholder="搜索姓名 / 账号 / 部门 / 电话" value="{{keyword}}" bindinput="onSearch" confirm-type="search" />
+      </view>
+    </view>
+
+    <view class="total" wx:if="{{!loading}}">
+      共 <text class="total-num">{{total}}</text> 名成员 · {{groups.length}} 个部门
+    </view>
+
+    <view class="empty" wx:if="{{!loading && !groups.length}}">没有匹配的成员</view>
+
+    <!-- 部门分组 -->
+    <view class="grp" wx:for="{{groups}}" wx:key="dept">
+      <view class="grp-head" bindtap="onToggle" data-dept="{{item.dept}}">
+        <view class="grp-left">
+          <view class="grp-dot"></view>
+          <text class="grp-name">{{item.dept}}</text>
+          <text class="grp-count">{{item.count}} 人</text>
+        </view>
+        <text class="grp-arrow">{{expanded === item.dept ? '▾' : '▸'}}</text>
+      </view>
+
+      <view class="grp-body" wx:if="{{expanded === item.dept || keyword}}">
+        <view class="mem" wx:for="{{item.members}}" wx:for-item="m" wx:key="id">
+          <view class="mem-avatar {{m.role === 'admin' ? 'av-admin' : ''}}">{{m.initial}}</view>
+          <view class="mem-main">
+            <view class="mem-top">
+              <text class="mem-name">{{m.name}}</text>
+              <text class="mem-role" wx:if="{{m.role === 'admin'}}">管理员</text>
+              <text class="mem-cohort" wx:if="{{m.cohort}}">{{m.cohort}}</text>
+              <text class="mem-off" wx:if="{{m.status === 'disabled'}}">已停用</text>
+            </view>
+            <view class="mem-account">账号：{{m.username}}</view>
+            <view class="mem-sub" wx:if="{{m.phone}}" bindtap="onCall" data-phone="{{m.phone}}">
+              📞 {{m.phone}}
+            </view>
+            <view class="mem-sub mem-mail" wx:if="{{m.email}}" bindtap="onCopy" data-val="{{m.email}}">
+              ✉️ {{m.email}}
+            </view>
+          </view>
+          <view class="mem-more" catchtap="onMore" data-id="{{m.id}}">⋯</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 新增成员悬浮按钮 -->
+  <view class="fab" wx:if="{{!denied}}" bindtap="openForm">＋</view>
+
+</view>
+
+<!-- 新增成员弹窗 -->
+<view class="mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
+<view class="sheet" wx:if="{{showForm}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">新增成员</text>
+    <text class="sheet-close" bindtap="closeForm">✕</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet-body">
+    <view class="fld">
+      <text class="fld-lb">姓名 <text class="req">*</text></text>
+      <input class="fld-in" value="{{form.real_name}}" data-field="real_name" bindinput="onFormInput"
+             bindblur="onNameBlur" placeholder="如：周新越" placeholder-class="ph" />
+    </view>
+
+    <view class="fld">
+      <text class="fld-lb">登录账号</text>
+      <input class="fld-in" value="{{form.username}}" data-field="username" bindinput="onFormInput"
+             placeholder="留空自动生成姓名拼音" placeholder-class="ph" />
+    </view>
+    <view class="fld-tip">账号规则：姓名全拼小写（周新越 → zhouxinyue），重名自动加 2、3…</view>
+
+    <picker range="{{depts}}" value="{{deptIndex}}" bindchange="onDeptChange">
+      <view class="fld">
+        <text class="fld-lb">部门</text>
+        <view class="fld-pick {{deptIndex < 0 ? 'ph' : ''}}">{{deptIndex >= 0 ? depts[deptIndex] : '请选择部门'}}</view>
+      </view>
+    </picker>
+
+    <picker range="{{cohorts}}" value="{{cohortIndex}}" bindchange="onCohortChange">
+      <view class="fld">
+        <text class="fld-lb">届别</text>
+        <view class="fld-pick {{cohortIndex < 0 ? 'ph' : ''}}">{{cohortIndex >= 0 ? cohorts[cohortIndex] : '请选择届别'}}</view>
+      </view>
+    </picker>
+
+    <view class="fld">
+      <text class="fld-lb">手机号</text>
+      <input class="fld-in" type="number" value="{{form.phone}}" data-field="phone" bindinput="onFormInput"
+             placeholder="选填" placeholder-class="ph" />
+    </view>
+
+    <view class="fld">
+      <text class="fld-lb">邮箱</text>
+      <input class="fld-in" value="{{form.email}}" data-field="email" bindinput="onFormInput"
+             placeholder="选填" placeholder-class="ph" />
+    </view>
+
+    <picker range="{{roleOptions}}" value="{{roleIndex}}" bindchange="onRoleChange">
+      <view class="fld">
+        <text class="fld-lb">角色</text>
+        <view class="fld-pick">{{roleOptions[roleIndex]}}</view>
+      </view>
+    </picker>
+
+    <view class="fld">
+      <text class="fld-lb">初始密码</text>
+      <input class="fld-in" value="{{form.password}}" data-field="password" bindinput="onFormInput"
+             placeholder="默认 123456" placeholder-class="ph" />
+    </view>
+    <view class="fld-tip">默认 123456，成员首次登录后可在「我的 → 修改密码」中自行更改。</view>
+  </scroll-view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeForm">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submitForm">{{saving ? '保存中…' : '创建成员'}}</view>
+  </view>
+</view>
+
+<!-- 编辑成员 -->
+<view class="mask" wx:if="{{showEdit}}" bindtap="closeEdit"></view>
+<view class="sheet" wx:if="{{showEdit}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">编辑成员</text>
+    <text class="sheet-close" bindtap="closeEdit">✕</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet-body">
+    <view class="fld">
+      <text class="fld-lb">登录账号</text>
+      <view class="fld-in fld-readonly">{{editUsername}}</view>
+    </view>
+    <view class="fld-tip">账号由姓名拼音生成，如需变更请删除后重建。</view>
+
+    <view class="fld">
+      <text class="fld-lb">姓名 <text class="req">*</text></text>
+      <input class="fld-in" value="{{editForm.real_name}}" data-field="real_name" bindinput="onEditInput" placeholder-class="ph" />
+    </view>
+
+    <picker range="{{depts}}" value="{{editDeptIndex}}" bindchange="onEditDeptChange">
+      <view class="fld">
+        <text class="fld-lb">部门</text>
+        <view class="fld-pick {{editDeptIndex < 0 ? 'ph' : ''}}">{{editDeptIndex >= 0 ? depts[editDeptIndex] : '请选择部门'}}</view>
+      </view>
+    </picker>
+
+    <picker range="{{cohorts}}" value="{{editCohortIndex}}" bindchange="onEditCohortChange">
+      <view class="fld">
+        <text class="fld-lb">届别</text>
+        <view class="fld-pick {{editCohortIndex < 0 ? 'ph' : ''}}">{{editCohortIndex >= 0 ? cohorts[editCohortIndex] : '请选择届别'}}</view>
+      </view>
+    </picker>
+
+    <view class="fld">
+      <text class="fld-lb">手机号</text>
+      <input class="fld-in" type="number" value="{{editForm.phone}}" data-field="phone" bindinput="onEditInput"
+             placeholder="选填" placeholder-class="ph" />
+    </view>
+
+    <view class="fld">
+      <text class="fld-lb">邮箱</text>
+      <input class="fld-in" value="{{editForm.email}}" data-field="email" bindinput="onEditInput"
+             placeholder="选填" placeholder-class="ph" />
+    </view>
+
+    <picker range="{{roleOptions}}" value="{{editRoleIndex}}" bindchange="onEditRoleChange">
+      <view class="fld">
+        <text class="fld-lb">角色</text>
+        <view class="fld-pick">{{roleOptions[editRoleIndex]}}</view>
+      </view>
+    </picker>
+  </scroll-view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeEdit">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submitEdit">{{saving ? '保存中…' : '保存修改'}}</view>
+  </view>
+</view>

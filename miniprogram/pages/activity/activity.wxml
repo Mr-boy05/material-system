@@ -1,0 +1,167 @@
+<view class="page">
+
+  <!-- 切换 -->
+  <view class="seg-wrap">
+    <view class="seg">
+      <view class="seg-item {{tab === 'plans' ? 'seg-on' : ''}}" bindtap="onTab" data-tab="plans">活动规划</view>
+      <view class="seg-item {{tab === 'records' ? 'seg-on' : ''}}" bindtap="onTab" data-tab="records">活动记录</view>
+    </view>
+  </view>
+
+  <!-- ============ 规划 ============ -->
+  <block wx:if="{{tab === 'plans'}}">
+    <scroll-view scroll-x class="chips">
+      <view class="chip {{dept === item ? 'chip-on' : ''}}" wx:for="{{depts}}" wx:key="*this"
+            bindtap="onDept" data-dept="{{item}}">{{item}}</view>
+    </scroll-view>
+
+    <view class="empty" wx:if="{{!loading && !plans.length}}">暂无活动规划，点右下角＋新增</view>
+
+    <block wx:for="{{plans}}" wx:key="id">
+      <view class="plan" wx:if="{{dept === '全部' || item.department === dept}}">
+        <view class="plan-head" bindtap="onToggle" data-id="{{item.id}}">
+          <view class="plan-left">
+            <view class="plan-date">{{item.plan_date || '待定'}}</view>
+            <view class="plan-body">
+              <view class="plan-title">{{item.title}}</view>
+              <view class="plan-meta">
+                <text class="tag tag-dept">{{item.department}}</text>
+                <text class="tag" wx:if="{{item.plan_type}}">{{item.plan_type}}</text>
+                <text class="tag tag-sync" wx:if="{{item.synced}}">已同步</text>
+              </view>
+            </view>
+          </view>
+          <view class="plan-right">
+            <text class="status {{item.statusCls}}">{{item.statusText}}</text>
+            <text class="arrow">{{expanded === item.id ? '▾' : '▸'}}</text>
+          </view>
+        </view>
+
+        <view class="plan-detail" wx:if="{{expanded === item.id}}">
+          <view class="dt-row" wx:if="{{item.location}}"><text class="dt-lb">地点</text><text class="dt-val">{{item.location}}</text></view>
+          <view class="dt-row" wx:if="{{item.description}}"><text class="dt-lb">内容</text><text class="dt-val">{{item.description}}</text></view>
+          <view class="dt-row" wx:if="{{item.creator_name}}"><text class="dt-lb">负责人</text><text class="dt-val">{{item.creator_name}}</text></view>
+
+          <view class="op-row">
+            <view class="op-btn op-main" wx:if="{{item.status !== 'done'}}" bindtap="onComplete" data-id="{{item.id}}">标记完成</view>
+            <view class="op-btn" bindtap="openEdit" data-id="{{item.id}}">编辑</view>
+            <view class="op-btn op-danger" bindtap="onDeletePlan" data-id="{{item.id}}">删除</view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <!-- ============ 记录 ============ -->
+  <block wx:else>
+    <view class="empty" wx:if="{{!loading && !activities.length}}">暂无活动记录，点右下角＋新增</view>
+
+    <view class="timeline">
+      <view class="tl-item" wx:for="{{activities}}" wx:key="id">
+        <view class="tl-axis">
+          <view class="tl-dot"></view>
+          <view class="tl-line" wx:if="{{index < activities.length - 1}}"></view>
+        </view>
+        <view class="tl-card">
+          <view class="tl-hit" bindtap="onToggle" data-id="{{item.id}}">
+            <view class="tl-time">{{item.start_time || '时间待定'}}</view>
+            <view class="tl-title">{{item.title}}</view>
+            <view class="tl-meta">
+              <text class="tag tag-dept" wx:if="{{item.dept_owner}}">{{item.dept_owner}}</text>
+              <text class="tag" wx:if="{{item.location}}">📍 {{item.location}}</text>
+            </view>
+          </view>
+          <view class="tl-detail" wx:if="{{expanded === item.id}}">
+            <view class="dt-row" wx:if="{{item.organizer}}"><text class="dt-lb">组织</text><text class="dt-val">{{item.organizer}}</text></view>
+            <view class="dt-row" wx:if="{{item.description}}"><text class="dt-lb">简介</text><text class="dt-val">{{item.description}}</text></view>
+            <view class="dt-row" wx:if="{{item.creator_name}}"><text class="dt-lb">录入</text><text class="dt-val">{{item.creator_name}}</text></view>
+            <view class="op-row">
+              <view class="op-btn op-danger" bindtap="onDeleteActivity" data-id="{{item.id}}">删除记录</view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="fab" bindtap="openAdd">＋</view>
+
+</view>
+
+<!-- 表单 -->
+<view class="mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
+<view class="sheet" wx:if="{{showForm}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">{{editingId ? '编辑活动规划' : (formMode === 'plan' ? '新增活动规划' : '新增活动记录')}}</text>
+    <text class="sheet-close" bindtap="closeForm">✕</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet-scroll">
+    <view class="sheet-body">
+
+      <view class="fld">
+        <text class="fld-lb">名称</text>
+        <input class="fld-in" value="{{form.title}}" data-field="title" bindinput="onInput" placeholder="必填" placeholder-class="ph" />
+      </view>
+
+      <!-- 规划字段 -->
+      <block wx:if="{{formMode === 'plan'}}">
+        <picker mode="selector" range="{{deptLabels}}" bindchange="onDeptPick">
+          <view class="fld">
+            <text class="fld-lb">部门</text>
+            <view class="fld-in pick">{{form.department || '请选择'}} ›</view>
+          </view>
+        </picker>
+        <picker mode="selector" range="{{typeLabels}}" bindchange="onTypePick">
+          <view class="fld">
+            <text class="fld-lb">类型</text>
+            <view class="fld-in pick">{{form.plan_type_label}} ›</view>
+          </view>
+        </picker>
+        <picker mode="date" value="{{form.plan_date}}" bindchange="onDatePick">
+          <view class="fld">
+            <text class="fld-lb">计划日期</text>
+            <view class="fld-in pick">{{form.plan_date || '请选择'}} ›</view>
+          </view>
+        </picker>
+      </block>
+
+      <!-- 记录字段 -->
+      <block wx:else>
+        <picker mode="date" value="{{form.start_date}}" bindchange="onStartDatePick">
+          <view class="fld">
+            <text class="fld-lb">活动日期</text>
+            <view class="fld-in pick">{{form.start_date}} ›</view>
+          </view>
+        </picker>
+        <picker mode="time" value="{{form.start_clock}}" bindchange="onStartClockPick">
+          <view class="fld">
+            <text class="fld-lb">开始时间</text>
+            <view class="fld-in pick">{{form.start_clock}} ›</view>
+          </view>
+        </picker>
+        <view class="fld">
+          <text class="fld-lb">组织者</text>
+          <input class="fld-in" value="{{form.organizer}}" data-field="organizer" bindinput="onInput" placeholder="选填" placeholder-class="ph" />
+        </view>
+      </block>
+
+      <view class="fld">
+        <text class="fld-lb">地点</text>
+        <input class="fld-in" value="{{form.location}}" data-field="location" bindinput="onInput" placeholder="选填" placeholder-class="ph" />
+      </view>
+
+      <view class="fld fld-col">
+        <view class="fld-lb-top">内容说明</view>
+        <textarea class="fld-area" value="{{form.description}}" data-field="description" bindinput="onInput"
+                  placeholder="选填" placeholder-class="ph" auto-height maxlength="500" />
+      </view>
+
+    </view>
+  </scroll-view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeForm">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submit">{{saving ? '保存中…' : '保存'}}</view>
+  </view>
+</view>

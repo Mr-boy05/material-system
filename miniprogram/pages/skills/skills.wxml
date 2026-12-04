@@ -1,0 +1,69 @@
+<view class="page">
+
+  <scroll-view scroll-x class="chips">
+    <view class="chip {{cat === item ? 'chip-on' : ''}}" wx:for="{{cats}}" wx:key="*this"
+          bindtap="onCat" data-cat="{{item}}">{{item}}</view>
+  </scroll-view>
+
+  <view class="count" wx:if="{{!loading}}">共 {{files.length}} 份文档</view>
+
+  <view class="empty" wx:if="{{!loading && !files.length}}">该分类下暂无文档</view>
+
+  <view class="doc" wx:for="{{files}}" wx:key="id">
+    <view class="doc-hit" bindtap="onOpen" data-id="{{item.id}}" data-title="{{item.title}}">
+      <view class="doc-icon">{{item.icon}}</view>
+      <view class="doc-main">
+        <view class="doc-title">{{item.title}}</view>
+        <view class="doc-desc" wx:if="{{item.description}}">{{item.description}}</view>
+        <view class="doc-meta">
+          <text class="tag">{{item.category}}</text>
+          <text class="meta-txt">{{item.sizeText}}</text>
+          <text class="meta-txt" wx:if="{{item.uploader}}">· {{item.uploader}}</text>
+        </view>
+        <view class="doc-time" wx:if="{{item.created_at}}">{{item.created_at}}</view>
+      </view>
+      <view class="doc-act">
+        <text class="dl">{{downloading === item.id ? '...' : '下载'}}</text>
+      </view>
+    </view>
+    <view class="doc-more" wx:if="{{isAdmin}}" catchtap="onMore" data-id="{{item.id}}">⋯</view>
+  </view>
+
+  <view class="fab" wx:if="{{isAdmin}}" bindtap="openUpload">＋</view>
+
+</view>
+
+<view class="mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
+<view class="sheet" wx:if="{{showForm}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">上传文档</text>
+    <text class="sheet-close" bindtap="closeForm">✕</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet-scroll">
+    <view class="sheet-body">
+      <view class="picked" wx:if="{{picked}}">
+        <text class="picked-name">{{picked.name}}</text>
+        <text class="picked-size">{{picked.sizeText}}</text>
+      </view>
+      <view class="fld">
+        <text class="fld-lb">文档标题</text>
+        <input class="fld-in" value="{{form.title}}" data-field="title" bindinput="onInput" placeholder="默认取文件名" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">分类</text>
+        <input class="fld-in" value="{{form.category}}" data-field="category" bindinput="onInput" placeholder="留空自动识别" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">说明</text>
+        <input class="fld-in" value="{{form.description}}" data-field="description" bindinput="onInput" placeholder="选填" placeholder-class="ph" />
+      </view>
+      <view class="fld-tip">文件从微信聊天记录中选择；单个文件不超过上限，具体以服务器配置为准。</view>
+    </view>
+  </scroll-view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeForm">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submit">{{saving ? '上传中…' : '开始上传'}}</view>
+  </view>
+</view>

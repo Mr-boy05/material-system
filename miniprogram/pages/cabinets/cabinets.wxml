@@ -1,0 +1,77 @@
+<view class="page">
+
+  <view class="hint card">
+    <view class="hint-title">物资室板块划分</view>
+    <view class="hint-sub">给每个柜子绑定一个类别，领用时按「房间 · 柜号」定位，不用再翻整间屋子。</view>
+    <view class="hint-total" wx:if="{{!loading}}">{{groups.length}} 个房间 · {{total}} 个板块</view>
+  </view>
+
+  <view class="empty" wx:if="{{!loading && !groups.length}}">还没有板块，点右下角「＋」新建</view>
+
+  <view class="room" wx:for="{{groups}}" wx:key="room" wx:for-item="g">
+    <view class="room-head">
+      <text class="room-name">🏫 {{g.room}}</text>
+      <text class="room-meta">{{g.count}} 板块 · {{g.stock}} 件</text>
+    </view>
+
+    <view class="cab card" wx:for="{{g.items}}" wx:key="id" wx:for-item="c">
+      <view class="cab-main" bindtap="openEdit" data-id="{{c.id}}" data-room="{{g.room}}">
+        <view class="cab-label">{{c.label}}</view>
+        <view class="cab-cat" wx:if="{{c.category}}">{{c.category}}</view>
+        <view class="cab-desc" wx:if="{{c.description}}">{{c.description}}</view>
+        <view class="cab-count">在库 {{c.material_count}} 件</view>
+      </view>
+      <view class="cab-del" wx:if="{{isAdmin}}" catchtap="onDelete"
+            data-id="{{c.id}}" data-title="{{c.title}}" data-count="{{c.material_count}}">删除</view>
+    </view>
+  </view>
+
+  <view class="fab" wx:if="{{isAdmin}}" bindtap="openAdd">＋</view>
+</view>
+
+<!-- 新增 / 编辑板块 -->
+<view class="mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
+<view class="sheet" wx:if="{{showForm}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">{{editingId ? '编辑板块' : '新增板块'}}</text>
+    <text class="sheet-close" bindtap="closeForm">✕</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet-body">
+    <view class="fld">
+      <text class="fld-lb">物资室 <text class="req">*</text></text>
+      <input class="fld-in" value="{{form.room}}" data-field="room" bindinput="onInput"
+             placeholder="如：607物资室" placeholder-class="ph" />
+    </view>
+    <view class="fld-tip">已有房间：{{rooms.length ? rooms : '暂无'}}，可继续填写新房间名。</view>
+
+    <view class="fld">
+      <text class="fld-lb">柜号 / 板块名 <text class="req">*</text></text>
+      <input class="fld-in" value="{{form.label}}" data-field="label" bindinput="onInput"
+             placeholder="如：1号柜" placeholder-class="ph" />
+    </view>
+
+    <view class="fld">
+      <text class="fld-lb">类别</text>
+      <input class="fld-in" value="{{form.category}}" data-field="category" bindinput="onInput"
+             placeholder="如：文具用品" placeholder-class="ph" />
+    </view>
+
+    <view class="fld">
+      <text class="fld-lb">说明</text>
+      <textarea class="fld-area" value="{{form.description}}" data-field="description" bindinput="onInput"
+                placeholder="放哪些东西、注意事项（选填）" placeholder-class="ph" auto-height maxlength="200" />
+    </view>
+
+    <view class="fld">
+      <text class="fld-lb">排序</text>
+      <input class="fld-in" type="number" value="{{form.sort_order}}" data-field="sort_order" bindinput="onInput"
+             placeholder="数字越小越靠前，默认 0" placeholder-class="ph" />
+    </view>
+  </scroll-view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeForm">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submit">{{saving ? '保存中…' : (editingId ? '保存修改' : '创建板块')}}</view>
+  </view>
+</view>

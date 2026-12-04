@@ -1,0 +1,233 @@
+page {
+  padding-bottom: 190rpx;
+}
+
+.wb {
+  padding-top: 8rpx;
+}
+
+/* 欢迎卡 */
+.hero {
+  display: flex;
+  align-items: center;
+  padding: 32rpx 28rpx;
+  background: linear-gradient(135deg, rgba(30, 136, 229, 0.92) 0%, rgba(21, 101, 192, 0.88) 100%);
+  border: none;
+  box-shadow: 0 12rpx 32rpx rgba(25, 118, 210, 0.28);
+}
+
+.hero-avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 32rpx;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1rpx solid rgba(255, 255, 255, 0.5);
+  color: #fff;
+  font-size: 40rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hero-main {
+  flex: 1;
+  margin-left: 24rpx;
+  min-width: 0;
+}
+
+.hero-hi {
+  color: #fff;
+  font-size: 34rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+
+.hero-sub {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 24rpx;
+  margin-top: 8rpx;
+}
+
+.hero-badge {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 22rpx;
+  letter-spacing: 4rpx;
+  writing-mode: vertical-rl;
+}
+
+/* 公告 */
+.notice {
+  padding: 24rpx 28rpx;
+}
+
+.notice-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+
+.notice-icon {
+  font-size: 28rpx;
+  margin-right: 10rpx;
+}
+
+.notice-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1976d2;
+}
+
+.notice-body {
+  font-size: 26rpx;
+  color: #4a5568;
+  line-height: 1.7;
+  word-break: break-all;
+}
+
+.notice-warn {
+  background: rgba(255, 248, 240, 0.78);
+  border-color: rgba(255, 183, 77, 0.4);
+}
+
+.notice-warn .notice-title {
+  color: #ef6c00;
+}
+
+.notice-warn .notice-body {
+  color: #8d5b1e;
+}
+
+/* 概览 */
+.stat-row {
+  display: flex;
+  gap: 16rpx;
+  padding: 0 24rpx;
+  margin-top: 8rpx;
+}
+
+.stat-card {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(24rpx);
+  backdrop-filter: blur(24rpx);
+  border: 1rpx solid rgba(255, 255, 255, 0.75);
+  border-radius: 24rpx;
+  padding: 22rpx 8rpx;
+  text-align: center;
+  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.08);
+}
+
+.stat-num {
+  font-size: 38rpx;
+  font-weight: 700;
+  color: #1565c0;
+  line-height: 1.2;
+}
+
+.stat-lb {
+  font-size: 21rpx;
+  color: #8a94a6;
+  margin-top: 6rpx;
+}
+
+/* 分区标题 */
+.sec-title {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #334155;
+  margin: 36rpx 32rpx 18rpx;
+  letter-spacing: 1rpx;
+}
+
+/* 宫格 */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+  padding: 0 24rpx;
+}
+
+.grid-item {
+  width: calc((100% - 40rpx) / 3);
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(24rpx);
+  backdrop-filter: blur(24rpx);
+  border: 1rpx solid rgba(255, 255, 255, 0.78);
+  border-radius: 28rpx;
+  padding: 26rpx 12rpx 22rpx;
+  text-align: center;
+  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.08);
+}
+
+.grid-item:active {
+  transform: scale(0.96);
+  transition: transform 0.12s;
+}
+
+.grid-icon {
+  width: 76rpx;
+  height: 76rpx;
+  line-height: 76rpx;
+  border-radius: 24rpx;
+  margin: 0 auto 14rpx;
+  font-size: 36rpx;
+}
+
+.c-blue    { background: rgba(30, 136, 229, 0.14); }
+.c-orange  { background: rgba(251, 140, 0, 0.15); }
+.c-green   { background: rgba(67, 160, 71, 0.15); }
+.c-purple  { background: rgba(142, 36, 170, 0.13); }
+.c-cyan    { background: rgba(0, 172, 193, 0.14); }
+.c-indigo  { background: rgba(57, 73, 171, 0.13); }
+
+.grid-label {
+  font-size: 25rpx;
+  color: #22303f;
+  font-weight: 500;
+}
+
+.grid-desc {
+  font-size: 19rpx;
+  color: #9aa4b5;
+  margin-top: 6rpx;
+  line-height: 1.4;
+}
+
+/* 快捷 */
+.quick-row {
+  display: flex;
+  gap: 20rpx;
+  padding: 0 24rpx;
+}
+
+.quick {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(24rpx);
+  backdrop-filter: blur(24rpx);
+  border: 1rpx solid rgba(255, 255, 255, 0.78);
+  border-radius: 24rpx;
+  padding: 26rpx 0;
+  font-size: 27rpx;
+  color: #1976d2;
+  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.08);
+}
+
+.quick-icon {
+  font-size: 30rpx;
+}
+
+.foot {
+  text-align: center;
+  font-size: 21rpx;
+  color: #b3bcca;
+  margin: 48rpx 0 20rpx;
+  letter-spacing: 2rpx;
+}

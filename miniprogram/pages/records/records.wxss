@@ -1,3 +1,7 @@
+page {
+  padding-bottom: 190rpx;
+}
+
 .rec-card {
   margin-bottom: 20rpx;
 }
@@ -15,23 +19,23 @@
 
 .badge {
   font-size: 22rpx;
-  padding: 6rpx 18rpx;
+  padding: 8rpx 20rpx;
   border-radius: 24rpx;
   margin-left: 16rpx;
 }
 
 .st-active {
-  background: #fdecea;
+  background: rgba(253, 236, 234, 0.8);
   color: #c62828;
 }
 
 .st-issued {
-  background: #fff4e5;
+  background: rgba(255, 244, 229, 0.8);
   color: #ef6c00;
 }
 
 .st-done {
-  background: #e8f5e9;
+  background: rgba(232, 245, 233, 0.8);
   color: #2e7d32;
 }
 
@@ -44,6 +48,44 @@
 .rec-img {
   width: 160rpx;
   height: 160rpx;
-  border-radius: 16rpx;
+  border-radius: 20rpx;
   margin-top: 16rpx;
+}
+
+/* ============ 分段 / 删除 ============ */
+.seg {
+  display: flex;
+  margin: 20rpx 24rpx 10rpx;
+  padding: 6rpx;
+  background: rgba(255, 255, 255, 0.62);
+  border-radius: 22rpx;
+  backdrop-filter: blur(24rpx);
+}
+
+.seg-item {
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  color: #7b8794;
+  padding: 14rpx 0;
+  border-radius: 16rpx;
+}
+
+.seg-on {
+  background: #ffffff;
+  color: #1976d2;
+  font-weight: 600;
+  box-shadow: 0 4rpx 14rpx rgba(25, 118, 210, 0.12);
+}
+
+.rec-del {
+  margin-top: 16rpx;
+  text-align: right;
+  font-size: 22rpx;
+  color: #d9473f;
+  padding: 8rpx 4rpx 2rpx;
+}
+
+.rec-del:active {
+  opacity: 0.6;
 }

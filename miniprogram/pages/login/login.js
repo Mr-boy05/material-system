@@ -9,7 +9,7 @@ Page({
 
   onLoad() {
     if (wx.getStorageSync('token')) {
-      wx.switchTab({ url: '/pages/home/home' })
+      wx.reLaunch({ url: '/pages/workbench/workbench' })
     }
   },
 
@@ -52,7 +52,7 @@ Page({
       }
       getApp().setLogin(res.token, userInfo)
       wx.showToast({ title: '登录成功', icon: 'success' })
-      setTimeout(() => wx.switchTab({ url: '/pages/home/home' }), 400)
+      setTimeout(() => wx.reLaunch({ url: '/pages/workbench/workbench' }), 400)
     }).catch(err => {
       const msg = (err && err.message) || '登录失败'
       if (!force && /强制|两台|同时登录|已满/.test(msg)) {

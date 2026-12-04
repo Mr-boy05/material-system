@@ -1,0 +1,178 @@
+<view class="page">
+
+  <!-- 汇总 -->
+  <view class="sum-row">
+    <view class="sum-card">
+      <view class="sum-num s-present">{{summary.present}}</view>
+      <view class="sum-lb">出勤人次</view>
+    </view>
+    <view class="sum-card">
+      <view class="sum-num s-leave">{{summary.leave}}</view>
+      <view class="sum-lb">请假人次</view>
+    </view>
+    <view class="sum-card">
+      <view class="sum-num s-absent">{{summary.absent}}</view>
+      <view class="sum-lb">缺勤人次</view>
+    </view>
+  </view>
+
+  <!-- 三色柱状图 -->
+  <view class="card chart-card" wx:if="{{deptChart.length}}">
+    <view class="chart-head">
+      <text class="chart-title">各部门出勤结构</text>
+      <view class="legend">
+        <view class="lg"><view class="dot d-present"></view>出勤</view>
+        <view class="lg"><view class="dot d-leave"></view>请假</view>
+        <view class="lg"><view class="dot d-absent"></view>缺席</view>
+      </view>
+    </view>
+    <scroll-view scroll-x class="chart-scroll">
+      <view class="chart">
+        <view class="bar-col" wx:for="{{deptChart}}" wx:key="dept">
+          <view class="bar-rate">{{item.rate}}%</view>
+          <view class="bar-stack">
+            <view class="seg seg-present" style="height:{{item.hp}}rpx"></view>
+            <view class="seg seg-leave" style="height:{{item.hl}}rpx"></view>
+            <view class="seg seg-absent" style="height:{{item.ha}}rpx"></view>
+          </view>
+          <view class="bar-lb">{{item.dept}}</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 搜索 -->
+  <view class="search-wrap">
+    <input class="search" value="{{keyword}}" bindinput="onSearch" placeholder="搜索考勤名称 / 类型 / 日期"
+           placeholder-class="ph" confirm-type="search" />
+  </view>
+
+  <!-- 列表 -->
+  <view class="sec-title">考勤明细</view>
+
+  <view class="empty" wx:if="{{!loading && !records.length}}">暂无考勤记录</view>
+
+  <view class="rec" wx:for="{{records}}" wx:key="id">
+    <view class="rec-main" bindtap="onToggle" data-id="{{item.id}}">
+      <view class="rec-left">
+        <view class="rec-date">{{item.date}}</view>
+        <view class="rec-title">{{item.title}}</view>
+        <view class="rec-tags">
+          <text class="tag tag-type" wx:if="{{item.type}}">{{item.type}}</text>
+          <text class="tag" wx:if="{{item.activity_title}}">{{item.activity_title}}</text>
+        </view>
+      </view>
+      <view class="rec-right">
+        <view class="mini-row"><text class="mini-dot d-present"></text>{{item.presentCount}}</view>
+        <view class="mini-row"><text class="mini-dot d-leave"></text>{{item.leaveCount}}</view>
+        <view class="mini-row"><text class="mini-dot d-absent"></text>{{item.absentCount}}</view>
+        <view class="chev">{{expanded === item.id ? '收起' : '展开'}}</view>
+      </view>
+    </view>
+
+    <view class="rec-detail" wx:if="{{expanded === item.id}}">
+      <view class="dt-row" wx:if="{{item.presentNames}}">
+        <text class="dt-lb lp">出勤</text>
+        <text class="dt-names">{{item.presentNames}}</text>
+      </view>
+      <view class="dt-row" wx:if="{{item.leaveNames}}">
+        <text class="dt-lb ll">请假</text>
+        <text class="dt-names">{{item.leaveNames}}</text>
+      </view>
+      <view class="dt-row" wx:if="{{item.absentNames}}">
+        <text class="dt-lb la">缺席</text>
+        <text class="dt-names">{{item.absentNames}}</text>
+      </view>
+      <view class="dt-row" wx:if="{{item.remark}}">
+        <text class="dt-lb">备注</text>
+        <text class="dt-names">{{item.remark}}</text>
+      </view>
+      <view class="dt-foot" wx:if="{{item.creator_name}}">记录人：{{item.creator_name}}</view>
+
+      <view class="op-row" wx:if="{{isAdmin}}">
+        <view class="op-btn" bindtap="openEdit" data-id="{{item.id}}">编辑</view>
+        <view class="op-btn op-danger" bindtap="onDelete" data-id="{{item.id}}">删除</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="fab" wx:if="{{isAdmin}}" bindtap="openAdd">＋</view>
+
+</view>
+
+<!-- 新建 / 编辑考勤 -->
+<view class="mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
+<view class="sheet" wx:if="{{showForm}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">{{editingId ? '编辑考勤' : '新建考勤'}}</text>
+    <text class="sheet-close" bindtap="closeForm">✕</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet-scroll">
+    <view class="sheet-body">
+      <view class="fld">
+        <text class="fld-lb">考勤名称</text>
+        <input class="fld-in" value="{{form.title}}" data-field="title" bindinput="onInput"
+               placeholder="如：第三届第五次例会" placeholder-class="ph" />
+      </view>
+
+      <picker mode="selector" range="{{typeLabels}}" bindchange="onTypePick">
+        <view class="fld">
+          <text class="fld-lb">类型</text>
+          <view class="fld-in pick">{{form.typeLabel}} ›</view>
+        </view>
+      </picker>
+
+      <picker mode="date" value="{{form.date}}" bindchange="onDatePick">
+        <view class="fld">
+          <text class="fld-lb">日期</text>
+          <view class="fld-in pick">{{form.date || '请选择'}} ›</view>
+        </view>
+      </picker>
+
+      <view class="fld">
+        <text class="fld-lb">备注</text>
+        <input class="fld-in" value="{{form.remark}}" data-field="remark" bindinput="onInput"
+               placeholder="选填" placeholder-class="ph" />
+      </view>
+
+      <!-- 人员 -->
+      <view class="mem-head">
+        <text class="mem-title">成员状态</text>
+        <view class="mem-stat">
+          <text class="ms ms-a">到 {{stat.attend}}</text>
+          <text class="ms ms-l">假 {{stat.leave}}</text>
+          <text class="ms ms-b">缺 {{stat.absent}}</text>
+        </view>
+      </view>
+
+      <view class="mem-tools">
+        <text class="mem-tip">默认全部出勤，点按钮切换</text>
+        <text class="mem-all" bindtap="markAll">全部改为出勤</text>
+      </view>
+
+      <view wx:if="{{memberLoading}}" class="mem-loading">人员加载中…</view>
+      <view wx:elif="{{!members.length}}" class="mem-loading">没有第三届成员（请先在人员通讯录录入）</view>
+
+      <view class="mem" wx:for="{{members}}" wx:key="uid">
+        <view class="mem-info">
+          <text class="mem-name">{{item.name}}</text>
+          <text class="mem-dept">{{item.department}}</text>
+        </view>
+        <view class="mem-ops">
+          <view class="mem-btn {{item.status === 'attend' ? 'on-att' : ''}}"
+                catchtap="onStatus" data-uid="{{item.uid}}" data-st="attend">到</view>
+          <view class="mem-btn {{item.status === 'leave' ? 'on-leave' : ''}}"
+                catchtap="onStatus" data-uid="{{item.uid}}" data-st="leave">假</view>
+          <view class="mem-btn {{item.status === 'absent' ? 'on-absent' : ''}}"
+                catchtap="onStatus" data-uid="{{item.uid}}" data-st="absent">缺</view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeForm">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submit">{{saving ? '保存中…' : '保存考勤'}}</view>
+  </view>
+</view>

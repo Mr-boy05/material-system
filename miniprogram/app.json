@@ -1,10 +1,18 @@
 {
   "pages": [
     "pages/login/login",
+    "pages/workbench/workbench",
     "pages/home/home",
     "pages/detail/detail",
+    "pages/cabinets/cabinets",
     "pages/records/records",
-    "pages/profile/profile"
+    "pages/profile/profile",
+    "pages/attendance/attendance",
+    "pages/users/users",
+    "pages/activity/activity",
+    "pages/skills/skills",
+    "pages/tools/tools",
+    "pages/dashboard/dashboard"
   ],
   "window": {
     "navigationBarTitleText": "城治团学一站通",
@@ -12,17 +20,6 @@
     "navigationBarTextStyle": "white",
     "backgroundColor": "#f5f7fa",
     "enablePullDownRefresh": false
-  },
-  "tabBar": {
-    "color": "#7a8699",
-    "selectedColor": "#1976d2",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "white",
-    "list": [
-      { "pagePath": "pages/home/home", "text": "物资" },
-      { "pagePath": "pages/records/records", "text": "记录" },
-      { "pagePath": "pages/profile/profile", "text": "我的" }
-    ]
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json"

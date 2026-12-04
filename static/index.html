@@ -1051,7 +1051,7 @@
         <div class="modal">
             <h3 id="userModalTitle">新增用户</h3>
             <input type="hidden" id="editUserId">
-            <div class="form-group"><label>用户名 <span class="req">*</span></label><input type="text" id="editUsername" placeholder="可输入中文或英文"></div>
+            <div class="form-group"><label>登录账号</label><input type="text" id="editUsername" placeholder="留空则按真实姓名自动生成拼音账号"></div>
             <div class="form-group"><label>真实姓名</label><input type="text" id="editRealName" placeholder="不填则与用户名相同"></div>
             <div class="form-group"><label>部门</label><select id="editDepartment"><option value="">请选择部门</option><option value="办公室">办公室</option><option value="学习部">学习部</option><option value="体育部">体育部</option><option value="文娱部">文娱部</option><option value="志工部">志工部</option><option value="宣传部">宣传部</option><option value="马列部">马列部</option><option value="组织部">组织部</option><option value="权益部">权益部</option><option value="社团部">社团部</option><option value="主席团">主席团</option><option value="副书记">副书记</option><option value="老师">老师</option></select></div>
             <div class="form-group"><label>届别</label><select id="editCohort"><option value="">请选择届别</option></select></div>
@@ -4154,8 +4154,8 @@
             const errEl = document.getElementById('userModalError');
             errEl.style.display = 'none';
 
-            if (!username) {
-                errEl.textContent = '请输入用户名';
+            if (!id && !username && !real_name) {
+                errEl.textContent = '请填写真实姓名，或手动输入登录账号';
                 errEl.style.display = 'block';
                 return;
             }
@@ -4173,7 +4173,7 @@
                 fetch('/api/users', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify({username, password:password||'123456', real_name, department, cohort, phone, email, role}) })
                 .then(res=>res.json().then(d=>({ok:res.ok,data:d})))
                 .then(({ok,data})=>{
-                    if (ok) { showToast('用户创建成功'); closeUserModal(); loadUsers(); }
+                    if (ok) { showToast('用户创建成功，账号：' + (data.username || username) + '，初始密码：' + (data.password || password || '123456')); closeUserModal(); loadUsers(); }
                     else { errEl.textContent = data.detail||'创建失败'; errEl.style.display='block'; }
                 });
             }

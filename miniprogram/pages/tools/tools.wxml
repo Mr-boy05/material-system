@@ -1,0 +1,52 @@
+<view class="page">
+
+  <view class="tip">点击卡片复制链接；点右侧「⋯」可编辑或删除</view>
+
+  <view class="empty" wx:if="{{!loading && !links.length}}">暂无分享的工具，点右下角＋添加</view>
+
+  <view class="tool" wx:for="{{links}}" wx:key="id">
+    <view class="tool-hit" bindtap="onCopy" data-url="{{item.url}}">
+      <view class="tool-icon">🧰</view>
+      <view class="tool-main">
+        <view class="tool-title">{{item.title}}</view>
+        <view class="tool-remark" wx:if="{{item.remark}}">{{item.remark}}</view>
+        <view class="tool-url">{{item.url}}</view>
+      </view>
+    </view>
+    <view class="tool-more" catchtap="onMore" data-id="{{item.id}}">⋯</view>
+  </view>
+
+  <view class="fab" bindtap="openAdd">＋</view>
+
+</view>
+
+<view class="mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
+<view class="sheet" wx:if="{{showForm}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">{{editingId ? '编辑小工具' : '添加小工具'}}</text>
+    <text class="sheet-close" bindtap="closeForm">✕</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet-scroll">
+    <view class="sheet-body">
+      <view class="fld">
+        <text class="fld-lb">工具名称</text>
+        <input class="fld-in" value="{{form.title}}" data-field="title" bindinput="onInput" placeholder="必填" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">链接地址</text>
+        <input class="fld-in" value="{{form.url}}" data-field="url" bindinput="onInput" placeholder="https://" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">备注说明</text>
+        <input class="fld-in" value="{{form.remark}}" data-field="remark" bindinput="onInput" placeholder="选填" placeholder-class="ph" />
+      </view>
+      <view class="fld-tip">个人主体小程序不能直接打开外部网页，保存后点卡片复制链接，粘贴到浏览器访问。</view>
+    </view>
+  </scroll-view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeForm">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submit">{{saving ? '保存中…' : '保存'}}</view>
+  </view>
+</view>

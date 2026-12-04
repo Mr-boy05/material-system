@@ -3,6 +3,7 @@
     <text class="search-icon">🔍</text>
     <input class="search-input" placeholder="搜索物资名称 / 编号 / 规格" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" />
   </view>
+  <view class="scan-btn" bindtap="onCabinets">板块</view>
   <view class="scan-btn" bindtap="onScan">扫码</view>
 </view>
 
@@ -34,5 +35,87 @@
       <text class="avail">可用 {{item.available_stock}}{{item.unit}}</text>
       <text class="muted"> / 共 {{item.total_stock}}{{item.unit}}</text>
     </view>
+  </view>
+</view>
+
+<view class="fab fab-tab" wx:if="{{isAdmin}}" bindtap="openAdd">＋</view>
+
+<tabbar active="home" />
+
+<!-- 新增物资 -->
+<view class="mask" wx:if="{{showForm}}" bindtap="closeForm"></view>
+<view class="sheet" wx:if="{{showForm}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">新增物资</text>
+    <text class="sheet-close" bindtap="closeForm">✕</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet-scroll">
+    <view class="sheet-body">
+      <view class="fld">
+        <text class="fld-lb">物资图片</text>
+        <view class="img-pick" wx:if="{{!imgPreview}}" bindtap="chooseImage">
+          <text class="img-pick-ic">📷</text>
+          <text class="img-pick-tx">{{uploading ? '上传中…' : '拍照或从相册选择'}}</text>
+        </view>
+        <view class="img-box" wx:else>
+          <image class="img-thumb" src="{{imgPreview}}" mode="aspectFill" bindtap="onPreviewFormImage"></image>
+          <view class="img-del" catchtap="clearImage">✕</view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <text class="fld-lb">名称</text>
+        <input class="fld-in" value="{{form.name}}" data-field="name" bindinput="onInput"
+               placeholder="必填，如：A4 打印纸" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">规格</text>
+        <input class="fld-in" value="{{form.spec}}" data-field="spec" bindinput="onInput"
+               placeholder="选填，如：70g/500张" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">数量</text>
+        <input class="fld-in" type="number" value="{{form.total_stock}}" data-field="total_stock" bindinput="onInput"
+               placeholder="0" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">单位</text>
+        <input class="fld-in" value="{{form.unit}}" data-field="unit" bindinput="onInput"
+               placeholder="个" placeholder-class="ph" />
+      </view>
+
+      <picker mode="selector" range="{{conditionLabels}}" bindchange="onConditionPick">
+        <view class="fld">
+          <text class="fld-lb">状态</text>
+          <view class="fld-in pick">{{form.condition}} ›</view>
+        </view>
+      </picker>
+
+      <picker mode="selector" range="{{cabLabels}}" bindchange="onCabinetPick">
+        <view class="fld">
+          <text class="fld-lb">所属板块</text>
+          <view class="fld-in pick">{{form.cabinet_label}} ›</view>
+        </view>
+      </picker>
+
+      <view class="fld" wx:if="{{!form.cabinet_id}}">
+        <text class="fld-lb">存放位置</text>
+        <input class="fld-in" value="{{form.location}}" data-field="location" bindinput="onInput"
+               placeholder="如：607物资室 A架" placeholder-class="ph" />
+      </view>
+      <view class="fld-tip" wx:if="{{form.cabinet_id}}">已选板块，存放位置将由「物资室 · 柜号」自动生成。</view>
+
+      <view class="fld">
+        <text class="fld-lb">物资编号</text>
+        <input class="fld-in" value="{{form.qr_code}}" data-field="qr_code" bindinput="onInput"
+               placeholder="留空自动生成 CZ-号" placeholder-class="ph" />
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeForm">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submit">{{saving ? '提交中…' : '添加物资'}}</view>
   </view>
 </view>

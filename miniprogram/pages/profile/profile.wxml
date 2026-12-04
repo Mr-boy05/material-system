@@ -20,6 +20,26 @@
       <text class="label">邮箱</text>
       <text class="value">{{userInfo.email}}</text>
     </view>
+    <view class="row-line row-link" bindtap="openPwd">
+      <text class="label">修改密码</text>
+      <text class="value link">去修改 ›</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{isAdmin}}">
+    <view class="row-line row-link" bindtap="exportDoc" data-kind="materials">
+      <text class="label">导出物资清单</text>
+      <text class="value link">Excel ›</text>
+    </view>
+    <view class="row-line row-link" bindtap="exportDoc" data-kind="users">
+      <text class="label">导出人员名册</text>
+      <text class="value link">Excel ›</text>
+    </view>
+    <view class="row-line row-link" bindtap="tipBackup">
+      <text class="label">数据库备份</text>
+      <text class="value muted">电脑端操作</text>
+    </view>
+    <view class="fld-tip">导出后点开文档，右上角「···」可转发到微信或用其他应用打开。</view>
   </view>
 
   <view class="card">
@@ -35,3 +55,35 @@
 </block>
 
 <view wx:else class="empty">未登录</view>
+
+<tabbar active="profile" />
+
+<!-- 修改密码弹窗 -->
+<view class="mask" wx:if="{{showPwd}}" bindtap="closePwd"></view>
+<view class="sheet" wx:if="{{showPwd}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">修改密码</text>
+    <text class="sheet-close" bindtap="closePwd">✕</text>
+  </view>
+
+  <view class="sheet-body">
+    <view class="fld">
+      <text class="fld-lb">原密码</text>
+      <input class="fld-in" password value="{{pwd.old_password}}" data-field="old_password" bindinput="onPwdInput" placeholder="请输入原密码" placeholder-class="ph" />
+    </view>
+    <view class="fld">
+      <text class="fld-lb">新密码</text>
+      <input class="fld-in" password value="{{pwd.new_password}}" data-field="new_password" bindinput="onPwdInput" placeholder="至少 4 位" placeholder-class="ph" />
+    </view>
+    <view class="fld">
+      <text class="fld-lb">确认新密码</text>
+      <input class="fld-in" password value="{{pwd.confirm}}" data-field="confirm" bindinput="onPwdInput" placeholder="再次输入" placeholder-class="ph" />
+    </view>
+    <view class="fld-tip">修改成功后需要用新密码重新登录。</view>
+  </view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closePwd">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submitPwd">{{saving ? '提交中…' : '确认修改'}}</view>
+  </view>
+</view>

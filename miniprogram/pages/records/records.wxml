@@ -1,3 +1,8 @@
+<view class="seg" wx:if="{{isAdmin}}">
+  <view class="seg-item {{tab === 'mine' ? 'seg-on' : ''}}" data-tab="mine" bindtap="onTab">我的记录</view>
+  <view class="seg-item {{tab === 'all' ? 'seg-on' : ''}}" data-tab="all" bindtap="onTab">全部记录</view>
+</view>
+
 <view wx:if="{{loading}}" class="empty">加载中…</view>
 <view wx:elif="{{list.length === 0}}" class="empty">暂无领用 / 归还记录</view>
 
@@ -14,4 +19,8 @@
   <view class="meta" wx:if="{{item.status !== 'active'}}">归还时间：{{item.returnTime}}</view>
   <view class="meta" wx:if="{{item.return_location}}">归还位置：{{item.return_location}}</view>
   <image wx:if="{{item.img}}" class="rec-img" src="{{item.img}}" mode="aspectFill" data-url="{{item.img}}" bindtap="onPreviewImage"></image>
+  <view class="rec-del" wx:if="{{isAdmin && tab === 'all'}}" catchtap="onDelete"
+        data-id="{{item.id}}" data-name="{{item.material_name}}">删除这条记录</view>
 </view>
+
+<tabbar active="records" />

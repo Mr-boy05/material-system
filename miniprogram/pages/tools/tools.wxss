@@ -1,0 +1,250 @@
+.page {
+  padding: 8rpx 0 220rpx;
+}
+
+.tip {
+  font-size: 22rpx;
+  color: #94a0b2;
+  padding: 20rpx 34rpx 4rpx;
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(24rpx);
+  backdrop-filter: blur(24rpx);
+  border: 1rpx solid rgba(255, 255, 255, 0.78);
+  border-radius: 26rpx;
+  margin: 18rpx 24rpx;
+  padding: 26rpx 20rpx 26rpx 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.07);
+}
+
+.tool-hit {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.tool-hit:active {
+  opacity: 0.7;
+}
+
+.tool-icon {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 22rpx;
+  background: rgba(142, 36, 170, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  flex-shrink: 0;
+}
+
+.tool-main {
+  flex: 1;
+  margin-left: 20rpx;
+  min-width: 0;
+}
+
+.tool-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+}
+
+.tool-remark {
+  font-size: 23rpx;
+  color: #6b7688;
+  margin-top: 6rpx;
+  line-height: 1.5;
+}
+
+.tool-url {
+  font-size: 20rpx;
+  color: #a0aabb;
+  margin-top: 8rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-more {
+  flex-shrink: 0;
+  width: 62rpx;
+  height: 62rpx;
+  line-height: 56rpx;
+  text-align: center;
+  font-size: 34rpx;
+  color: #90a0b5;
+  border-radius: 18rpx;
+  background: rgba(236, 242, 249, 0.85);
+  margin-left: 10rpx;
+}
+
+.tool-more:active {
+  background: rgba(25, 118, 210, 0.12);
+}
+
+/* ============ 通用悬浮按钮 ============ */
+.fab {
+  position: fixed;
+  right: 36rpx;
+  bottom: calc(env(safe-area-inset-bottom) + 44rpx);
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 52rpx;
+  background: linear-gradient(135deg, #2196f3, #1565c0);
+  color: #fff;
+  font-size: 52rpx;
+  line-height: 100rpx;
+  text-align: center;
+  box-shadow: 0 10rpx 28rpx rgba(21, 101, 192, 0.36);
+  z-index: 900;
+}
+
+.fab:active {
+  transform: scale(0.94);
+}
+
+/* ============ 通用底部表单 ============ */
+.mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: rgba(16, 32, 52, 0.42);
+  z-index: 1000;
+}
+
+.sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 1001;
+  max-height: 86vh;
+  background: rgba(250, 252, 255, 0.98);
+  -webkit-backdrop-filter: blur(30rpx);
+  backdrop-filter: blur(30rpx);
+  border-radius: 36rpx 36rpx 0 0;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 16rpx);
+  box-shadow: 0 -12rpx 40rpx rgba(16, 32, 52, 0.18);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 30rpx 32rpx 14rpx;
+}
+
+.sheet-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+}
+
+.sheet-close {
+  font-size: 30rpx;
+  color: #9aa4b5;
+  padding: 6rpx 10rpx;
+}
+
+.sheet-scroll {
+  max-height: 62vh;
+}
+
+.sheet-body {
+  padding: 0 32rpx;
+}
+
+.fld {
+  display: flex;
+  align-items: center;
+  min-height: 92rpx;
+  border-bottom: 1rpx solid rgba(25, 118, 210, 0.08);
+}
+
+.fld-col {
+  display: block;
+  padding: 18rpx 0;
+}
+
+.fld-lb {
+  width: 176rpx;
+  flex-shrink: 0;
+  font-size: 26rpx;
+  color: #5b6b80;
+}
+
+.fld-lb-top {
+  font-size: 24rpx;
+  color: #5b6b80;
+  margin-bottom: 10rpx;
+}
+
+.fld-in {
+  flex: 1;
+  font-size: 27rpx;
+  color: #1f2d3d;
+  text-align: right;
+}
+
+.fld-in-left {
+  text-align: left;
+  width: 100%;
+  min-height: 60rpx;
+  line-height: 60rpx;
+}
+
+.fld-area {
+  width: 100%;
+  min-height: 120rpx;
+  font-size: 26rpx;
+  color: #1f2d3d;
+  line-height: 1.6;
+  padding: 12rpx 0;
+}
+
+.ph {
+  color: #a8b2c1;
+}
+
+.fld-tip {
+  font-size: 21rpx;
+  color: #94a0b2;
+  line-height: 1.6;
+  padding: 14rpx 0 4rpx;
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 20rpx;
+  padding: 22rpx 32rpx 12rpx;
+}
+
+.btn-cancel {
+  flex: 1;
+  text-align: center;
+  font-size: 28rpx;
+  color: #5b6b80;
+  background: rgba(236, 242, 249, 0.9);
+  border-radius: 44rpx;
+  padding: 22rpx 0;
+}
+
+.btn-ok {
+  flex: 1.6;
+  text-align: center;
+  font-size: 28rpx;
+  color: #fff;
+  font-weight: 600;
+  background: linear-gradient(135deg, #1e88e5, #1565c0);
+  border-radius: 44rpx;
+  padding: 22rpx 0;
+  box-shadow: 0 8rpx 20rpx rgba(21, 101, 192, 0.3);
+}
+
+.btn-dis {
+  opacity: 0.55;
+}

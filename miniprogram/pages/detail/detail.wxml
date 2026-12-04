@@ -13,6 +13,11 @@
     </view>
   </view>
 
+  <view class="admin-bar" wx:if="{{isAdmin}}">
+    <view class="admin-btn" bindtap="openEdit">✎ 编辑资料</view>
+    <view class="admin-btn danger" bindtap="onDelete">🗑 删除物资</view>
+  </view>
+
   <view class="card">
     <view class="row-line">
       <text class="label">存放位置</text>
@@ -74,3 +79,62 @@
 </view>
 
 <view wx:else class="empty">加载中…</view>
+
+<!-- 编辑物资 -->
+<view class="mask" wx:if="{{showEdit}}" bindtap="closeEdit"></view>
+<view class="sheet" wx:if="{{showEdit}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">编辑物资</text>
+    <text class="sheet-close" bindtap="closeEdit">✕</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet-scroll">
+    <view class="sheet-body">
+      <view class="fld">
+        <text class="fld-lb">名称</text>
+        <input class="fld-in" value="{{form.name}}" data-field="name" bindinput="onEditInput" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">规格</text>
+        <input class="fld-in" value="{{form.spec}}" data-field="spec" bindinput="onEditInput" placeholder="选填" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">总库存</text>
+        <input class="fld-in" type="number" value="{{form.total_stock}}" data-field="total_stock" bindinput="onEditInput" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">单位</text>
+        <input class="fld-in" value="{{form.unit}}" data-field="unit" bindinput="onEditInput" placeholder-class="ph" />
+      </view>
+      <view class="fld">
+        <text class="fld-lb">编号</text>
+        <input class="fld-in" value="{{form.qr_code}}" data-field="qr_code" bindinput="onEditInput" placeholder-class="ph" />
+      </view>
+
+      <picker mode="selector" range="{{conditionLabels}}" bindchange="onConditionPick">
+        <view class="fld">
+          <text class="fld-lb">状态</text>
+          <view class="fld-in pick">{{form.condition}} ›</view>
+        </view>
+      </picker>
+
+      <picker mode="selector" range="{{cabLabels}}" bindchange="onCabinetPick">
+        <view class="fld">
+          <text class="fld-lb">所属板块</text>
+          <view class="fld-in pick">{{form.cabinet_label}} ›</view>
+        </view>
+      </picker>
+
+      <view class="fld" wx:if="{{!form.cabinet_id}}">
+        <text class="fld-lb">存放位置</text>
+        <input class="fld-in" value="{{form.location}}" data-field="location" bindinput="onEditInput" placeholder="选填" placeholder-class="ph" />
+      </view>
+      <view class="fld-tip">调整总库存时，可用库存会按差额同步变化；绑定板块后位置将自动改为「物资室 · 柜号」。</view>
+    </view>
+  </scroll-view>
+
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeEdit">取消</view>
+    <view class="btn-ok {{saving ? 'btn-dis' : ''}}" bindtap="submitEdit">{{saving ? '保存中…' : '保存修改'}}</view>
+  </view>
+</view>
