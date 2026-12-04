@@ -340,3 +340,47 @@
 /* ---- 入场 ---- */
 .hero { animation: cz-up 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
 .card { animation: cz-up 0.44s 0.05s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+
+/* ===== 共享元素转场（一镜到底）：列表缩略图 -> 详情主图 ===== */
+/* 起点由 --tx / --ty / --s 三个变量注入，终点回到元素自然位置，
+   不做任何 position 偏移，布局与尺寸保持原样 */
+.hero-img {
+  transform-origin: center center;
+}
+
+.hero-img.t-spring,
+.hero-img.t-mid,
+.hero-img.t-soft {
+  will-change: transform, opacity;
+}
+
+.hero-img.t-spring {
+  animation: cz-hero-in 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.hero-img.t-mid {
+  animation: cz-hero-in 0.48s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.hero-img.t-soft {
+  animation: cz-hero-in 0.54s cubic-bezier(0.32, 0.75, 0.28, 1) both;
+}
+
+@keyframes cz-hero-in {
+  0% {
+    transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(var(--s, 1));
+    opacity: 0.45;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0px, 0px) scale(1);
+    opacity: 1;
+  }
+}
+
+/* 转场进行时，hero 容器不再做 cz-up 上浮，位置交给主图自己从列表飞入 */
+.hero.no-anim {
+  animation: none;
+}

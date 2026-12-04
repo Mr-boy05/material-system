@@ -132,7 +132,23 @@ Page({
 
   onOpenDetail(e) {
     const id = e.currentTarget.dataset.id
-    wx.navigateTo({ url: '/pages/detail/detail?id=' + id })
+    // 记录缩略图在屏幕上的位置与尺寸，交给详情页做共享元素转场（一镜到底）
+    const q = wx.createSelectorQuery()
+    q.select('#thumb-' + id).boundingClientRect()
+    q.exec(res => {
+      const r = res && res[0]
+      if (r && r.width) {
+        wx.setStorageSync('cz_transit', {
+          id: id,
+          left: r.left,
+          top: r.top,
+          width: r.width,
+          height: r.height,
+          t: Date.now()
+        })
+      }
+      wx.navigateTo({ url: '/pages/detail/detail?id=' + id })
+    })
   },
 
   onCabinets() {

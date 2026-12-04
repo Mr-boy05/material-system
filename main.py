@@ -51,7 +51,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.18.0"
+VERSION = "3.19.0"
 VERSION_DATE = "2026-12-04"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）

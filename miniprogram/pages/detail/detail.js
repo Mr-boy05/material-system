@@ -1,6 +1,14 @@
 const { request } = require('../../utils/request')
 const { thumbUrl, locationText, fullUrl } = require('../../utils/format')
 
+// 共享元素转场曲线
+// t-spring 灵动：轻微过冲，落点带弹性（对应 interpolatingSpring(0, 1.4, 200, 20)）
+// t-mid    适中：默认，最接近系统 springMotion
+// t-soft   优雅：缓入缓出、无过冲（对应 interpolatingSpring(0, 0.5, 167, 30)）
+// 改这一行即可整体切换三种风格。
+const TRANSIT_CURVE = 't-mid'
+const TRANSIT_MAX_AGE = 3000
+
 Page({
   data: {
     id: '',
@@ -15,6 +23,9 @@ Page({
     phone: '',
     borrowLocation: '',
     busy: false,
+
+    transitCls: '',
+    transitVars: '',
 
     isAdmin: false,
     showEdit: false,
@@ -35,14 +46,25 @@ Page({
     }
   },
 
+  onUnload() {
+    if (this._transitTimer) clearTimeout(this._transitTimer)
+  },
+
   onLoad(options) {
     const id = options.id
     if (!id) {
       wx.showToast({ title: '缺少物资编号', icon: 'none' })
       return
     }
+    // 取走列表页留下的缩略图坐标（一次性，校验 id 与时效）
+    const transit = wx.getStorageSync('cz_transit')
+    wx.removeStorageSync('cz_transit')
+    if (transit && transit.id === id && Date.now() - transit.t < TRANSIT_MAX_AGE) {
+      this._transit = transit
+    }
+
     const info = wx.getStorageSync('userInfo') || {}
-    this.setData({ id, isAdmin: info.role === 'admin' })
+    this.setData({ id, isAdmin: info.role === 'admin', noHeroAnim: !!this._transit })
     this.loadDetail()
     this.loadMyBorrowed()
     if (info.role === 'admin') this.loadCabinets()
@@ -58,10 +80,44 @@ Page({
         loc: locationText(m),
         locations,
         borrowLocation: firstAvail ? firstAvail.location : (m.location || '')
-      })
+      }, () => this.playTransit())
     }).catch(err => {
       wx.showToast({ title: err.message, icon: 'none' })
     })
+  },
+
+  // 把详情主图从列表缩略图的位置/尺寸，还原到它自己的位置/尺寸
+  playTransit() {
+    const t = this._transit
+    if (!t) return
+    this._transit = null
+    const q = wx.createSelectorQuery()
+    q.select('#hero-img').boundingClientRect()
+    q.exec(res => {
+      const r = res && res[0]
+      if (!r || !r.width || !r.height) return
+      const s = t.width / r.width
+      const tx = (t.left + t.width / 2) - (r.left + r.width / 2)
+      const ty = (t.top + t.height / 2) - (r.top + r.height / 2)
+      // 尺寸或位移异常时不播，避免突兀
+      if (!(s > 0.2 && s < 3)) return
+      if (Math.abs(tx) > 900 || Math.abs(ty) > 1400) return
+      this.setData({
+        transitVars: '--tx:' + tx.toFixed(1) + 'px; --ty:' + ty.toFixed(1) + 'px; --s:' + s.toFixed(3) + ';',
+        transitCls: TRANSIT_CURVE
+      })
+      // 兜底：页面被切走等情况下 animationend 可能不触发
+      this._transitTimer = setTimeout(() => this.onTransitEnd(), 900)
+    })
+  },
+
+  onTransitEnd() {
+    if (this._transitTimer) {
+      clearTimeout(this._transitTimer)
+      this._transitTimer = null
+    }
+    if (!this.data.transitCls) return
+    this.setData({ transitCls: '', transitVars: '' })
   },
 
   loadMyBorrowed() {

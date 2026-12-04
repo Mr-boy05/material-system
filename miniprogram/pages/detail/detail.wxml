@@ -1,7 +1,9 @@
 <view wx:if="{{material}}">
-  <view class="hero card">
-    <image wx:if="{{img}}" class="hero-img" src="{{img}}" mode="aspectFill" bindtap="onPreviewImage"></image>
-    <view wx:else class="hero-img hero-ph">📦</view>
+  <view class="hero card{{noHeroAnim ? ' no-anim' : ''}}">
+    <image wx:if="{{img}}" id="hero-img" class="hero-img {{transitCls}}" style="{{transitVars}}"
+           src="{{img}}" mode="aspectFill" bindtap="onPreviewImage" bindanimationend="onTransitEnd"></image>
+    <view wx:else id="hero-img" class="hero-img hero-ph {{transitCls}}" style="{{transitVars}}"
+          bindanimationend="onTransitEnd">📦</view>
     <view class="hero-info">
       <view class="name">{{material.name}}</view>
       <view class="muted" wx:if="{{material.qr_code}}">编号：{{material.qr_code}}</view>

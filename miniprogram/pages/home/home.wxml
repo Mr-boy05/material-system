@@ -25,8 +25,8 @@
 <view wx:elif="{{list.length === 0}}" class="empty">没有找到匹配的物资</view>
 
 <view wx:for="{{list}}" wx:key="id" class="card mat-card" data-id="{{item.id}}" bindtap="onOpenDetail">
-  <image wx:if="{{item.img}}" class="thumb" src="{{item.img}}" mode="aspectFill"></image>
-  <view wx:else class="thumb thumb-ph">📦</view>
+  <image wx:if="{{item.img}}" class="thumb" id="thumb-{{item.id}}" src="{{item.img}}" mode="aspectFill"></image>
+  <view wx:else class="thumb thumb-ph" id="thumb-{{item.id}}">📦</view>
   <view class="info">
     <view class="name">{{item.name}}</view>
     <view class="muted" wx:if="{{item.spec}}">规格：{{item.spec}}</view>
