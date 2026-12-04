@@ -28,11 +28,72 @@ except Exception:  # 未安装时降级：账号回退为姓名本身
 try:
     import qrcode as _qrcode
     from PIL import Image as _PILImage
+    from PIL import ImageDraw as _PILDraw
+    from PIL import ImageFont as _PILFont
     _HAS_QRCODE = True
 except Exception:  # 未安装时降级：二维码接口返回明确提示
     _qrcode = None
     _PILImage = None
+    _PILDraw = None
+    _PILFont = None
     _HAS_QRCODE = False
+
+
+# ---------- 打印版二维码：中文字体探测 ----------
+# 物资名是中文，生成 A4 拼版必须有中文字体。
+# 部署到 Linux 时执行 apt install fonts-wqy-zenhei 即可命中下面第 4~6 项。
+_CJK_FONT_CANDIDATES = [
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/msyhbd.ttc",
+    "C:/Windows/Fonts/simhei.ttf",
+    "C:/Windows/Fonts/simsun.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+]
+_CJK_FONT_PATH = None
+_FONT_CACHE = {}
+
+
+def _cjk_font_path():
+    global _CJK_FONT_PATH
+    if _CJK_FONT_PATH is None:
+        for p in _CJK_FONT_CANDIDATES:
+            if os.path.exists(p):
+                _CJK_FONT_PATH = p
+                break
+    return _CJK_FONT_PATH
+
+
+def _font(size):
+    """取指定字号的中文字体，失败返回 None"""
+    if not _HAS_QRCODE:
+        return None
+    path = _cjk_font_path()
+    if not path:
+        return None
+    key = (path, size)
+    if key not in _FONT_CACHE:
+        try:
+            _FONT_CACHE[key] = _PILFont.truetype(path, size)
+        except Exception:
+            return None
+    return _FONT_CACHE[key]
+
+
+def _fit_text(draw, text, font, max_w):
+    """按可用宽度截断文字，超出补省略号"""
+    text = (text or "").strip()
+    if not text or not font:
+        return ""
+    if draw.textlength(text, font=font) <= max_w:
+        return text
+    s = text
+    while s and draw.textlength(s + "…", font=font) > max_w:
+        s = s[:-1]
+    return (s + "…") if s else ""
 
 # ==================== 账号生成规则 ====================
 def name_to_username(name: str) -> str:
@@ -62,7 +123,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.20.0"
+VERSION = "3.21.0"
 VERSION_DATE = "2026-12-04"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -1871,6 +1932,130 @@ def get_material_qrcode(material_id: str, size: int = 420,
         "size": px,
         "data_url": "data:image/png;base64," + b64,
     }
+
+
+# ---------- 整柜二维码 A4 拼版（打印后裁剪张贴） ----------
+_A4_W, _A4_H = 2480, 3508  # A4 @ 300dpi
+
+
+@app.get("/api/cabinets/{cabinet_id}/qrcodes")
+def cabinet_qrcodes(cabinet_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
+    """把一个柜子下所有物资的二维码排成一页 A4，直接返回 PNG。
+
+    用二进制而不是 base64：一页 A4 的 PNG 常常超过小程序 setData 的 1MB 上限，
+    小程序侧用 wx.downloadFile 下载（可带 Authorization 头）再存相册。
+    """
+    if not _HAS_QRCODE:
+        raise HTTPException(status_code=501, detail="服务器未安装 qrcode 库，请执行 pip install qrcode")
+    if not _cjk_font_path():
+        raise HTTPException(status_code=501,
+                            detail="服务器缺少中文字体，无法生成打印版，请安装 fonts-wqy-zenhei")
+
+    cur = conn.cursor()
+    cur.execute("SELECT id, room, label, category FROM cabinets WHERE id = ?", (cabinet_id,))
+    cab = cur.fetchone()
+    if not cab:
+        raise HTTPException(status_code=404, detail="未找到该板块")
+
+    cur.execute("""
+        SELECT name, qr_code FROM materials
+        WHERE cabinet_id = ? AND qr_code IS NOT NULL AND TRIM(qr_code) != ''
+        ORDER BY qr_code
+    """, (cabinet_id,))
+    items = [dict(r) for r in cur.fetchall()]
+    if not items:
+        raise HTTPException(status_code=400, detail="该板块下还没有物资，无法生成二维码")
+
+    n = len(items)
+    if n > 36:
+        raise HTTPException(status_code=400,
+                            detail="该板块有 %d 件物资，一页最多排 36 个，请分柜或分批打印" % n)
+
+    if n <= 9:
+        cols = 3
+    elif n <= 16:
+        cols = 4
+    else:
+        cols = 6
+    rows = (n + cols - 1) // cols
+
+    MX, MY, FOOT, GAP = 110, 380, 150, 34
+    cell_w = (_A4_W - 2 * MX - (cols - 1) * GAP) / cols
+    # 格子纵向按内容比例收紧（不然每格下半截大片留白），整块再垂直居中
+    cell_h = min((_A4_H - MY - FOOT - (rows - 1) * GAP) / rows, cell_w * 1.42)
+    block_h = rows * cell_h + (rows - 1) * GAP
+    y0 = MY  # 内容紧跟页眉，剩余空白留到页脚上方
+
+    canvas = _PILImage.new("RGB", (_A4_W, _A4_H), "white")
+    draw = _PILDraw.Draw(canvas)
+
+    # 页眉
+    title = cab["room"] + " · " + cab["label"]
+    if cab["category"]:
+        title += " · " + cab["category"]
+    tf = _font(58)
+    if tf:
+        draw.text((MX, 110), title, font=tf, fill="#111111")
+    sf = _font(30)
+    if sf:
+        draw.text((MX, 196), "物资二维码 · 共 %d 件 · 用小程序首页「扫码」对准即可" % n,
+                  font=sf, fill="#777777")
+    draw.line([(MX, 268), (_A4_W - MX, 268)], fill="#E0E0E0", width=3)
+
+    for idx, it in enumerate(items):
+        r, c = divmod(idx, cols)
+        x = MX + c * (cell_w + GAP)
+        y = y0 + r * (cell_h + GAP)
+
+        # 浅色虚线框，方便沿线裁剪
+        draw.rectangle([x, y, x + cell_w, y + cell_h], outline="#DCDCDC", width=3)
+
+        qs = int(min(cell_w - 90, cell_h - 150))  # 四周留够静区，贴上去也扫得出
+        qs = max(180, min(900, qs))
+        qr = _qrcode.QRCode(version=None, error_correction=_qrcode.constants.ERROR_CORRECT_M,
+                            box_size=10, border=2)
+        qr.add_data(it["qr_code"])
+        qr.make(fit=True)
+        qimg = qr.make_image(fill_color="black", back_color="white").convert("RGB")
+        qimg = qimg.resize((qs, qs), _PILImage.NEAREST)
+
+        qx = int(x + (cell_w - qs) / 2)
+        qy = int(y + 24)
+        canvas.paste(qimg, (qx, qy))
+
+        nf = _font(max(24, min(42, int(qs * 0.082))))
+        ty = qy + qs + 14
+        if nf:
+            nm = _fit_text(draw, it["name"], nf, cell_w - 40)
+            tw = draw.textlength(nm, font=nf)
+            draw.text((x + (cell_w - tw) / 2, ty), nm, font=nf, fill="#111111")
+
+        cf = _font(max(20, min(32, int(qs * 0.062))))
+        if cf:
+            code = it["qr_code"]
+            tw = draw.textlength(code, font=cf)
+            draw.text((x + (cell_w - tw) / 2, ty + max(28, int(qs * 0.082)) + 8),
+                      code, font=cf, fill="#444444")
+
+    ff = _font(26)
+    if ff:
+        draw.text((MX, _A4_H - 96),
+                  "生成时间 " + datetime.now().strftime("%Y-%m-%d %H:%M") + " · 城治团学一站通",
+                  font=ff, fill="#9A9A9A")
+
+    buf = io.BytesIO()
+    canvas.save(buf, format="PNG")
+    payload = buf.getvalue()
+
+    return Response(
+        content=payload,
+        media_type="image/png",
+        headers={
+            "Content-Disposition": 'inline; filename="cabinet-qrcodes.png"',
+            "Cache-Control": "no-store",
+            "X-QR-Count": str(n),
+        },
+    )
 
 
 # ---------- 下载导入模板（必须在 /api/materials/{material_id} 前面，否则会被当成ID） ----------

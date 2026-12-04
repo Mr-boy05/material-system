@@ -108,6 +108,31 @@
   margin-top: 10rpx;
 }
 
+/* 整柜二维码入口 */
+.cab-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  margin: 0 26rpx 22rpx;
+  padding: 16rpx 0;
+  border-radius: 16rpx;
+  font-size: 23rpx;
+  color: var(--brand);
+  background: var(--brand-soft);
+  transition: transform 0.18s cubic-bezier(0.22, 0.61, 0.36, 1), background 0.18s;
+}
+
+.cab-qr:active {
+  transform: scale(0.97);
+  background: rgba(25, 118, 210, 0.18);
+}
+
+.cab-qr-ico {
+  font-size: 26rpx;
+  line-height: 1;
+}
+
 .cab-del {
   position: absolute;
   top: 0;

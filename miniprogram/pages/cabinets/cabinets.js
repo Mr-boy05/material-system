@@ -1,4 +1,4 @@
-const { request } = require('../../utils/request')
+const { request, BASE_URL } = require('../../utils/request')
 
 const EMPTY = { room: '607物资室', label: '', category: '', description: '', sort_order: '' }
 
@@ -170,6 +170,65 @@ Page({
       })
     })
     if (dirty) this.setData(patch)
+  },
+
+  /* ===== 整柜二维码：一页 A4，下载后存相册去打印 ===== */
+  onCabQr(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id || this._qrBusy) return
+    this._qrBusy = true
+    wx.showLoading({ title: '正在生成…', mask: true })
+
+    const finish = () => {
+      this._qrBusy = false
+      wx.hideLoading()
+    }
+
+    const token = wx.getStorageSync('token') || ''
+    wx.downloadFile({
+      url: BASE_URL + '/api/cabinets/' + id + '/qrcodes',
+      header: { Authorization: 'Bearer ' + token },
+      timeout: 30000,
+      success: (res) => {
+        if (res.statusCode !== 200) {
+          finish()
+          let msg = '生成失败（' + res.statusCode + '）'
+          try {
+            const txt = wx.getFileSystemManager().readFileSync(res.tempFilePath, 'utf8')
+            const j = JSON.parse(txt)
+            if (j && j.detail) msg = j.detail
+          } catch (err) {}
+          wx.showModal({ title: '没能生成', content: msg, showCancel: false })
+          return
+        }
+        wx.saveImageToPhotosAlbum({
+          filePath: res.tempFilePath,
+          success: () => {
+            finish()
+            wx.showToast({ title: '已存入相册', icon: 'success' })
+          },
+          fail: (err) => {
+            finish()
+            const m = (err && err.errMsg) || ''
+            if (m.indexOf('cancel') >= 0) return
+            if (m.indexOf('deny') >= 0 || m.indexOf('denied') >= 0 || m.indexOf('authorize') >= 0) {
+              wx.showModal({
+                title: '需要相册权限',
+                content: '保存打印图要用到「保存到相册」权限，去设置里打开后再点一次。',
+                confirmText: '去设置',
+                success: (r) => { if (r.confirm) wx.openSetting() }
+              })
+            } else {
+              wx.showToast({ title: '保存失败，请重试', icon: 'none' })
+            }
+          }
+        })
+      },
+      fail: () => {
+        finish()
+        wx.showToast({ title: '网络异常，生成失败', icon: 'none' })
+      }
+    })
   },
 
   openAdd() {

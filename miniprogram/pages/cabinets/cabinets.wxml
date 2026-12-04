@@ -28,6 +28,10 @@
           <view class="cab-desc" wx:if="{{c.description}}">{{c.description}}</view>
           <view class="cab-count">在库 {{c.material_count}} 件</view>
         </view>
+        <view class="cab-qr" wx:if="{{c.material_count > 0}}" catchtap="onCabQr" data-id="{{c.id}}">
+          <text class="cab-qr-ico">▦</text>
+          <text>整柜二维码 · 一页 A4</text>
+        </view>
       </view>
     </view>
   </view>
