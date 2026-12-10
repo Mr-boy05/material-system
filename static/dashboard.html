@@ -222,6 +222,30 @@ body::before {
 #view-early .mini { background:rgba(14,54,52,0.4); border-color:rgba(52,211,153,0.14); }
 #view-early .empty-tip { color:#4f8a7c; }
 
+/* 第一排：只留出勤率 / 已上报 / 异常人次，三格铺满并放大 */
+.kpi-grid.early3 { grid-template-columns:repeat(3,1fr); gap:16px; margin-top:14px; }
+.kpi-grid.early3 .kpi { padding:14px 20px 13px; }
+.kpi-grid.early3 .kpi .ico { font-size:24px; }
+.kpi-grid.early3 .kpi .num { font-size:46px; letter-spacing:1px; line-height:1.1; }
+.kpi-grid.early3 .kpi .lbl { font-size:13px; margin-top:6px; }
+
+/* 第二排：折线占 2/3，大屏重点 */
+.grid.early-r2 { grid-template-columns:2.15fr 1fr; margin-top:14px; }
+.chart-tall { height:238px; }
+/* 第三排：排行 + 异常明细 + 未上报，一屏排满 */
+.grid.early-r3 { grid-template-columns:1fr 1.15fr 0.85fr; margin-top:14px; }
+/* 轮播窗口 */
+.rot-box { max-height:none; overflow:hidden; min-height:196px; }
+.pager { margin-left:auto; font-size:11px; font-weight:400; letter-spacing:.5px; color:#3f6b5f; font-variant-numeric:tabular-nums; }
+.pager::before { content:'● '; color:#34d399; font-size:8px; vertical-align:2px; }
+.unrep-wrap { min-height:196px; display:grid; grid-template-columns:repeat(2,1fr); gap:8px; align-content:start; }
+.unrep-wrap .unrep-chip { margin:0; justify-content:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; font-size:11.5px; padding:6px 8px; }
+@media (max-width:1200px){
+    .grid.early-r2 { grid-template-columns:1fr; }
+    .grid.early-r3 { grid-template-columns:1fr; }
+    .unrep-wrap { grid-template-columns:repeat(3,1fr); }
+}
+
 .abn-list { max-height:236px; overflow-y:auto; padding-right:4px; }
 .abn-list::-webkit-scrollbar { width:6px; }
 .abn-list::-webkit-scrollbar-thumb { background:rgba(52,211,153,0.28); border-radius:6px; }
@@ -352,22 +376,16 @@ body::before {
 
     <!-- ============ 早自习出勤视图 ============ -->
     <div id="view-early" class="view" style="display:none;">
-        <div class="kpi-grid kpi5">
-            <div class="kpi teal" onclick="loadEarly()" title="点击刷新"><div class="ico">👥</div><div class="num" id="eShould">-</div><div class="lbl">应到人数 · 已报班级</div></div>
-            <div class="kpi mint" onclick="loadEarly()" title="点击刷新"><div class="ico">✅</div><div class="num" id="eActual">-</div><div class="lbl">实到人数</div></div>
+        <div class="kpi-grid early3">
             <div class="kpi teal" onclick="loadEarly()" title="点击刷新"><div class="ico">📈</div><div class="num" id="eRate">-</div><div class="lbl">今日出勤率</div></div>
             <div class="kpi cyan" onclick="loadEarly()" title="点击刷新"><div class="ico">🏫</div><div class="num" id="eReported">-</div><div class="lbl">已上报班级</div></div>
             <div class="kpi amber" onclick="loadEarly()" title="点击刷新"><div class="ico">⚠️</div><div class="num" id="eAbnormal">-</div><div class="lbl">今日异常人次</div></div>
         </div>
 
-        <div class="grid g3">
+        <div class="grid early-r2">
             <div class="panel">
                 <div class="panel-title"><span class="dot teal"></span>近 7 天出勤率<span class="tag" id="eTrendTag">全院汇总</span></div>
-                <div class="bar-chart" style="height:182px;"><canvas id="eTrend"></canvas></div>
-            </div>
-            <div class="panel">
-                <div class="panel-title"><span class="dot teal"></span>班级出勤率排行<span class="tag" id="eRankTag">今日</span></div>
-                <div class="hbars" id="eRank"></div>
+                <div class="bar-chart chart-tall"><canvas id="eTrend"></canvas></div>
             </div>
             <div class="panel">
                 <div class="panel-title"><span class="dot teal"></span>上报进度<span class="tag" id="eRingTag">今日</span></div>
@@ -380,14 +398,18 @@ body::before {
             </div>
         </div>
 
-        <div class="grid g2">
+        <div class="grid early-r3">
             <div class="panel">
-                <div class="panel-title"><span class="dot teal"></span>今日异常明细<span class="tag" id="eAbnTag"></span></div>
-                <div id="eAbnList" class="abn-list"></div>
+                <div class="panel-title"><span class="dot teal"></span>班级出勤率排行<span class="tag" id="eRankTag">今日</span></div>
+                <div class="hbars" id="eRank"></div>
             </div>
             <div class="panel">
-                <div class="panel-title"><span class="dot teal"></span>未上报班级<span class="tag" id="eUnrepTag">今日</span></div>
-                <div id="eUnreported" class="abn-list"></div>
+                <div class="panel-title"><span class="dot teal"></span>今日异常明细<span class="pager" id="eAbnPage"></span><span class="tag" id="eAbnTag"></span></div>
+                <div id="eAbnList" class="abn-list rot-box"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-title"><span class="dot teal"></span>未上报班级<span class="pager" id="eUnrepPage"></span><span class="tag" id="eUnrepTag">今日</span></div>
+                <div id="eUnreported" class="abn-list rot-box unrep-wrap"></div>
             </div>
         </div>
 
@@ -470,6 +492,24 @@ function drawBars(canvas, labels, values, color){
         ctx.fillStyle = '#5c73a8'; ctx.font = '10px sans-serif';
         ctx.fillText(labels[i], x+bw/2, H-4);
     }
+}
+
+/* 分页轮播：每 interval 翻一页，最后一页多停 hold 毫秒再回到第一页 */
+var ROT = {};
+function rotRender(key, box, pages, pageEl, interval, hold){
+    if (!pages || !pages.length) return;
+    var keep = (ROT[key] && typeof ROT[key].i === 'number') ? ROT[key].i : 0;
+    if (ROT[key]) clearTimeout(ROT[key].t);
+    var i = Math.min(keep, pages.length - 1);   // 60 秒刷新后接着当前页继续
+    function step(){
+        box.innerHTML = pages[i];
+        if (pageEl) pageEl.textContent = pages.length > 1 ? (i + 1) + ' / ' + pages.length : '';
+        var isLast = (i === pages.length - 1);
+        var next = (i + 1) % pages.length;
+        ROT[key] = { t: setTimeout(step, isLast ? hold : interval), i: next };
+        i = next;
+    }
+    step();
 }
 
 function renderHBars(el, data, colors){
@@ -708,8 +748,6 @@ function loadEarly(){
         reported.forEach(function(c){ should += (c.should || 0); actual += (c.actual || 0); });
         cs.forEach(function(c){ abn += (c.abnormal || []).length; });
 
-        document.getElementById('eShould').textContent = reported.length ? should : '-';
-        document.getElementById('eActual').textContent = reported.length ? actual : '-';
         document.getElementById('eRate').textContent = should ? (Math.round(actual * 1000 / should) / 10) + '%' : '-';
         document.getElementById('eReported').textContent = reported.length + '/' + cs.length;
         document.getElementById('eAbnormal').textContent = abn;
@@ -751,24 +789,31 @@ function loadEarly(){
         });
         var abnBox = document.getElementById('eAbnList');
         document.getElementById('eAbnTag').textContent = rows.length ? rows.length + ' 条' : '';
-        if (!rows.length) {
-            abnBox.innerHTML = '<div class="empty-tip">今日暂无异常记录</div>';
-        } else {
-            abnBox.innerHTML = rows.slice(0, 60).map(function(r){
+        var abnPages = [];
+        var PER_ABN = 6;
+        for (var ai = 0; ai < rows.length; ai += PER_ABN) {
+            abnPages.push(rows.slice(ai, ai + PER_ABN).map(function(r){
                 var cls = (r.type === '缺勤') ? 'q' : ((r.type === '迟到') ? 'l' : 'g');
-                return '<div class="abn-row"><span class="cls">' + esc(r.cls) + '</span><span class="nm">' + esc(r.name) + '</span>' +
+                return '<div class="abn-row"><span class="cls" title="' + esc(r.cls) + '">' + esc(r.cls) + '</span>' +
+                       '<span class="nm">' + esc(r.name) + '</span>' +
                        '<span class="badge ' + cls + '">' + esc(r.type) + '</span></div>';
-            }).join('');
+            }).join(''));
         }
+        rotRender('abn', abnBox, abnPages.length ? abnPages : ['<div class="empty-tip">今日暂无异常记录</div>'],
+                  document.getElementById('eAbnPage'), 8000, 6000);
 
         /* 未上报 */
         var uBox = document.getElementById('eUnreported');
         document.getElementById('eUnrepTag').textContent = unrep.length ? unrep.length + ' 个班' : '';
-        if (!unrep.length) {
-            uBox.innerHTML = '<div class="empty-tip">全部班级已上报</div>';
-        } else {
-            uBox.innerHTML = unrep.map(function(c){ return '<span class="unrep-chip">⏳ ' + esc(c.class_name) + '</span>'; }).join('');
+        var uPages = [];
+        var PER_UNREP = 8;
+        for (var ui = 0; ui < unrep.length; ui += PER_UNREP) {
+            uPages.push(unrep.slice(ui, ui + PER_UNREP).map(function(c){
+                return '<span class="unrep-chip" title="' + esc(c.class_name) + '">⏳ ' + esc(c.class_name) + '</span>';
+            }).join(''));
         }
+        rotRender('unrep', uBox, uPages.length ? uPages : ['<div class="empty-tip">全部班级已上报</div>'],
+                  document.getElementById('eUnrepPage'), 5000, 6000);
     })
     .catch(function(){
         document.getElementById('eAbnList').innerHTML = '<div class="empty-tip">数据加载失败</div>';
