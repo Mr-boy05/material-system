@@ -280,6 +280,27 @@ body::before {
 .badge.q { background:rgba(239,68,68,0.16); color:#ff9b9b; border:1px solid rgba(239,68,68,0.3); }
 .badge.l { background:rgba(245,158,11,0.14); color:#ffc96b; border:1px solid rgba(245,158,11,0.28); }
 .badge.g { background:rgba(59,130,246,0.14); color:#93c5fd; border:1px solid rgba(59,130,246,0.28); }
+.cls-card {
+    border:1px solid rgba(255,255,255,0.06); border-radius:11px;
+    background:rgba(255,255,255,0.022); padding:9px 11px; margin-bottom:8px;
+}
+.cls-card:last-child { margin-bottom:0; }
+.cls-hd { display:flex; align-items:center; gap:9px; margin-bottom:7px; }
+.cls-nm { flex:1; min-width:0; color:#eafff7; font-size:13px; font-weight:600;
+          overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cls-sum { color:#7fa89b; font-size:11px; letter-spacing:.2px; white-space:nowrap; }
+.cls-cnt { color:#fbbf24; font-size:12px; font-weight:700; white-space:nowrap; }
+.stu-wrap { display:flex; flex-wrap:wrap; gap:6px; }
+.stu {
+    display:inline-flex; align-items:center; gap:5px; padding:3px 9px;
+    border-radius:999px; font-size:11.5px; line-height:1.5; max-width:100%;
+}
+.stu b { font-weight:600; }
+.stu i { font-style:normal; font-size:10px; opacity:.85; }
+.stu.q { background:rgba(239,68,68,0.13); color:#ffb3b3; border:1px solid rgba(239,68,68,0.26); }
+.stu.l { background:rgba(245,158,11,0.12); color:#ffd08a; border:1px solid rgba(245,158,11,0.24); }
+.stu.g { background:rgba(59,130,246,0.12); color:#a5ccff; border:1px solid rgba(59,130,246,0.24); }
+.stu.more { background:rgba(255,255,255,0.05); color:#9fb8b0; border:1px solid rgba(255,255,255,0.09); }
 .unrep-chip {
     display:inline-flex; align-items:center; gap:6px;
     margin:0 8px 8px 0; padding:6px 12px; border-radius:999px; font-size:12px;
@@ -805,25 +826,59 @@ function loadEarly(){
             '<div class="lg"><span style="width:10px;height:10px;border-radius:3px;background:#fbbf24;box-shadow:0 0 6px #fbbf24;"></span><span style="width:58px;">未上报</span>' +
             '<div class="bar"><i style="width:' + (100-pct) + '%;background:#fbbf24;"></i></div><span class="val">' + unrep.length + '</span></div>';
 
-        /* 异常明细 */
-        var rows = [];
+        /* 异常明细：按班级聚合 */
+        var byCls = [];
+        var abnTotal = 0;
         cs.forEach(function(c){
-            (c.abnormal || []).forEach(function(a){ rows.push({ cls: c.class_name, name: a.name, type: a.type }); });
+            var arr = c.abnormal || [];
+            if (!arr.length) return;
+            abnTotal += arr.length;
+            var cnt = {};
+            arr.forEach(function(a){ cnt[a.type] = (cnt[a.type] || 0) + 1; });
+            byCls.push({ cls: c.class_name, n: arr.length, cnt: cnt, list: arr });
         });
+        byCls.sort(function(a,b){ return b.n - a.n; });
+
         var abnBox = document.getElementById('eAbnList');
-        document.getElementById('eAbnTag').textContent = rows.length ? rows.length + ' 条' : '';
+        document.getElementById('eAbnTag').textContent =
+            byCls.length ? (byCls.length + ' 个班 · ' + abnTotal + ' 人次') : '';
+
+        var TYPE_ORDER = ['缺勤', '迟到', '事假', '病假', '公假'];
         var abnPages = [];
-        var PER_ABN = 6;
-        for (var ai = 0; ai < rows.length; ai += PER_ABN) {
-            abnPages.push(rows.slice(ai, ai + PER_ABN).map(function(r){
-                var cls = (r.type === '缺勤') ? 'q' : ((r.type === '迟到') ? 'l' : 'g');
-                return '<div class="abn-row"><span class="cls" title="' + esc(r.cls) + '">' + esc(r.cls) + '</span>' +
-                       '<span class="nm">' + esc(r.name) + '</span>' +
-                       '<span class="badge ' + cls + '">' + esc(r.type) + '</span></div>';
+        var MAX_CLS = 3, MAX_STU = 12, MAX_PER_PAGE = 16;
+        var groups = [], cur = [], curN = 0;
+        byCls.forEach(function(g){
+            if (cur.length && (cur.length >= MAX_CLS || curN + g.n > MAX_PER_PAGE)) {
+                groups.push(cur); cur = []; curN = 0;
+            }
+            cur.push(g); curN += g.n;
+        });
+        if (cur.length) groups.push(cur);
+
+        groups.forEach(function(grp) {
+            abnPages.push(grp.map(function(g){
+                var sum = TYPE_ORDER.filter(function(t){ return g.cnt[t]; })
+                    .map(function(t){ return t + ' ' + g.cnt[t]; }).join(' · ');
+                Object.keys(g.cnt).forEach(function(t){
+                    if (TYPE_ORDER.indexOf(t) < 0) sum += ' · ' + t + ' ' + g.cnt[t];
+                });
+                var shown = g.list.slice(0, MAX_STU).map(function(a){
+                    var k = (a.type === '缺勤') ? 'q' : ((a.type === '迟到') ? 'l' : 'g');
+                    return '<span class="stu ' + k + '"><b>' + esc(a.name) + '</b><i>' + esc(a.type) + '</i></span>';
+                }).join('');
+                if (g.list.length > MAX_STU) shown += '<span class="stu more">+' + (g.list.length - MAX_STU) + '</span>';
+                return '<div class="cls-card">' +
+                       '<div class="cls-hd">' +
+                         '<span class="cls-nm" title="' + esc(g.cls) + '">' + esc(g.cls) + '</span>' +
+                         '<span class="cls-sum">' + sum + '</span>' +
+                         '<span class="cls-cnt">' + g.n + ' 人</span>' +
+                       '</div>' +
+                       '<div class="stu-wrap">' + shown + '</div>' +
+                       '</div>';
             }).join(''));
-        }
+        });
         rotRender('abn', abnBox, abnPages.length ? abnPages : ['<div class="empty-tip">今日暂无异常记录</div>'],
-                  document.getElementById('eAbnPage'), 8000, 6000);
+                  document.getElementById('eAbnPage'), 9000, 6000);
 
         /* 未上报 */
         var uBox = document.getElementById('eUnreported');
