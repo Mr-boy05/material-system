@@ -236,6 +236,24 @@ body::before {
 .grid.early-r3 { grid-template-columns:1fr 1.15fr 0.85fr; margin-top:14px; }
 /* 轮播窗口 */
 .rot-box { max-height:none; overflow:hidden; min-height:196px; }
+
+/* 轮播切换动画：整块淡入上浮，子项错峰浮现 */
+@keyframes rotIn { from { opacity:.45; transform:translateY(9px); } to { opacity:1; transform:none; } }
+@keyframes rotItem { from { opacity:.3; transform:translateX(-7px); } to { opacity:1; transform:none; } }
+.rot-fade { animation: rotIn .5s cubic-bezier(.22,.8,.24,1) both; }
+.rot-fade > * { animation: rotItem .46s cubic-bezier(.22,.8,.24,1) both; }
+.rot-fade > *:nth-child(1) { animation-delay:.04s; }
+.rot-fade > *:nth-child(2) { animation-delay:.08s; }
+.rot-fade > *:nth-child(3) { animation-delay:.12s; }
+.rot-fade > *:nth-child(4) { animation-delay:.16s; }
+.rot-fade > *:nth-child(5) { animation-delay:.20s; }
+.rot-fade > *:nth-child(6) { animation-delay:.24s; }
+.rot-fade > *:nth-child(7) { animation-delay:.28s; }
+.rot-fade > *:nth-child(8) { animation-delay:.32s; }
+.rot-fade > *:nth-child(n+9) { animation-delay:.36s; }
+@media (prefers-reduced-motion: reduce){
+    .rot-fade, .rot-fade > * { animation:none; }
+}
 .pager { margin-left:auto; font-size:11px; font-weight:400; letter-spacing:.5px; color:#3f6b5f; font-variant-numeric:tabular-nums; }
 .pager::before { content:'● '; color:#34d399; font-size:8px; vertical-align:2px; }
 .unrep-wrap { min-height:196px; display:grid; grid-template-columns:repeat(2,1fr); gap:8px; align-content:start; }
@@ -503,10 +521,15 @@ function rotRender(key, box, pages, pageEl, interval, hold){
     var i = Math.min(keep, pages.length - 1);   // 60 秒刷新后接着当前页继续
     function step(){
         box.innerHTML = pages[i];
+        box.classList.remove('rot-fade');
+        void box.offsetWidth;          // 强制重排，让动画每页都重播
+        box.classList.add('rot-fade');
+        if (ROT[key] && ROT[key].a) clearTimeout(ROT[key].a);
+        var clean = setTimeout(function(){ box.classList.remove('rot-fade'); }, 900);
         if (pageEl) pageEl.textContent = pages.length > 1 ? (i + 1) + ' / ' + pages.length : '';
         var isLast = (i === pages.length - 1);
         var next = (i + 1) % pages.length;
-        ROT[key] = { t: setTimeout(step, isLast ? hold : interval), i: next };
+        ROT[key] = { t: setTimeout(step, isLast ? hold : interval), a: clean, i: next };
         i = next;
     }
     step();
