@@ -26,7 +26,7 @@ html,body{min-height:100%;background:var(--bg);color:var(--text);
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:radial-gradient(900px 500px at 15% -10%,rgba(16,185,129,.16),transparent 60%),
              radial-gradient(700px 420px at 90% 0%,rgba(34,211,238,.12),transparent 60%)}
-.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:20px 16px 96px}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:20px 16px 96px}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
 .top .back{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:var(--card);border:1px solid var(--line);color:#fff;text-decoration:none;font-size:16px}
@@ -43,6 +43,72 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 .panel{display:none}.panel.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .card h2{font-size:14px;font-weight:600;color:rgba(255,255,255,.8);margin-bottom:12px}
+
+/* ===== 批量导入条 ===== */
+.import-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:linear-gradient(135deg,rgba(16,185,129,.13),rgba(34,211,238,.05));
+  border-color:rgba(16,185,129,.28)}
+.import-card .ic-icon{width:44px;height:44px;border-radius:13px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:21px;
+  background:linear-gradient(135deg,rgba(16,185,129,.9),rgba(34,211,238,.9));
+  box-shadow:0 0 18px rgba(16,185,129,.35)}
+.import-card .ic-text{flex:1;min-width:220px}
+.import-card .ic-text h2{margin-bottom:4px;color:#eafff7}
+.import-card .ic-actions{display:flex;gap:8px;flex-shrink:0}
+.stats.three{grid-template-columns:repeat(3,1fr)}
+
+/* ===== 班级卡片 ===== */
+.cls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.cls-card{background:rgba(255,255,255,.038);border:1px solid var(--line);border-radius:14px;
+  padding:14px;transition:transform .2s,border-color .2s,box-shadow .2s}
+.cls-card:hover{transform:translateY(-2px);border-color:rgba(34,211,238,.34);
+  box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.cls-head{display:flex;align-items:flex-start;gap:8px}
+.cls-name{flex:1;font-size:14.5px;font-weight:700;line-height:1.35;color:#fff}
+.cls-count{flex-shrink:0;font-size:11px;padding:3px 9px;border-radius:999px;
+  background:rgba(59,130,246,.16);color:#9cc4ff;border:1px solid rgba(59,130,246,.28)}
+.cls-count.no-roster{background:rgba(255,255,255,.05);color:var(--muted);border-color:var(--line)}
+.cls-sub{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+.cls-tutor{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 11px;
+  border-radius:11px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.18)}
+.cls-tutor.none{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.08)}
+.t-av{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;
+  justify-content:center;font-size:13px;font-weight:700;color:#04121f;
+  background:linear-gradient(135deg,#34d399,#22d3ee)}
+.t-av.none{background:rgba(255,255,255,.1);color:var(--muted)}
+.t-info{min-width:0}
+.t-name{font-size:13px;font-weight:600;color:#eafff7;display:flex;align-items:center;gap:6px}
+.t-name i{font-style:normal;font-size:10px;font-weight:500;padding:1px 6px;border-radius:999px;
+  background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.t-name.muted{color:var(--muted);font-weight:500}
+.t-acc{font-size:11px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cls-actions{display:flex;gap:8px;margin-top:12px}
+.cls-actions .btn{flex:1;justify-content:center}
+
+/* ===== 导入结果 ===== */
+.plan-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.plan-sum div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;
+  padding:10px;text-align:center}
+.plan-sum b{display:block;font-size:19px;color:#5ee08a;margin-bottom:2px}
+.plan-sum span{font-size:11px;color:var(--muted)}
+.plan-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.plan-table th{text-align:left;color:var(--muted);font-weight:500;padding:8px 6px;
+  border-bottom:1px solid var(--line);font-size:11.5px}
+.plan-table td{padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.045);vertical-align:top}
+.plan-table .pw{font-family:ui-monospace,Menlo,monospace;color:#ffd479}
+.plan-note{font-size:11.5px;color:var(--muted);margin-top:4px}
+.tag-mode{font-size:10.5px;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.tag-mode.created{background:rgba(34,197,94,.16);color:#6ee7a0;border:1px solid rgba(34,197,94,.3)}
+.tag-mode.reused{background:rgba(59,130,246,.16);color:#9cc4ff;border:1px solid rgba(59,130,246,.3)}
+.tag-mode.skipped{background:rgba(255,255,255,.07);color:var(--muted);border:1px solid var(--line)}
+.tag-mode.conflict{background:rgba(239,68,68,.14);color:#ff9b9b;border:1px solid rgba(239,68,68,.3)}
+.plan-warn{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.7;
+  background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);color:#ffcf7a}
+@media (max-width:720px){
+  .stats.three{grid-template-columns:1fr 1fr}
+  .plan-sum{grid-template-columns:1fr 1fr}
+  .cls-grid{grid-template-columns:1fr}
+}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .field{flex:1;min-width:130px}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
@@ -202,8 +268,27 @@ select option{background:#14171c;color:#fff}
 
   <!-- 班级管理（管理员） -->
   <div class="panel" id="p-admin">
+    <div class="card import-card">
+      <div class="ic-icon">📥</div>
+      <div class="ic-text">
+        <h2>批量导入：班级 + 全班名册 + 学委</h2>
+        <p class="hint">下载模板一次填完，导入即自动建班、导入学生、给学委开号。学委如果已经是系统用户（比如管理员），直接复用原账号，不重复建。</p>
+      </div>
+      <div class="ic-actions">
+        <button class="btn sm" id="btnPlanTpl">下载模板</button>
+        <button class="btn sm primary" id="btnPlanPick">导入 Excel</button>
+        <input type="file" id="planFile" accept=".xlsx" style="display:none">
+      </div>
+    </div>
+
+    <div class="stats three">
+      <div class="stat green"><div class="k">班级总数</div><div class="v" id="sumClass">0</div></div>
+      <div class="stat blue"><div class="k">在册学生</div><div class="v" id="sumStudent">0</div></div>
+      <div class="stat amber"><div class="k">已配学委</div><div class="v" id="sumTutor">0 <small>/ 0</small></div></div>
+    </div>
+
     <div class="card">
-      <h2>新建班级</h2>
+      <h2>新建单个班级</h2>
       <div class="row">
         <div class="field"><label>班级名称</label><input type="text" id="ncName" placeholder="如：24级大数据1班"></div>
         <div class="field"><label>年级</label><input type="text" id="ncGrade" placeholder="如：24级"></div>
@@ -214,12 +299,15 @@ select option{background:#14171c;color:#fff}
       </div>
       <button class="btn primary" id="btnCreateClass" style="margin-top:12px;width:100%">创建</button>
     </div>
+
     <div class="card">
       <h2>班级与名册</h2>
-      <div id="adminList"><div class="empty">加载中…</div></div>
+      <div id="adminList" class="cls-grid"><div class="empty">加载中…</div></div>
     </div>
+
     <div class="card">
-      <h2>添加学委账号</h2>
+      <h2>单独添加 / 改绑学委账号</h2>
+      <p class="hint" style="margin:-4px 0 12px">批量导入时已自动建号；这里用于补建、换人或调整绑定班级。</p>
       <div class="row">
         <div class="field"><label>绑定班级</label><select id="acClass"></select></div>
         <div class="field"><label>学委姓名</label><input type="text" id="acName" placeholder="如：张三"></div>
@@ -229,7 +317,7 @@ select option{background:#14171c;color:#fff}
         <div class="field"><label>初始密码</label><input type="text" id="acPass" value="123456"></div>
       </div>
       <button class="btn primary" id="btnCreateAdmin" style="margin-top:12px;width:100%">创建学委账号</button>
-      <p class="hint" style="margin-top:10px">一个班一个学委账号，只能查看和上报本班数据；初始密码登录后可在个人中心修改。</p>
+      <p class="hint" style="margin-top:10px">一个班一个学委账号，只能查看和上报本班数据；初始密码登录后可在个人中心修改。若填写的姓名已存在于系统，会自动复用该账号。</p>
     </div>
   </div>
 </div>
@@ -247,6 +335,16 @@ select option{background:#14171c;color:#fff}
     </div>
     <p class="hint">Excel 模板填好「姓名 / 学号」后直接导入，重复姓名自动跳过。</p>
     <div class="modal-body" id="rosterBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="planModal">
+  <div class="modal-box" style="max-height:84vh;overflow:auto">
+    <div class="modal-head">
+      <h3 id="planTitle">导入结果</h3>
+      <div class="modal-x" onclick="document.getElementById('planModal').classList.remove('on')">×</div>
+    </div>
+    <div class="modal-body" id="planBody"></div>
   </div>
 </div>
 
@@ -496,17 +594,51 @@ async function loadAdmin(){
   CLASSES = await api('/api/early/classes');
   const sel = $('acClass');
   if (sel) sel.innerHTML = CLASSES.map(c=>`<option value="${c.id}">${esc(c.class_name)}</option>`).join('') || '<option value="">暂无班级</option>';
-  if (!CLASSES.length){ $('adminList').innerHTML='<div class="empty">还没有班级，先在上方创建</div>'; return; }
-  $('adminList').innerHTML = CLASSES.map(c=>`
-    <div class="list-item">
-      <div class="li-main">
-        <div class="li-title">${esc(c.class_name)}</div>
-        <div class="li-sub">${esc(c.grade||'')} ${esc(c.major||'')}　应到 ${c.headcount} 人</div>
+  const rep = $('repClass');
+  if (rep) rep.innerHTML = CLASSES.map(c=>`<option value="${c.id}">${esc(c.class_name)}</option>`).join('');
+
+  const stuTotal = CLASSES.reduce((s,c)=>s+(c.student_count||0),0);
+  const tutorTotal = CLASSES.filter(c=>c.tutor_name).length;
+  if ($('sumClass')) $('sumClass').textContent = CLASSES.length;
+  if ($('sumStudent')) $('sumStudent').textContent = stuTotal;
+  if ($('sumTutor')) $('sumTutor').innerHTML = tutorTotal + ' <small>/ ' + CLASSES.length + '</small>';
+
+  if (!CLASSES.length){
+    $('adminList').innerHTML='<div class="empty">还没有班级，先在上方创建，或用模板一次导入</div>';
+    return;
+  }
+  $('adminList').innerHTML = CLASSES.map(c=>{
+    const has = !!c.tutor_name;
+    return `<div class="cls-card">
+      <div class="cls-head">
+        <div class="cls-name">${esc(c.class_name)}</div>
+        <div class="cls-count${c.student_count?'':' no-roster'}">${c.student_count?c.student_count+' 人':'未录名册'}</div>
       </div>
-      <button class="btn sm" data-roster="${c.id}">名册</button>
-      <button class="btn sm danger" data-del="${c.id}">删除</button>
-    </div>`).join('');
+      <div class="cls-sub">${esc(c.grade||'未填年级')} · ${esc(c.major||'未填专业')} · 应到 ${c.headcount} 人</div>
+      <div class="cls-tutor${has?'':' none'}">
+        <span class="t-av${has?'':' none'}">${has?esc(c.tutor_name.slice(0,1)):'?'}</span>
+        <div class="t-info">
+          ${has
+            ? `<div class="t-name">${esc(c.tutor_name)} <i>${c.tutor_role==='admin'?'管理员兼任':'学委'}</i></div><div class="t-acc">${esc(c.tutor_username)}</div>`
+            : `<div class="t-name muted">未指定学委</div><div class="t-acc">导入模板里填写，或在下方单独添加</div>`}
+        </div>
+      </div>
+      <div class="cls-actions">
+        <button class="btn sm" data-roster="${c.id}">名册${c.student_count?' '+c.student_count:''}</button>
+        ${has?'':`<button class="btn sm" data-tutor="${c.id}">设学委</button>`}
+        <button class="btn sm danger" data-del="${c.id}">删除</button>
+      </div>
+    </div>`;
+  }).join('');
+
   $('adminList').querySelectorAll('[data-roster]').forEach(b=>b.onclick=()=>openRoster(b.dataset.roster));
+  $('adminList').querySelectorAll('[data-tutor]').forEach(b=>b.onclick=()=>{
+    const sel = $('acClass');
+    if (sel) sel.value = b.dataset.tutor;
+    $('acName').focus();
+    $('acName').scrollIntoView({behavior:'smooth', block:'center'});
+    toast('在下方填写学委姓名');
+  });
   $('adminList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     if(!confirm('删除班级会同时删除名册和上报记录，确定？')) return;
     try{ await api('/api/early/classes/'+b.dataset.del,{method:'DELETE'}); toast('已删除'); await loadAdmin(); }
@@ -605,6 +737,80 @@ $('btnCreateAdmin').onclick = async ()=>{
     $('acName').value=''; $('acUser').value='';
     alert(`学委账号已创建\n账号：${r.username}\n密码：${r.password}\n\n请转告学委首次登录后修改密码。`);
   }catch(e){ toast(e.message); }
+};
+
+/* ---------- 批量导入 ---------- */
+function modeText(m){
+  return {created:'新建', reused:'复用已有账号', skipped:'已存在，跳过', conflict:'冲突未改'}[m] || m;
+}
+
+function showPlanResult(d){
+  const box = $('planBody');
+  const created = (d.tutors||[]).filter(t=>t.mode==='created');
+  const rows = (d.tutors||[]).map(t=>`
+    <tr>
+      <td>${esc(t.class_name)}</td>
+      <td>${esc(t.name)}</td>
+      <td class="pw">${esc(t.username||'—')}</td>
+      <td class="pw">${esc(t.password||'（沿用原密码）')}</td>
+      <td><span class="tag-mode ${t.mode}">${modeText(t.mode)}</span></td>
+    </tr>
+    <tr><td colspan="5" class="plan-note">${esc(t.note||'')}</td></tr>`).join('');
+
+  const warnHtml = []
+    .concat((d.errors||[]).map(e=>'⚠️ ' + e))
+    .concat((d.warnings||[]).map(w=>'• ' + w))
+    .join('<br>');
+
+  box.innerHTML = `
+    <div class="plan-sum">
+      <div><b>${d.classes_created||0}</b><span>新建班级</span></div>
+      <div><b>${d.classes_existed||0}</b><span>已有班级</span></div>
+      <div><b>${d.students_added||0}</b><span>新增学生</span></div>
+      <div><b>${d.students_duplicated||0}</b><span>重复跳过</span></div>
+    </div>
+    ${rows ? `<table class="plan-table">
+      <thead><tr><th>班级</th><th>学委</th><th>账号</th><th>密码</th><th>状态</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>` : '<div class="empty">本次没有处理学委账号</div>'}
+    ${warnHtml ? `<div class="plan-warn">${warnHtml}</div>` : ''}
+    ${created.length ? `<p class="hint" style="margin-top:12px">已新建 ${created.length} 个学委账号，请把账号密码转告本人，首次登录后建议修改。</p>` : ''}
+  `;
+  $('planTitle').textContent = '导入结果';
+  $('planModal').classList.add('on');
+}
+
+$('btnPlanTpl').onclick = async ()=>{
+  try{
+    const r = await fetch('/api/early/plan_template', {headers:{'Authorization':'Bearer '+TOKEN}});
+    if (!r.ok) throw new Error('下载失败，请重试');
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '早自习_班级学委名册_导入模板.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+    toast('模板已下载');
+  }catch(e){ toast(e.message); }
+};
+
+$('btnPlanPick').onclick = ()=>$('planFile').click();
+
+$('planFile').onchange = async ()=>{
+  const f = $('planFile').files[0];
+  if (!f) return;
+  const fd = new FormData();
+  fd.append('file', f);
+  toast('导入中，请稍候…');
+  try{
+    const r = await fetch('/api/early/import_plan', {method:'POST', headers:{'Authorization':'Bearer '+TOKEN}, body:fd});
+    const d = await r.json().catch(()=>({}));
+    if (!r.ok) throw new Error(d.detail || '导入失败');
+    showPlanResult(d);
+    await loadAdmin();
+    loadBoard();
+  }catch(e){ toast(e.message); }
+  finally{ $('planFile').value=''; }
 };
 
 init();

@@ -148,20 +148,143 @@ body::before {
     white-space:nowrap; backdrop-filter:blur(4px);
 }
 .chart-tip .v { color:#4fc3f7; font-weight:700; font-size:15px; }
+
+/* ===== 顶部导航（胶囊） ===== */
+.topbar {
+    display:flex; align-items:center; gap:18px;
+    padding:10px 14px; margin-bottom:6px;
+    border-radius:18px;
+    background:linear-gradient(120deg, rgba(18,36,84,0.72), rgba(10,20,50,0.45));
+    border:1px solid rgba(90,140,255,0.18);
+    box-shadow:0 6px 26px rgba(0,0,0,0.28), inset 0 1px 0 rgba(140,190,255,0.12);
+    backdrop-filter:blur(14px);
+}
+.brand { display:flex; align-items:center; gap:11px; min-width:0; }
+.brand-mark {
+    width:40px; height:40px; border-radius:12px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; font-weight:800; color:#04121f;
+    background:linear-gradient(135deg,#7fe3ff,#4fc3f7 55%,#8b9dff);
+    box-shadow:0 0 18px rgba(79,195,247,0.45);
+}
+.brand-name { font-size:14px; font-weight:700; color:#e6f1ff; letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.brand-sub { font-size:10px; color:#5c73a8; letter-spacing:1.6px; margin-top:2px; }
+.pillnav {
+    display:flex; align-items:center; gap:4px; margin:0 auto;
+    padding:4px; border-radius:999px;
+    background:rgba(8,16,40,0.55);
+    border:1px solid rgba(90,140,255,0.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.pill {
+    display:flex; align-items:center; gap:7px;
+    padding:9px 20px; border-radius:999px; cursor:pointer;
+    font-size:13px; font-weight:600; color:#8aa4d6;
+    transition:all .24s cubic-bezier(.34,1.3,.64,1); white-space:nowrap;
+}
+.pill .pi { font-size:15px; filter:grayscale(.25); }
+.pill:hover { color:#cfe2ff; background:rgba(79,195,247,0.08); }
+.pill.active {
+    color:#04121f;
+    background:linear-gradient(135deg,#7fe3ff,#4fc3f7);
+    box-shadow:0 0 18px rgba(79,195,247,0.45), inset 0 1px 0 rgba(255,255,255,0.5);
+}
+.pill.active .pi { filter:none; }
+.top-right { display:flex; align-items:center; gap:12px; flex-shrink:0; }
+.clock { font-size:12px; color:#7fb2ff; font-variant-numeric:tabular-nums; letter-spacing:.5px; }
+.top-right .back {
+    color:#8fb3ff; text-decoration:none; font-size:12px;
+    padding:7px 13px; border:1px solid rgba(90,140,255,0.28); border-radius:999px;
+    transition:all .2s;
+}
+.top-right .back:hover { background:rgba(90,140,255,0.14); color:#dbe7ff; }
+@media (max-width:1080px){
+    .topbar { flex-wrap:wrap; }
+    .pillnav { order:3; width:100%; margin:6px 0 0; justify-content:center; }
+    .brand-name { font-size:13px; }
+}
+
+/* ===== 早自习视图（青绿主题，与物资蓝区分） ===== */
+.kpi-grid.kpi5 { grid-template-columns:repeat(5,1fr); }
+.kpi.teal .num  { color:#34d399; text-shadow:0 0 18px rgba(52,211,153,0.55); }
+.kpi.mint .num  { color:#6ee7b7; text-shadow:0 0 18px rgba(110,231,183,0.5); }
+.kpi.cyan .num  { color:#22d3ee; text-shadow:0 0 18px rgba(34,211,238,0.5); }
+.kpi.amber .num { color:#fbbf24; text-shadow:0 0 18px rgba(251,191,36,0.5); }
+.kpi.teal:hover, .kpi.mint:hover, .kpi.cyan:hover, .kpi.amber:hover { border-color:rgba(52,211,153,0.5); box-shadow:0 8px 28px rgba(0,0,0,0.35), 0 0 24px rgba(52,211,153,0.16); }
+.panel-title .dot.teal { background:#34d399; box-shadow:0 0 10px #34d399; }
+#view-early .panel { background:linear-gradient(160deg, rgba(14,54,52,0.5), rgba(8,26,34,0.38)); border-color:rgba(52,211,153,0.16); }
+#view-early .panel::before { background:linear-gradient(90deg,transparent,rgba(52,211,153,0.55),transparent); }
+#view-early .panel-title { color:#c6f6e4; }
+#view-early .panel-title .tag { color:#4f8a7c; }
+#view-early .hbar .name { color:#9fc9bd; width:192px; font-size:12px; }
+#view-early .hbar { padding:3px 4px; }
+#view-early .hbar .val { color:#e6fff7; }
+#view-early .mini { background:rgba(14,54,52,0.4); border-color:rgba(52,211,153,0.14); }
+#view-early .empty-tip { color:#4f8a7c; }
+
+.abn-list { max-height:236px; overflow-y:auto; padding-right:4px; }
+.abn-list::-webkit-scrollbar { width:6px; }
+.abn-list::-webkit-scrollbar-thumb { background:rgba(52,211,153,0.28); border-radius:6px; }
+.abn-row {
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px; border-radius:9px; font-size:13px; color:#c8d9d3;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+    transition:background .18s;
+}
+.abn-row:hover { background:rgba(52,211,153,0.07); }
+.abn-row .cls { width:168px; flex-shrink:0; color:#8fb8ab; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.abn-row .nm { flex:1; color:#eafff7; font-weight:600; }
+.badge { font-size:11px; padding:2px 9px; border-radius:999px; font-weight:600; }
+.badge.q { background:rgba(239,68,68,0.16); color:#ff9b9b; border:1px solid rgba(239,68,68,0.3); }
+.badge.l { background:rgba(245,158,11,0.14); color:#ffc96b; border:1px solid rgba(245,158,11,0.28); }
+.badge.g { background:rgba(59,130,246,0.14); color:#93c5fd; border:1px solid rgba(59,130,246,0.28); }
+.unrep-chip {
+    display:inline-flex; align-items:center; gap:6px;
+    margin:0 8px 8px 0; padding:6px 12px; border-radius:999px; font-size:12px;
+    background:rgba(251,191,36,0.10); color:#ffd98a; border:1px solid rgba(251,191,36,0.24);
+}
+.early-foot {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    margin-top:16px; font-size:11px; color:#3f6b5f; letter-spacing:.5px;
+}
+.ghost-btn {
+    color:#34d399; text-decoration:none; font-size:12px; padding:8px 16px;
+    border:1px solid rgba(52,211,153,0.3); border-radius:999px; transition:all .2s;
+}
+.ghost-btn:hover { background:rgba(52,211,153,0.1); box-shadow:0 0 16px rgba(52,211,153,0.18); }
+@media (max-width:1200px){
+    .kpi-grid.kpi5 { grid-template-columns:repeat(3,1fr); }
+    .abn-row .cls { width:110px; }
+}
+@media (max-width:720px){
+    .kpi-grid.kpi5 { grid-template-columns:repeat(2,1fr); }
+    .abn-row .cls { width:88px; }
+}
 </style>
 </head>
 <body>
 <div class="cursor-glow" id="cursorGlow"></div>
 <div class="chart-tip" id="chartTip"></div>
 <div class="wrap">
-    <div class="header">
-        <a class="back" href="/">← 返回</a>
-        <h1>城治学生会 · 数据大屏</h1>
-        <div class="sub">CHONGZHI STUDENT UNION · LIVE DATA</div>
-        <div class="time" id="clock">--</div>
-        <div class="header-line"></div>
+    <div class="topbar">
+        <div class="brand">
+            <div class="brand-mark">城</div>
+            <div class="brand-txt">
+                <div class="brand-name">超大城市数字化治理学院</div>
+                <div class="brand-sub">综合数据大屏 · LIVE DATA</div>
+            </div>
+        </div>
+        <div class="pillnav">
+            <div class="pill active" id="pillMaterial" onclick="switchView('material')"><span class="pi">📦</span>物资总览</div>
+            <div class="pill" id="pillEarly" onclick="switchView('early')"><span class="pi">🌅</span>早自习出勤</div>
+        </div>
+        <div class="top-right">
+            <div class="clock" id="clock">--</div>
+            <a class="back" href="/">← 返回工作台</a>
+        </div>
     </div>
 
+    <div id="view-material" class="view">
     <!-- KPI -->
     <div class="kpi-grid">
         <div class="kpi blue" onclick="loadData(true)" title="点击立即刷新"><div class="ico">📦</div><div class="num" id="kpiMat">-</div><div class="lbl">物资总数</div></div>
@@ -225,12 +348,65 @@ body::before {
         </div>
     </div>
 
-    <div class="footer">城治学生会综合管理系统 · 数据每 60 秒自动刷新<span id="refreshTime" style="color:#4fc3f7;margin-left:10px;">点击上方数字卡片可手动刷新</span> · © 2026 重庆超大城市数字化治理学院</div>
+    </div><!-- /view-material -->
+
+    <!-- ============ 早自习出勤视图 ============ -->
+    <div id="view-early" class="view" style="display:none;">
+        <div class="kpi-grid kpi5">
+            <div class="kpi teal" onclick="loadEarly()" title="点击刷新"><div class="ico">👥</div><div class="num" id="eShould">-</div><div class="lbl">应到人数 · 已报班级</div></div>
+            <div class="kpi mint" onclick="loadEarly()" title="点击刷新"><div class="ico">✅</div><div class="num" id="eActual">-</div><div class="lbl">实到人数</div></div>
+            <div class="kpi teal" onclick="loadEarly()" title="点击刷新"><div class="ico">📈</div><div class="num" id="eRate">-</div><div class="lbl">今日出勤率</div></div>
+            <div class="kpi cyan" onclick="loadEarly()" title="点击刷新"><div class="ico">🏫</div><div class="num" id="eReported">-</div><div class="lbl">已上报班级</div></div>
+            <div class="kpi amber" onclick="loadEarly()" title="点击刷新"><div class="ico">⚠️</div><div class="num" id="eAbnormal">-</div><div class="lbl">今日异常人次</div></div>
+        </div>
+
+        <div class="grid g3">
+            <div class="panel">
+                <div class="panel-title"><span class="dot teal"></span>近 7 天出勤率<span class="tag" id="eTrendTag">全院汇总</span></div>
+                <div class="bar-chart" style="height:182px;"><canvas id="eTrend"></canvas></div>
+            </div>
+            <div class="panel">
+                <div class="panel-title"><span class="dot teal"></span>班级出勤率排行<span class="tag" id="eRankTag">今日</span></div>
+                <div class="hbars" id="eRank"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-title"><span class="dot teal"></span>上报进度<span class="tag" id="eRingTag">今日</span></div>
+                <div class="ring-row">
+                    <div class="ring-box"><canvas id="eRing"></canvas>
+                        <div class="ring-center"><div class="v" id="eRingV">-</div><div class="t">已上报</div></div>
+                    </div>
+                    <div class="legend" id="eLegend"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid g2">
+            <div class="panel">
+                <div class="panel-title"><span class="dot teal"></span>今日异常明细<span class="tag" id="eAbnTag"></span></div>
+                <div id="eAbnList" class="abn-list"></div>
+            </div>
+            <div class="panel">
+                <div class="panel-title"><span class="dot teal"></span>未上报班级<span class="tag" id="eUnrepTag">今日</span></div>
+                <div id="eUnreported" class="abn-list"></div>
+            </div>
+        </div>
+
+        <div class="early-foot">
+            <span>数据来源：各班级学委每日上报</span>
+            <a class="ghost-btn" href="/zaoxi">进入上报 / 班级管理 →</a>
+        </div>
+    </div>
+
+    <div class="footer">重庆超大城市数字化治理学院 · 数据每 60 秒自动刷新<span id="refreshTime" style="color:#4fc3f7;margin-left:10px;">点击数字卡片可手动刷新</span> · © 2026</div>
 </div>
 
 <script>
 var token = localStorage.getItem('token') || sessionStorage.getItem('token');
 if (!token) { location.href = '/login'; }
+try {
+    var _u = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
+    if (_u.role === 'class_admin') { location.replace('/zaoxi'); }
+} catch(e) {}
 
 function tick(){
     var d = new Date();
@@ -290,7 +466,7 @@ function drawBars(canvas, labels, values, color){
         if (h > 2){ ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 10;
             ctx.beginPath(); ctx.arc(x+bw/2, y, 2.6, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0; }
         ctx.fillStyle = '#cfe2ff'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(values[i], x+bw/2, y-5);
+        if (values[i] > 0) ctx.fillText(values[i], x+bw/2, y-5);
         ctx.fillStyle = '#5c73a8'; ctx.font = '10px sans-serif';
         ctx.fillText(labels[i], x+bw/2, H-4);
     }
@@ -500,8 +676,216 @@ function loadData(manual){
     })
     .catch(function(){ /* 保持占位 */ });
 }
-loadData();
-setInterval(loadData, 60000);
+/* ==================== 视图切换 ==================== */
+var currentView = 'material';
+
+function switchView(v){
+    currentView = v;
+    document.getElementById('view-material').style.display = (v === 'material') ? 'block' : 'none';
+    document.getElementById('view-early').style.display = (v === 'early') ? 'block' : 'none';
+    document.getElementById('pillMaterial').classList.toggle('active', v === 'material');
+    document.getElementById('pillEarly').classList.toggle('active', v === 'early');
+    document.body.classList.toggle('theme-early', v === 'early');
+    if (history.replaceState) history.replaceState(null, '', v === 'early' ? '#early' : '#material');
+    if (v === 'early') loadEarly();
+    else loadData(false);
+}
+
+/* ==================== 早自习数据 ==================== */
+function pad2(n){ return n < 10 ? '0' + n : n; }
+
+function loadEarly(){
+    var h = { headers: { 'Authorization': 'Bearer ' + token } };
+    var today = new Date();
+    var todayStr = today.getFullYear() + '-' + pad2(today.getMonth()+1) + '-' + pad2(today.getDate());
+
+    fetch('/api/early/summary', h)
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+        var cs = d.classes || [];
+        var reported = cs.filter(function(c){ return c.reported; });
+        var should = 0, actual = 0, abn = 0;
+        reported.forEach(function(c){ should += (c.should || 0); actual += (c.actual || 0); });
+        cs.forEach(function(c){ abn += (c.abnormal || []).length; });
+
+        document.getElementById('eShould').textContent = reported.length ? should : '-';
+        document.getElementById('eActual').textContent = reported.length ? actual : '-';
+        document.getElementById('eRate').textContent = should ? (Math.round(actual * 1000 / should) / 10) + '%' : '-';
+        document.getElementById('eReported').textContent = reported.length + '/' + cs.length;
+        document.getElementById('eAbnormal').textContent = abn;
+        document.getElementById('eRankTag').textContent = todayStr.slice(5) + ' · 已报 ' + reported.length + ' 班';
+        document.getElementById('eRingTag').textContent = todayStr.slice(5);
+
+        /* 排行 */
+        var rank = reported.filter(function(c){ return c.rate !== null && c.rate !== undefined; })
+            .sort(function(a,b){ return b.rate - a.rate; })
+            .slice(0, 9)
+            .map(function(c){ return { name: c.class_name, cnt: c.rate }; });
+        var rankBox = document.getElementById('eRank');
+        if (!rank.length) {
+            rankBox.innerHTML = '<div class="empty-tip">今日暂无上报数据</div>';
+        } else {
+            renderHBars(rankBox, rank, ['#34d399','#22d3ee','#4ade80','#38bdf8','#a3e635','#2dd4bf','#5eead4','#86efac','#67e8f9']);
+            Array.prototype.forEach.call(rankBox.querySelectorAll('.hbar'), function(row, i){
+                var v = row.querySelector('.val');
+                if (v) v.textContent = rank[i].cnt + '%';
+            });
+        }
+
+        /* 上报进度环 */
+        var unrep = cs.filter(function(c){ return !c.reported; });
+        var ringTotal = cs.length || 1;
+        drawRing(document.getElementById('eRing'), [reported.length, unrep.length], ['#34d399','rgba(255,255,255,0.12)'], ringTotal);
+        document.getElementById('eRingV').textContent = reported.length + '/' + cs.length;
+        var pct = Math.round(reported.length / ringTotal * 100);
+        document.getElementById('eLegend').innerHTML =
+            '<div class="lg"><span style="width:10px;height:10px;border-radius:3px;background:#34d399;box-shadow:0 0 6px #34d399;"></span><span style="width:58px;">已上报</span>' +
+            '<div class="bar"><i style="width:' + pct + '%;background:#34d399;"></i></div><span class="val">' + reported.length + '</span></div>' +
+            '<div class="lg"><span style="width:10px;height:10px;border-radius:3px;background:#fbbf24;box-shadow:0 0 6px #fbbf24;"></span><span style="width:58px;">未上报</span>' +
+            '<div class="bar"><i style="width:' + (100-pct) + '%;background:#fbbf24;"></i></div><span class="val">' + unrep.length + '</span></div>';
+
+        /* 异常明细 */
+        var rows = [];
+        cs.forEach(function(c){
+            (c.abnormal || []).forEach(function(a){ rows.push({ cls: c.class_name, name: a.name, type: a.type }); });
+        });
+        var abnBox = document.getElementById('eAbnList');
+        document.getElementById('eAbnTag').textContent = rows.length ? rows.length + ' 条' : '';
+        if (!rows.length) {
+            abnBox.innerHTML = '<div class="empty-tip">今日暂无异常记录</div>';
+        } else {
+            abnBox.innerHTML = rows.slice(0, 60).map(function(r){
+                var cls = (r.type === '缺勤') ? 'q' : ((r.type === '迟到') ? 'l' : 'g');
+                return '<div class="abn-row"><span class="cls">' + esc(r.cls) + '</span><span class="nm">' + esc(r.name) + '</span>' +
+                       '<span class="badge ' + cls + '">' + esc(r.type) + '</span></div>';
+            }).join('');
+        }
+
+        /* 未上报 */
+        var uBox = document.getElementById('eUnreported');
+        document.getElementById('eUnrepTag').textContent = unrep.length ? unrep.length + ' 个班' : '';
+        if (!unrep.length) {
+            uBox.innerHTML = '<div class="empty-tip">全部班级已上报</div>';
+        } else {
+            uBox.innerHTML = unrep.map(function(c){ return '<span class="unrep-chip">⏳ ' + esc(c.class_name) + '</span>'; }).join('');
+        }
+    })
+    .catch(function(){
+        document.getElementById('eAbnList').innerHTML = '<div class="empty-tip">数据加载失败</div>';
+    });
+
+    fetch('/api/early/trend_all?days=7', h)
+    .then(function(r){ return r.json(); })
+    .then(function(list){
+        if (!Array.isArray(list)) return;
+        var labels = list.map(function(x){ return x.date.slice(5); });
+        var vals = list.map(function(x){ return x.rate; });
+        drawLine(document.getElementById('eTrend'), labels, vals);
+        var valid = list.filter(function(x){ return x.rate !== null; });
+        document.getElementById('eTrendTag').textContent = valid.length
+            ? '全院汇总 · 已统计 ' + valid.length + ' 天' : '全院汇总';
+    })
+    .catch(function(){});
+}
+
+function esc(v){
+    return (v === null || v === undefined ? '' : String(v))
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function drawLine(canvas, labels, values){
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    var dpr = window.devicePixelRatio || 1;
+    var W = canvas.clientWidth, H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, W, H);
+
+    var padL = 34, padR = 22, padT = 12, padB = 20;
+    var iw = W - padL - padR, ih = H - padT - padB;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 1;
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'right';
+    [0, 25, 50, 75, 100].forEach(function(p){
+        var y = padT + ih - (p / 100) * ih;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = 'rgba(140,180,170,0.55)';
+        ctx.fillText(p + '%', padL - 6, y + 3);
+    });
+
+    var n = values.length;
+    var step = n > 1 ? iw / (n - 1) : 0;
+    var pts = [];
+    for (var i = 0; i < n; i++) {
+        if (values[i] === null || values[i] === undefined) { pts.push(null); continue; }
+        pts.push({ x: padL + step * i, y: padT + ih - (values[i] / 100) * ih, v: values[i] });
+    }
+
+    /* 面积 */
+    var segs = [];
+    var cur = [];
+    pts.forEach(function(p){
+        if (p) cur.push(p);
+        else if (cur.length) { segs.push(cur); cur = []; }
+    });
+    if (cur.length) segs.push(cur);
+
+    segs.forEach(function(seg){
+        if (seg.length < 2) return;
+        var g = ctx.createLinearGradient(0, padT, 0, padT + ih);
+        g.addColorStop(0, 'rgba(52,211,153,0.28)');
+        g.addColorStop(1, 'rgba(52,211,153,0)');
+        ctx.beginPath();
+        ctx.moveTo(seg[0].x, padT + ih);
+        seg.forEach(function(p){ ctx.lineTo(p.x, p.y); });
+        ctx.lineTo(seg[seg.length-1].x, padT + ih);
+        ctx.closePath();
+        ctx.fillStyle = g;
+        ctx.fill();
+    });
+
+    /* 折线 */
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(52,211,153,0.55)';
+    ctx.shadowBlur = 10;
+    segs.forEach(function(seg){
+        ctx.beginPath();
+        seg.forEach(function(p, i){ i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+        ctx.stroke();
+    });
+    ctx.shadowBlur = 0;
+
+    /* 点 + 值 */
+    pts.forEach(function(p){
+        if (!p) return;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#a7f3d0';
+        ctx.fill();
+    });
+
+    /* x 轴标签：最多 7 个 */
+    var every = Math.ceil(n / 7);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#4f8a7c';
+    ctx.font = '10px sans-serif';
+    labels.forEach(function(lb, i){
+        if (i % every !== 0 && i !== n - 1) return;
+        ctx.fillText(lb, padL + step * i, H - 5);
+    });
+}
+
+/* ==================== 初始化 ==================== */
+switchView(location.hash === '#early' ? 'early' : 'material');
+setInterval(function(){
+    if (currentView === 'material') loadData(false);
+    else loadEarly();
+}, 60000);
 </script>
 </body>
 </html>

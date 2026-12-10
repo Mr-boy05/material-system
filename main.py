@@ -4393,6 +4393,17 @@ def early_class_list(conn=Depends(get_db), user=Depends(get_current_user)):
             r["today_abnormal"] = json.loads(rep["abnormal"]) if rep else []
         except Exception:
             r["today_abnormal"] = []
+        cur.execute("SELECT COUNT(*) AS n FROM early_students WHERE class_id = ?", (r["id"],))
+        r["student_count"] = cur.fetchone()["n"]
+        cur.execute("""
+            SELECT real_name, username, role FROM users
+            WHERE class_id = ? AND role IN ('class_admin', 'admin')
+            ORDER BY CASE role WHEN 'class_admin' THEN 0 ELSE 1 END LIMIT 1
+        """, (r["id"],))
+        t = cur.fetchone()
+        r["tutor_name"] = t["real_name"] if t else ""
+        r["tutor_username"] = t["username"] if t else ""
+        r["tutor_role"] = t["role"] if t else ""
     return rows
 
 
@@ -4624,6 +4635,357 @@ def early_trend(class_id: str = "", days: int = 7, conn=Depends(get_db), user=De
     cur.execute("SELECT report_date, should_count, actual_count FROM early_reports WHERE class_id = ? AND report_date >= ? ORDER BY report_date",
                 (cls["id"], start))
     return [dict(r) for r in cur.fetchall()]
+
+
+@app.get("/api/early/trend_all")
+def early_trend_all(days: int = 14, conn=Depends(get_db), user=Depends(get_current_user)):
+    """全院早自习出勤趋势：按天汇总所有班级的应到/实到。"""
+    if user["role"] == "class_admin":
+        raise HTTPException(status_code=403, detail="学委账号无权查看全院数据")
+    days = max(1, min(60, int(days)))
+    start_d = datetime.now() - timedelta(days=days - 1)
+    start = start_d.strftime("%Y-%m-%d")
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT report_date, SUM(should_count) AS s, SUM(actual_count) AS a
+        FROM early_reports WHERE report_date >= ?
+        GROUP BY report_date ORDER BY report_date
+    """, (start,))
+    rows = {r["report_date"]: (r["s"] or 0, r["a"] or 0) for r in cur.fetchall()}
+    out = []
+    for i in range(days):
+        d = (start_d + timedelta(days=i)).strftime("%Y-%m-%d")
+        should, actual = rows.get(d, (0, 0))
+        out.append({
+            "date": d,
+            "should": should,
+            "actual": actual,
+            "rate": round(actual * 100.0 / should, 1) if should else None,
+        })
+    return out
+
+
+PLAN_CLASS_SHEET = "班级与学委"
+PLAN_STUDENT_SHEET = "学生名册"
+
+
+@app.get("/api/early/plan_template")
+def early_plan_template(user=Depends(get_current_user)):
+    """下载「班级 + 学委 + 全班名册」一体化导入模板。"""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以下载导入模板")
+    wb = openpyxl.Workbook()
+    head_fill = openpyxl.styles.PatternFill(start_color="10B981", end_color="10B981", fill_type="solid")
+    head_font = openpyxl.styles.Font(bold=True, color="FFFFFF")
+    note_font = openpyxl.styles.Font(color="666666", size=10)
+
+    ws = wb.active
+    ws.title = PLAN_CLASS_SHEET
+    head = ["班级名称*", "年级", "专业", "应到人数", "学委姓名", "学委账号（可空）", "初始密码（可空）"]
+    ws.append(head)
+    for c in ws[1]:
+        c.fill = head_fill
+        c.font = head_font
+        c.alignment = openpyxl.styles.Alignment(horizontal="center", vertical="center")
+    widths = [26, 10, 22, 10, 12, 18, 16]
+    for i, w in enumerate(widths):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(i + 1)].width = w
+    ws.freeze_panes = "A2"
+
+    ws2 = wb.create_sheet(PLAN_STUDENT_SHEET)
+    head2 = ["班级名称*", "姓名*", "学号", "是否学委（是/否）"]
+    ws2.append(head2)
+    for c in ws2[1]:
+        c.fill = head_fill
+        c.font = head_font
+        c.alignment = openpyxl.styles.Alignment(horizontal="center", vertical="center")
+    for i, w in enumerate([26, 12, 16, 16]):
+        ws2.column_dimensions[openpyxl.utils.get_column_letter(i + 1)].width = w
+    ws2.freeze_panes = "A2"
+
+    ws3 = wb.create_sheet("填写说明")
+    lines = [
+        ("早自习 · 班级与学委批量导入说明", True),
+        ("", False),
+        ("1. 「班级与学委」表：一行一个班级，班级名称必填。", False),
+        ("2. 「学生名册」表：一行一个学生，班级名称 + 姓名必填；可留空，后续在班级里单独导入。", False),
+        ("3. 指定学委有两种方式，二选一即可：", False),
+        ("   · 在「班级与学委」表填「学委姓名」；", False),
+        ("   · 或在「学生名册」表把该学生的「是否学委」填「是」。", False),
+        ("4. 学委账号留空时，系统按姓名自动生成拼音账号；初始密码留空默认 123456。", False),
+        ("5. 如果学委本人已经是系统里的用户（比如管理员），会直接复用该账号，不再新建。", False),
+        ("6. 班级名称重复时不会重复建班，只补充缺失信息；学生按姓名（或姓名+学号）去重。", False),
+        ("", False),
+        ("示例（请勿直接粘贴到数据表里）：", True),
+        ("班级名称：24级大数据管理与应用1班 / 年级：24级 / 专业：大数据管理与应用 / 应到人数：45 / 学委姓名：张三", False),
+        ("学生名册：24级大数据管理与应用1班 / 张三 / 2024010101 / 是", False),
+    ]
+    for i, (text, bold) in enumerate(lines, start=1):
+        ws3.cell(row=i, column=1, value=text)
+        if bold:
+            ws3.cell(row=i, column=1).font = openpyxl.styles.Font(bold=True, size=12, color="0F766E")
+        else:
+            ws3.cell(row=i, column=1).font = note_font
+    ws3.column_dimensions["A"].width = 92
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    fname = "早自习_班级学委名册_导入模板.xlsx"
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename*=UTF-8''" + quote(fname)},
+    )
+
+
+def _norm_cell(v):
+    if v is None:
+        return ""
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    return str(v).strip()
+
+
+def _find_header(ws, must_any):
+    """在前 12 行里找表头行，返回 (行号, 表头列表)。"""
+    limit = min(12, ws.max_row or 1)
+    for i in range(1, limit + 1):
+        cells = [_norm_cell(ws.cell(row=i, column=j).value) for j in range(1, (ws.max_column or 1) + 1)]
+        joined = "".join(cells)
+        if all(k in joined for k in must_any):
+            return i, cells
+    return 0, []
+
+
+def _map_cols(headers, mapping):
+    m = {}
+    used = set(m.values())
+    for idx, h in enumerate(headers):
+        for key, field in mapping:
+            if key in h and field not in used:
+                m[field] = idx
+                used.add(field)
+                break
+    return m
+
+
+def _cell(row, cols, field):
+    idx = cols.get(field)
+    if idx is None or idx >= len(row):
+        return ""
+    return _norm_cell(row[idx])
+
+
+@app.post("/api/early/import_plan")
+async def early_import_plan(file: UploadFile = File(...), conn=Depends(get_db), user=Depends(get_current_user)):
+    """一次性导入：班级信息 + 全班名册 + 学委（自动建号或复用已有账号）。"""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以批量导入")
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="文件为空")
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(raw), data_only=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="无法解析文件，请使用下载的 .xlsx 模板")
+
+    ws_class = None
+    ws_stu = None
+    for name in wb.sheetnames:
+        if PLAN_CLASS_SHEET in name or ("班级" in name and "名册" not in name and "学生" not in name):
+            ws_class = wb[name]
+        elif "名册" in name or "学生" in name:
+            ws_stu = wb[name]
+    if ws_class is None and ws_stu is None:
+        raise HTTPException(status_code=400, detail="没有找到「班级与学委」或「学生名册」工作表")
+
+    cur = conn.cursor()
+    today_iso = datetime.now().isoformat()
+
+    classes_created = 0
+    classes_existed = 0
+    students_added = 0
+    students_duplicated = 0
+    errors = []
+    warnings = []
+    pending_tutor = {}   # class_name -> {name, username, password, source}
+    class_headcount = {}  # class_name -> 应到
+    seen_class = set()    # 已统计过的班级，避免名册每行重复计数
+
+    def ensure_class(class_name, grade="", major="", headcount=0):
+        nonlocal classes_created, classes_existed
+        first = class_name not in seen_class
+        seen_class.add(class_name)
+        cur.execute("SELECT id, headcount FROM early_classes WHERE class_name = ?", (class_name,))
+        row = cur.fetchone()
+        if row:
+            if first:
+                classes_existed += 1
+            updates, params = [], []
+            if grade:
+                updates.append("grade = ?"); params.append(grade)
+            if major:
+                updates.append("major = ?"); params.append(major)
+            if headcount and headcount > (row["headcount"] or 0):
+                updates.append("headcount = ?"); params.append(headcount)
+            if updates:
+                params.append(row["id"])
+                cur.execute("UPDATE early_classes SET " + ", ".join(updates) + " WHERE id = ?", params)
+            return row["id"], False
+        cid = str(uuid.uuid4())
+        cur.execute("INSERT INTO early_classes (id, class_name, grade, major, headcount) VALUES (?,?,?,?,?)",
+                    (cid, class_name, grade, major, headcount or 0))
+        if first:
+            classes_created += 1
+        return cid, True
+
+    # ---------- 班级表 ----------
+    if ws_class is not None:
+        hrow, headers = _find_header(ws_class, ["班级"])
+        if hrow:
+            cols = _map_cols(headers, [
+                ("班级名称", "class_name"), ("班级", "class_name"),
+                ("年级", "grade"), ("专业", "major"),
+                ("应到", "headcount"), ("人数", "headcount"),
+                ("学委姓名", "tutor_name"),
+                ("学委账号", "tutor_username"), ("账号", "tutor_username"),
+                ("密码", "tutor_password"),
+                ("学委", "tutor_name"),
+            ])
+            for r in range(hrow + 1, (ws_class.max_row or hrow) + 1):
+                row = [_norm_cell(ws_class.cell(row=r, column=j).value) for j in range(1, (ws_class.max_column or 1) + 1)]
+                name = _cell(row, cols, "class_name")
+                if not name or name.startswith("#"):
+                    continue
+                try:
+                    hc = int(float(_cell(row, cols, "headcount") or 0))
+                except Exception:
+                    hc = 0
+                cid, _ = ensure_class(name, _cell(row, cols, "grade"), _cell(row, cols, "major"), hc)
+                class_headcount[name] = hc
+                tname = _cell(row, cols, "tutor_name")
+                if tname:
+                    pending_tutor[name] = {
+                        "name": tname,
+                        "username": _cell(row, cols, "tutor_username"),
+                        "password": _cell(row, cols, "tutor_password"),
+                        "source": "班级表",
+                    }
+
+    # ---------- 学生名册 ----------
+    if ws_stu is not None:
+        hrow, headers = _find_header(ws_stu, ["姓名"])
+        if hrow:
+            cols = _map_cols(headers, [
+                ("班级", "class_name"), ("姓名", "name"), ("学号", "student_no"),
+                ("是否学委", "is_tutor"), ("学委", "is_tutor"),
+            ])
+            for r in range(hrow + 1, (ws_stu.max_row or hrow) + 1):
+                row = [_norm_cell(ws_stu.cell(row=r, column=j).value) for j in range(1, (ws_stu.max_column or 1) + 1)]
+                cname = _cell(row, cols, "class_name")
+                sname = _cell(row, cols, "name")
+                sno = _cell(row, cols, "student_no")
+                if not cname or not sname:
+                    continue
+                cid, _ = ensure_class(cname)
+                if sno:
+                    cur.execute("SELECT id FROM early_students WHERE class_id = ? AND name = ? AND student_no = ?",
+                                (cid, sname, sno))
+                else:
+                    cur.execute("SELECT id FROM early_students WHERE class_id = ? AND name = ?", (cid, sname))
+                if cur.fetchone():
+                    students_duplicated += 1
+                else:
+                    cur.execute("INSERT INTO early_students (id, class_id, name, student_no, status, created_at) VALUES (?,?,?,?,?,?)",
+                                (str(uuid.uuid4()), cid, sname, sno, "正常", today_iso))
+                    students_added += 1
+                flag = _cell(row, cols, "is_tutor").lower()
+                if flag in ("是", "y", "yes", "1", "true", "√", "对"):
+                    prev = pending_tutor.get(cname)
+                    if prev and prev["name"] and prev["name"] != sname:
+                        warnings.append(f"{cname}：班级表填的学委是「{prev['name']}」，名册里标的是「{sname}」，已按名册标记处理")
+                    pending_tutor[cname] = {"name": sname, "username": "", "password": "", "source": "名册标记"}
+
+    # 名册人数补齐应到
+    cur.execute("SELECT class_id, COUNT(*) AS n FROM early_students GROUP BY class_id")
+    counts = {r["class_id"]: r["n"] for r in cur.fetchall()}
+    cur.execute("SELECT id, class_name, headcount FROM early_classes")
+    for c in cur.fetchall():
+        n = counts.get(c["id"], 0)
+        if n and n > (c["headcount"] or 0):
+            cur.execute("UPDATE early_classes SET headcount = ? WHERE id = ?", (n, c["id"]))
+
+    # ---------- 学委建号 / 复用 ----------
+    tutors = []
+    for cname, info in pending_tutor.items():
+        cur.execute("SELECT id FROM early_classes WHERE class_name = ?", (cname,))
+        c = cur.fetchone()
+        if not c:
+            errors.append(f"{cname}：班级未建立，学委未处理")
+            continue
+        cid = c["id"]
+        cur.execute("SELECT id FROM users WHERE class_id = ? AND role = 'class_admin'", (cid,))
+        if cur.fetchone():
+            tutors.append({"class_name": cname, "name": info["name"], "username": "",
+                           "password": "", "mode": "skipped", "note": "该班已有学委账号，保持不变"})
+            continue
+
+        cur.execute("""SELECT id, username, role, class_id FROM users
+                       WHERE real_name = ?
+                       ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'user' THEN 1 ELSE 2 END""",
+                    (info["name"],))
+        cand = cur.fetchone()
+        if cand:
+            if cand["role"] == "class_admin" and (cand["class_id"] or "") not in ("", cid):
+                tutors.append({"class_name": cname, "name": info["name"], "username": cand["username"],
+                               "password": "", "mode": "conflict",
+                               "note": "该用户已是其他班级学委，未改动"})
+                continue
+            if cand["role"] == "admin":
+                cur.execute("UPDATE users SET class_id = ? WHERE id = ?", (cid, cand["id"]))
+                note = "复用管理员账号，权限不变，仅绑定该班"
+            elif cand["role"] == "class_admin":
+                cur.execute("UPDATE users SET class_id = ? WHERE id = ?", (cid, cand["id"]))
+                note = "复用已有学委账号"
+            else:
+                cur.execute("UPDATE users SET role = 'class_admin', class_id = ? WHERE id = ?", (cid, cand["id"]))
+                note = "已有普通用户账号，已升级为学委"
+            if info["username"] and info["username"] != cand["username"]:
+                warnings.append(f"{cname}：模板里写的账号「{info['username']}」与「{info['name']}」已有账号「{cand['username']}」不同，已复用已有账号")
+            tutors.append({"class_name": cname, "name": info["name"], "username": cand["username"],
+                           "password": "", "mode": "reused", "note": note})
+            continue
+
+        base = info["username"] or name_to_username(info["name"])
+        if not base:
+            errors.append(f"{cname}：学委姓名为空，未创建账号")
+            continue
+        cur.execute("SELECT id FROM users WHERE username = ?", (base,))
+        username = unique_username(cur, base) if cur.fetchone() else base
+        pwd = info["password"] or "123456"
+        cur.execute("""INSERT INTO users (id, username, password_hash, real_name, department, role, class_id, status)
+                       VALUES (?,?,?,?,?,?,?, 'approved')""",
+                    (str(uuid.uuid4()), username, hash_password(pwd), info["name"], "", "class_admin", cid))
+        tutors.append({"class_name": cname, "name": info["name"], "username": username,
+                       "password": pwd, "mode": "created", "note": "新建账号"})
+
+    conn.commit()
+
+    if not classes_created and not classes_existed and not ws_stu:
+        errors.append("没有读到有效数据，请检查模板表头和内容")
+
+    return {
+        "success": True,
+        "classes_created": classes_created,
+        "classes_existed": classes_existed,
+        "students_added": students_added,
+        "students_duplicated": students_duplicated,
+        "tutors": tutors,
+        "warnings": warnings,
+        "errors": errors,
+    }
 
 
 # ==================== 超期未归还提醒（后台定时任务） ====================
