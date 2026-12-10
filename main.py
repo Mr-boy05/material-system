@@ -4356,6 +4356,13 @@ class EarlyClassBatchDelete(BaseModel):
     ids: List[str] = []
 
 
+class EarlySetTutor(BaseModel):
+    class_id: str
+    name: str
+    username: str = ""
+    password: str = ""
+
+
 class EarlyStudentsImport(BaseModel):
     students: List[dict] = []
 
@@ -4510,6 +4517,56 @@ def early_class_batch_delete(req: EarlyClassBatchDelete, conn=Depends(get_db), u
     conn.commit()
     return {"success": True, "deleted": len(fid), "students": stu_n,
             "unbound_tutors": unbound, "class_names": names}
+
+
+@app.post("/api/early/set_tutor")
+def early_set_tutor(req: EarlySetTutor, conn=Depends(get_db), user=Depends(get_current_user)):
+    """给单个班级设置学委：已有账号则复用，否则新建。"""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以设置学委")
+    name = (req.name or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="请填写学委姓名")
+    cur = conn.cursor()
+    cur.execute("SELECT id, class_name FROM early_classes WHERE id = ?", (req.class_id,))
+    if not cur.fetchone():
+        raise HTTPException(status_code=404, detail="班级不存在")
+
+    cur.execute("SELECT username FROM users WHERE class_id = ? AND role = 'class_admin'", (req.class_id,))
+    exist = cur.fetchone()
+    if exist:
+        raise HTTPException(status_code=400, detail=f"该班已有学委账号（{exist['username']}），如需更换请先解绑")
+
+    cur.execute("""SELECT id, username, role, class_id FROM users WHERE real_name = ?
+                   ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'user' THEN 1 ELSE 2 END""", (name,))
+    cand = cur.fetchone()
+    if cand:
+        if cand["role"] == "class_admin" and (cand["class_id"] or "") not in ("", req.class_id):
+            raise HTTPException(status_code=400, detail=f"「{name}」已是其他班级的学委，请先解绑")
+        if cand["role"] == "admin":
+            cur.execute("UPDATE users SET class_id = ? WHERE id = ?", (req.class_id, cand["id"]))
+            note = "复用管理员账号，权限不变"
+        elif cand["role"] == "class_admin":
+            cur.execute("UPDATE users SET class_id = ? WHERE id = ?", (req.class_id, cand["id"]))
+            note = "复用已有学委账号"
+        else:
+            cur.execute("UPDATE users SET role = 'class_admin', class_id = ? WHERE id = ?", (req.class_id, cand["id"]))
+            note = "已有普通账号，已升级为学委"
+        conn.commit()
+        return {"success": True, "mode": "reused", "username": cand["username"],
+                "password": "", "note": note}
+
+    base = (req.username or "").strip() or name_to_username(name)
+    if not base:
+        raise HTTPException(status_code=400, detail="无法自动生成账号，请手动填写登录账号")
+    cur.execute("SELECT id FROM users WHERE username = ?", (base,))
+    username = unique_username(cur, base) if cur.fetchone() else base
+    pwd = (req.password or "").strip() or "123456"
+    cur.execute("""INSERT INTO users (id, username, password_hash, real_name, department, role, class_id, status)
+                   VALUES (?,?,?,?,?,?,?, 'approved')""",
+                (str(uuid.uuid4()), username, hash_password(pwd), name, "", "class_admin", req.class_id))
+    conn.commit()
+    return {"success": True, "mode": "created", "username": username, "password": pwd, "note": "新建账号"}
 
 
 @app.get("/api/early/classes/{class_id}/students")

@@ -325,25 +325,12 @@ select option{background:#14171c;color:#fff}
         <div class="cls-tools">
           <label class="chk-all"><input type="checkbox" id="chkAll"> 全选</label>
           <button class="btn sm danger" id="btnBatchDel" disabled>批量删除</button>
+          <button class="btn sm primary" onclick="openTutor()">+ 添加学委</button>
         </div>
       </div>
       <div id="adminList" class="cls-grid"><div class="empty">加载中…</div></div>
     </div>
 
-    <div class="card">
-      <h2>单独添加 / 改绑学委账号</h2>
-      <p class="hint" style="margin:-4px 0 12px">批量导入时已自动建号；这里用于补建、换人或调整绑定班级。</p>
-      <div class="row">
-        <div class="field"><label>绑定班级</label><select id="acClass"></select></div>
-        <div class="field"><label>学委姓名</label><input type="text" id="acName" placeholder="如：张三"></div>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <div class="field"><label>登录账号</label><input type="text" id="acUser" placeholder="留空自动生成"></div>
-        <div class="field"><label>初始密码</label><input type="text" id="acPass" value="123456"></div>
-      </div>
-      <button class="btn primary" id="btnCreateAdmin" style="margin-top:12px;width:100%">创建学委账号</button>
-      <p class="hint" style="margin-top:10px">一个班一个学委账号，只能查看和上报本班数据；初始密码登录后可在个人中心修改。若填写的姓名已存在于系统，会自动复用该账号。</p>
-    </div>
   </div>
 </div>
 
@@ -360,6 +347,33 @@ select option{background:#14171c;color:#fff}
     </div>
     <p class="hint">Excel 模板填好「姓名 / 学号」后直接导入，重复姓名自动跳过。</p>
     <div class="modal-body" id="rosterBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="tutorModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>设置学委</h3>
+      <div class="modal-x" onclick="closeTutor()">×</div>
+    </div>
+    <div class="modal-body">
+      <div class="field" style="margin-bottom:12px">
+        <label>班级</label>
+        <select id="tmClass"></select>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>学委姓名</label>
+        <input type="text" id="tmName" placeholder="如：张三">
+      </div>
+      <div class="row">
+        <div class="field"><label>登录账号</label><input type="text" id="tmUser" placeholder="留空自动生成"></div>
+        <div class="field"><label>初始密码</label><input type="text" id="tmPass" value="123456"></div>
+      </div>
+      <p class="hint" style="margin-top:12px;line-height:1.8">
+        一个班一个学委，只能查看和上报本班数据。姓名如果已经是系统用户（比如管理员），会直接复用原账号，不重复建。
+      </p>
+      <button class="btn primary" id="btnTutorSave" style="margin-top:14px;width:100%">确定</button>
+    </div>
   </div>
 </div>
 
@@ -617,7 +631,7 @@ $('absDate').onchange = loadAbsent;
 /* ---------- 班级管理 ---------- */
 async function loadAdmin(){
   CLASSES = await api('/api/early/classes');
-  const sel = $('acClass');
+  const sel = $('tmClass');
   if (sel) sel.innerHTML = CLASSES.map(c=>`<option value="${c.id}">${esc(c.class_name)}</option>`).join('') || '<option value="">暂无班级</option>';
   const rep = $('repClass');
   if (rep) rep.innerHTML = CLASSES.map(c=>`<option value="${c.id}">${esc(c.class_name)}</option>`).join('');
@@ -660,13 +674,7 @@ async function loadAdmin(){
   }).join('');
 
   $('adminList').querySelectorAll('[data-roster]').forEach(b=>b.onclick=()=>openRoster(b.dataset.roster));
-  $('adminList').querySelectorAll('[data-tutor]').forEach(b=>b.onclick=()=>{
-    const sel = $('acClass');
-    if (sel) sel.value = b.dataset.tutor;
-    $('acName').focus();
-    $('acName').scrollIntoView({behavior:'smooth', block:'center'});
-    toast('在下方填写学委姓名');
-  });
+  $('adminList').querySelectorAll('[data-tutor]').forEach(b=>b.onclick=()=>openTutor(b.dataset.tutor));
   $('adminList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     if(!confirm('删除班级会同时删除名册和上报记录，确定？')) return;
     try{ await api('/api/early/classes/'+b.dataset.del,{method:'DELETE'}); toast('已删除'); await loadAdmin(); }
@@ -780,19 +788,42 @@ $('btnCreateClass').onclick = async ()=>{
   }catch(e){ toast(e.message); }
 };
 
-$('btnCreateAdmin').onclick = async ()=>{
-  const cid = $('acClass').value;
-  const name = $('acName').value.trim();
-  if (!cid) return toast('请先创建班级');
+/* ---------- 设置学委弹窗 ---------- */
+function openTutor(cid){
+  if (!CLASSES.length) return toast('请先创建班级');
+  const sel = $('tmClass');
+  sel.innerHTML = CLASSES.map(c=>`<option value="${c.id}">${esc(c.class_name)}</option>`).join('');
+  if (cid) sel.value = cid;
+  $('tmName').value = '';
+  $('tmUser').value = '';
+  $('tmPass').value = '123456';
+  $('tutorModal').classList.add('on');
+  setTimeout(()=>{ try{ $('tmName').focus(); }catch(e){} }, 80);
+}
+function closeTutor(){ $('tutorModal').classList.remove('on'); }
+
+$('btnTutorSave').onclick = async ()=>{
+  const cid = $('tmClass').value;
+  const name = $('tmName').value.trim();
+  if (!cid) return toast('请选择班级');
   if (!name) return toast('请填写学委姓名');
+  const btn = $('btnTutorSave');
+  btn.disabled = true; btn.textContent = '处理中…';
   try{
-    const r = await api('/api/users',{method:'POST',body:{
-      username:$('acUser').value.trim(), password:$('acPass').value||'123456',
-      real_name:name, role:'class_admin', class_id:cid
+    const r = await api('/api/early/set_tutor',{method:'POST',body:{
+      class_id:cid, name:name,
+      username:$('tmUser').value.trim(), password:$('tmPass').value.trim()
     }});
-    $('acName').value=''; $('acUser').value='';
-    alert(`学委账号已创建\n账号：${r.username}\n密码：${r.password}\n\n请转告学委首次登录后修改密码。`);
+    closeTutor();
+    const cls = CLASSES.find(c=>c.id===cid);
+    if (r.mode === 'created'){
+      alert(`学委账号已创建\n班级：${cls?cls.class_name:''}\n姓名：${name}\n账号：${r.username}\n密码：${r.password}\n\n请转告本人，首次登录后修改密码。`);
+    }else{
+      alert(`已设为学委\n班级：${cls?cls.class_name:''}\n姓名：${name}\n账号：${r.username}\n\n${r.note}，密码沿用原账号。`);
+    }
+    await loadAdmin();
   }catch(e){ toast(e.message); }
+  finally{ btn.disabled = false; btn.textContent = '确定'; }
 };
 
 /* ---------- 批量导入 ---------- */
