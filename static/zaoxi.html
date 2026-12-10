@@ -430,7 +430,7 @@ async function api(path, opt={}){
 /* ---------- 初始化 ---------- */
 function buildTabs(){
   const tabs = [];
-  tabs.push(['board','数据大屏']);
+  tabs.push(['board','今日概览']);
   if (ROLE === 'admin' || ROLE === 'class_admin') tabs.push(['report','今日上报']);
   tabs.push(['absent','缺勤名单']);
   if (ROLE === 'admin') tabs.push(['admin','班级管理']);

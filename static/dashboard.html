@@ -809,19 +809,26 @@ function drawLine(canvas, labels, values){
     ctx.lineWidth = 1;
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'right';
-    [0, 25, 50, 75, 100].forEach(function(p){
-        var y = padT + ih - (p / 100) * ih;
+    // y 轴自适应下限：数据都在 90% 以上时从 80% 起画，曲线起伏才看得出来
+    var _vals = values.filter(function(v){ return v !== null && v !== undefined; });
+    var _min = _vals.length ? Math.min.apply(null, _vals) : 0;
+    var lo = _min > 72 ? Math.floor((_min - 4) / 5) * 5 : 0;
+    if (lo < 0) lo = 0;
+    var span = (100 - lo) || 1;
+    for (var k = 0; k <= 4; k++) {
+        var p = lo + span * k / 4;
+        var y = padT + ih - (k / 4) * ih;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
         ctx.fillStyle = 'rgba(140,180,170,0.55)';
-        ctx.fillText(p + '%', padL - 6, y + 3);
-    });
+        ctx.fillText(Math.round(p) + '%', padL - 6, y + 3);
+    }
 
     var n = values.length;
     var step = n > 1 ? iw / (n - 1) : 0;
     var pts = [];
     for (var i = 0; i < n; i++) {
         if (values[i] === null || values[i] === undefined) { pts.push(null); continue; }
-        pts.push({ x: padL + step * i, y: padT + ih - (values[i] / 100) * ih, v: values[i] });
+        pts.push({ x: padL + step * i, y: padT + ih - ((values[i] - lo) / span) * ih, v: values[i] });
     }
 
     /* 面积 */
