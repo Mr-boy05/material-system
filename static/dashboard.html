@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>城治学生会 · 数据大屏</title>
+<title>重庆超大城市数字化治理学院 · 早自习出勤统计</title>
 <link rel="icon" href="/static/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 
@@ -161,14 +161,14 @@ body::before {
 }
 .brand { display:flex; align-items:center; gap:11px; min-width:0; }
 .brand-mark {
-    width:40px; height:40px; border-radius:12px; flex-shrink:0;
+    width:48px; height:48px; border-radius:13px; flex-shrink:0;
     display:flex; align-items:center; justify-content:center;
-    font-size:18px; font-weight:800; color:#04121f;
+    font-size:23px; font-weight:800; color:#04121f;
     background:linear-gradient(135deg,#7fe3ff,#4fc3f7 55%,#8b9dff);
     box-shadow:0 0 18px rgba(79,195,247,0.45);
 }
-.brand-name { font-size:14px; font-weight:700; color:#e6f1ff; letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.brand-sub { font-size:10px; color:#5c73a8; letter-spacing:1.6px; margin-top:2px; }
+.brand-name { font-size:21px; font-weight:800; color:#f2f8ff; letter-spacing:.8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 2px 12px rgba(79,195,247,0.25); }
+.brand-sub { font-size:13px; color:#7fb2e8; letter-spacing:2px; margin-top:3px; }
 .pillnav {
     display:flex; align-items:center; gap:4px; margin:0 auto;
     padding:4px; border-radius:999px;
@@ -342,8 +342,8 @@ body::before {
         <div class="brand">
             <div class="brand-mark">城</div>
             <div class="brand-txt">
-                <div class="brand-name">超大城市数字化治理学院</div>
-                <div class="brand-sub">综合数据大屏 · LIVE DATA</div>
+                <div class="brand-name">重庆超大城市数字化治理学院</div>
+                <div class="brand-sub" id="brandSub">早自习出勤统计 · LIVE DATA</div>
             </div>
         </div>
         <div class="pillnav">
@@ -783,6 +783,8 @@ function switchView(v){
     document.getElementById('pillMaterial').classList.toggle('active', v === 'material');
     document.getElementById('pillEarly').classList.toggle('active', v === 'early');
     document.body.classList.toggle('theme-early', v === 'early');
+    var _bs = document.getElementById('brandSub');
+    if (_bs) _bs.textContent = v === 'early' ? '早自习出勤统计 · LIVE DATA' : '物资管理总览 · LIVE DATA';
     if (history.replaceState) history.replaceState(null, '', v === 'early' ? '#early' : '#material');
     if (v === 'early') loadEarly();
     else loadData(false);
