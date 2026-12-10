@@ -353,10 +353,16 @@ def init_db():
             class_name TEXT NOT NULL,
             grade TEXT DEFAULT '',
             major TEXT DEFAULT '',
+            counselor TEXT DEFAULT '',
             headcount INTEGER DEFAULT 0,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    # 老库补字段（已存在则忽略）
+    try:
+        c.execute("ALTER TABLE early_classes ADD COLUMN counselor TEXT DEFAULT ''")
+    except sqlite3.OperationalError:
+        pass
     # 早自习：班级学生名册
     c.execute("""
         CREATE TABLE IF NOT EXISTS early_students (
@@ -4334,6 +4340,7 @@ class EarlyClassCreate(BaseModel):
     class_name: str
     grade: str = ""
     major: str = ""
+    counselor: str = ""
     headcount: int = 0
 
 
@@ -4341,7 +4348,12 @@ class EarlyClassUpdate(BaseModel):
     class_name: Optional[str] = None
     grade: Optional[str] = None
     major: Optional[str] = None
+    counselor: Optional[str] = None
     headcount: Optional[int] = None
+
+
+class EarlyClassBatchDelete(BaseModel):
+    ids: List[str] = []
 
 
 class EarlyStudentsImport(BaseModel):
@@ -4419,8 +4431,8 @@ def early_class_create(req: EarlyClassCreate, conn=Depends(get_db), user=Depends
     if cur.fetchone():
         raise HTTPException(status_code=400, detail="该班级已存在")
     cid = str(uuid.uuid4())
-    cur.execute("INSERT INTO early_classes (id, class_name, grade, major, headcount) VALUES (?, ?, ?, ?, ?)",
-                (cid, name, req.grade, req.major, max(0, int(req.headcount))))
+    cur.execute("INSERT INTO early_classes (id, class_name, grade, major, counselor, headcount) VALUES (?, ?, ?, ?, ?, ?)",
+                (cid, name, req.grade, req.major, req.counselor.strip(), max(0, int(req.headcount))))
     conn.commit()
     return {"success": True, "id": cid}
 
@@ -4443,6 +4455,9 @@ def early_class_update(class_id: str, req: EarlyClassUpdate, conn=Depends(get_db
     if req.major is not None:
         sets.append("major = ?")
         params.append(req.major)
+    if req.counselor is not None:
+        sets.append("counselor = ?")
+        params.append(req.counselor.strip())
     if req.headcount is not None:
         sets.append("headcount = ?")
         params.append(max(0, int(req.headcount)))
@@ -4461,8 +4476,40 @@ def early_class_delete(class_id: str, conn=Depends(get_db), user=Depends(get_cur
     cur.execute("DELETE FROM early_students WHERE class_id = ?", (class_id,))
     cur.execute("DELETE FROM early_reports WHERE class_id = ?", (class_id,))
     cur.execute("DELETE FROM early_classes WHERE id = ?", (class_id,))
+    # 学委账号解绑，避免账号指向不存在的班级（账号本身保留）
+    cur.execute("UPDATE users SET class_id = '' WHERE class_id = ? AND role = 'class_admin'", (class_id,))
     conn.commit()
     return {"success": True}
+
+
+@app.post("/api/early/classes/batch_delete")
+def early_class_batch_delete(req: EarlyClassBatchDelete, conn=Depends(get_db), user=Depends(get_current_user)):
+    """批量删除班级（连带名册、上报记录），并解绑对应学委账号。"""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以删除班级")
+    ids = [i for i in (req.ids or []) if i]
+    if not ids:
+        raise HTTPException(status_code=400, detail="请先选择要删除的班级")
+    cur = conn.cursor()
+    ph = ",".join("?" for _ in ids)
+    cur.execute("SELECT id, class_name FROM early_classes WHERE id IN (" + ph + ")", ids)
+    found = [dict(r) for r in cur.fetchall()]
+    if not found:
+        raise HTTPException(status_code=404, detail="选中的班级不存在或已被删除")
+
+    names = [f["class_name"] for f in found]
+    fid = [f["id"] for f in found]
+    ph2 = ",".join("?" for _ in fid)
+    cur.execute("SELECT COUNT(*) AS n FROM early_students WHERE class_id IN (" + ph2 + ")", fid)
+    stu_n = cur.fetchone()["n"]
+    cur.execute("DELETE FROM early_students WHERE class_id IN (" + ph2 + ")", fid)
+    cur.execute("DELETE FROM early_reports WHERE class_id IN (" + ph2 + ")", fid)
+    cur.execute("DELETE FROM early_classes WHERE id IN (" + ph2 + ")", fid)
+    cur.execute("UPDATE users SET class_id = '' WHERE class_id IN (" + ph2 + ") AND role = 'class_admin'", fid)
+    unbound = cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
+    conn.commit()
+    return {"success": True, "deleted": len(fid), "students": stu_n,
+            "unbound_tutors": unbound, "class_names": names}
 
 
 @app.get("/api/early/classes/{class_id}/students")
@@ -4681,13 +4728,13 @@ def early_plan_template(user=Depends(get_current_user)):
 
     ws = wb.active
     ws.title = PLAN_CLASS_SHEET
-    head = ["班级名称*", "年级", "专业", "应到人数", "学委姓名", "学委账号（可空）", "初始密码（可空）"]
+    head = ["班级名称*", "年级", "专业", "辅导员", "应到人数", "学委姓名", "学委账号（可空）", "初始密码（可空）"]
     ws.append(head)
     for c in ws[1]:
         c.fill = head_fill
         c.font = head_font
         c.alignment = openpyxl.styles.Alignment(horizontal="center", vertical="center")
-    widths = [26, 10, 22, 10, 12, 18, 16]
+    widths = [26, 10, 22, 12, 10, 12, 18, 16]
     for i, w in enumerate(widths):
         ws.column_dimensions[openpyxl.utils.get_column_letter(i + 1)].width = w
     ws.freeze_panes = "A2"
@@ -4707,7 +4754,7 @@ def early_plan_template(user=Depends(get_current_user)):
     lines = [
         ("早自习 · 班级与学委批量导入说明", True),
         ("", False),
-        ("1. 「班级与学委」表：一行一个班级，班级名称必填。", False),
+        ("1. 「班级与学委」表：一行一个班级，班级名称必填；辅导员可填姓名（如：张老师）。", False),
         ("2. 「学生名册」表：一行一个学生，班级名称 + 姓名必填；可留空，后续在班级里单独导入。", False),
         ("3. 指定学委有两种方式，二选一即可：", False),
         ("   · 在「班级与学委」表填「学委姓名」；", False),
@@ -4717,7 +4764,7 @@ def early_plan_template(user=Depends(get_current_user)):
         ("6. 班级名称重复时不会重复建班，只补充缺失信息；学生按姓名（或姓名+学号）去重。", False),
         ("", False),
         ("示例（请勿直接粘贴到数据表里）：", True),
-        ("班级名称：24级大数据管理与应用1班 / 年级：24级 / 专业：大数据管理与应用 / 应到人数：45 / 学委姓名：张三", False),
+        ("班级名称：24级大数据管理与应用1班 / 年级：24级 / 专业：大数据管理与应用 / 辅导员：张老师 / 应到人数：45 / 学委姓名：张三", False),
         ("学生名册：24级大数据管理与应用1班 / 张三 / 2024010101 / 是", False),
     ]
     for i, (text, bold) in enumerate(lines, start=1):
@@ -4814,11 +4861,11 @@ async def early_import_plan(file: UploadFile = File(...), conn=Depends(get_db), 
     class_headcount = {}  # class_name -> 应到
     seen_class = set()    # 已统计过的班级，避免名册每行重复计数
 
-    def ensure_class(class_name, grade="", major="", headcount=0):
+    def ensure_class(class_name, grade="", major="", headcount=0, counselor=""):
         nonlocal classes_created, classes_existed
         first = class_name not in seen_class
         seen_class.add(class_name)
-        cur.execute("SELECT id, headcount FROM early_classes WHERE class_name = ?", (class_name,))
+        cur.execute("SELECT id, headcount, counselor FROM early_classes WHERE class_name = ?", (class_name,))
         row = cur.fetchone()
         if row:
             if first:
@@ -4828,6 +4875,8 @@ async def early_import_plan(file: UploadFile = File(...), conn=Depends(get_db), 
                 updates.append("grade = ?"); params.append(grade)
             if major:
                 updates.append("major = ?"); params.append(major)
+            if counselor and counselor != (row["counselor"] if "counselor" in row.keys() else ""):
+                updates.append("counselor = ?"); params.append(counselor)
             if headcount and headcount > (row["headcount"] or 0):
                 updates.append("headcount = ?"); params.append(headcount)
             if updates:
@@ -4835,8 +4884,8 @@ async def early_import_plan(file: UploadFile = File(...), conn=Depends(get_db), 
                 cur.execute("UPDATE early_classes SET " + ", ".join(updates) + " WHERE id = ?", params)
             return row["id"], False
         cid = str(uuid.uuid4())
-        cur.execute("INSERT INTO early_classes (id, class_name, grade, major, headcount) VALUES (?,?,?,?,?)",
-                    (cid, class_name, grade, major, headcount or 0))
+        cur.execute("INSERT INTO early_classes (id, class_name, grade, major, counselor, headcount) VALUES (?,?,?,?,?,?)",
+                    (cid, class_name, grade, major, counselor, headcount or 0))
         if first:
             classes_created += 1
         return cid, True
@@ -4847,7 +4896,7 @@ async def early_import_plan(file: UploadFile = File(...), conn=Depends(get_db), 
         if hrow:
             cols = _map_cols(headers, [
                 ("班级名称", "class_name"), ("班级", "class_name"),
-                ("年级", "grade"), ("专业", "major"),
+                ("年级", "grade"), ("专业", "major"), ("辅导员", "counselor"),
                 ("应到", "headcount"), ("人数", "headcount"),
                 ("学委姓名", "tutor_name"),
                 ("学委账号", "tutor_username"), ("账号", "tutor_username"),
@@ -4863,7 +4912,8 @@ async def early_import_plan(file: UploadFile = File(...), conn=Depends(get_db), 
                     hc = int(float(_cell(row, cols, "headcount") or 0))
                 except Exception:
                     hc = 0
-                cid, _ = ensure_class(name, _cell(row, cols, "grade"), _cell(row, cols, "major"), hc)
+                cid, _ = ensure_class(name, _cell(row, cols, "grade"), _cell(row, cols, "major"), hc,
+                                      _cell(row, cols, "counselor"))
                 class_headcount[name] = hc
                 tname = _cell(row, cols, "tutor_name")
                 if tname:

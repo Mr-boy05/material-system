@@ -63,6 +63,20 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   padding:14px;transition:transform .2s,border-color .2s,box-shadow .2s}
 .cls-card:hover{transform:translateY(-2px);border-color:rgba(34,211,238,.34);
   box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.cls-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:12px;flex-wrap:wrap}
+.cls-tools{display:flex;align-items:center;gap:10px}
+.chk-all{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);
+  cursor:pointer;user-select:none}
+.chk-all input,.cls-chk{appearance:none;-webkit-appearance:none;width:16px;height:16px;
+  border-radius:4px;border:1.5px solid rgba(255,255,255,.32);background:rgba(255,255,255,.06);
+  cursor:pointer;margin:0;flex-shrink:0;position:relative;transition:.15s}
+.chk-all input:hover,.cls-chk:hover{border-color:rgba(52,211,153,.75)}
+.chk-all input:checked,.cls-chk:checked{background:linear-gradient(135deg,#34d399,#22d3ee);border-color:transparent}
+.chk-all input:checked::after,.cls-chk:checked::after{content:'';position:absolute;left:4.5px;top:1px;
+  width:4px;height:8px;border:solid #04121f;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cls-chk{margin-top:3px}
+.cls-card.picked{border-color:rgba(16,185,129,.55);background:rgba(16,185,129,.07)}
 .cls-head{display:flex;align-items:flex-start;gap:8px}
 .cls-name{flex:1;font-size:14.5px;font-weight:700;line-height:1.35;color:#fff}
 .cls-count{flex-shrink:0;font-size:11px;padding:3px 9px;border-radius:999px;
@@ -295,13 +309,24 @@ select option{background:#14171c;color:#fff}
       </div>
       <div class="row" style="margin-top:10px">
         <div class="field"><label>专业</label><input type="text" id="ncMajor" placeholder="如：大数据管理与应用"></div>
-        <div class="field"><label>应到人数</label><input type="number" id="ncCount" value="0" min="0"></div>
+        <div class="field"><label>辅导员</label><input type="text" id="ncCounselor" placeholder="如：张老师"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="field"><label>应到人数</label><input type="number" id="ncCount" value="0" min="0">
+          <div class="hint" style="margin-top:6px">可留 0，导入名册后按实际人数自动补齐</div></div>
+        <div class="field"></div>
       </div>
       <button class="btn primary" id="btnCreateClass" style="margin-top:12px;width:100%">创建</button>
     </div>
 
     <div class="card">
-      <h2>班级与名册</h2>
+      <div class="cls-toolbar">
+        <h2 style="margin:0">班级与名册</h2>
+        <div class="cls-tools">
+          <label class="chk-all"><input type="checkbox" id="chkAll"> 全选</label>
+          <button class="btn sm danger" id="btnBatchDel" disabled>批量删除</button>
+        </div>
+      </div>
       <div id="adminList" class="cls-grid"><div class="empty">加载中…</div></div>
     </div>
 
@@ -605,16 +630,19 @@ async function loadAdmin(){
 
   if (!CLASSES.length){
     $('adminList').innerHTML='<div class="empty">还没有班级，先在上方创建，或用模板一次导入</div>';
+    const b=$('btnBatchDel'); if(b){ b.disabled=true; b.textContent='批量删除'; }
+    const a=$('chkAll'); if(a){ a.checked=false; a.indeterminate=false; }
     return;
   }
   $('adminList').innerHTML = CLASSES.map(c=>{
     const has = !!c.tutor_name;
     return `<div class="cls-card">
       <div class="cls-head">
+        <input type="checkbox" class="cls-chk" data-id="${c.id}">
         <div class="cls-name">${esc(c.class_name)}</div>
         <div class="cls-count${c.student_count?'':' no-roster'}">${c.student_count?c.student_count+' 人':'未录名册'}</div>
       </div>
-      <div class="cls-sub">${esc(c.grade||'未填年级')} · ${esc(c.major||'未填专业')} · 应到 ${c.headcount} 人</div>
+      <div class="cls-sub">${esc(c.grade||'未填年级')} · ${esc(c.major||'未填专业')}${c.counselor?' · 辅导员 '+esc(c.counselor):''} · 应到 ${c.headcount} 人</div>
       <div class="cls-tutor${has?'':' none'}">
         <span class="t-av${has?'':' none'}">${has?esc(c.tutor_name.slice(0,1)):'?'}</span>
         <div class="t-info">
@@ -644,6 +672,32 @@ async function loadAdmin(){
     try{ await api('/api/early/classes/'+b.dataset.del,{method:'DELETE'}); toast('已删除'); await loadAdmin(); }
     catch(e){ toast(e.message); }
   });
+
+  /* --- 批量删除 --- */
+  const boxes = Array.from($('adminList').querySelectorAll('.cls-chk'));
+  const btnDel = $('btnBatchDel'), chkAll = $('chkAll');
+  const sync = ()=>{
+    const n = boxes.filter(b=>b.checked).length;
+    btnDel.disabled = n===0;
+    btnDel.textContent = n ? `删除选中 (${n})` : '批量删除';
+    boxes.forEach(b=>b.closest('.cls-card').classList.toggle('picked', b.checked));
+    chkAll.checked = n>0 && n===boxes.length;
+    chkAll.indeterminate = n>0 && n<boxes.length;
+  };
+  boxes.forEach(b=>b.onchange=sync);
+  chkAll.onchange = ()=>{ boxes.forEach(b=>b.checked=chkAll.checked); sync(); };
+  btnDel.onclick = async ()=>{
+    const ids = boxes.filter(b=>b.checked).map(b=>b.dataset.id);
+    if (!ids.length) return;
+    if (!confirm(`确定删除选中的 ${ids.length} 个班级？\n名册和上报记录会一并删除，学委账号只解绑不删除。`)) return;
+    btnDel.disabled = true;
+    try{
+      const r = await api('/api/early/classes/batch_delete',{method:'POST',body:{ids}});
+      toast(`已删除 ${r.deleted} 个班级、${r.students||0} 条名册记录`);
+      await loadAdmin();
+    }catch(e){ toast(e.message); btnDel.disabled=false; }
+  };
+  sync();
 }
 
 let ROSTER_CID = null;
@@ -715,10 +769,12 @@ $('btnCreateClass').onclick = async ()=>{
   try{
     await api('/api/early/classes',{method:'POST',body:{
       class_name:name, grade:$('ncGrade').value.trim(), major:$('ncMajor').value.trim(),
+      counselor:($('ncCounselor')?$('ncCounselor').value.trim():''),
       headcount:Number($('ncCount').value)||0
     }});
     toast('创建成功');
     $('ncName').value=''; $('ncGrade').value=''; $('ncMajor').value=''; $('ncCount').value=0;
+    if ($('ncCounselor')) $('ncCounselor').value='';
     await loadAdmin();
     $('repClass').innerHTML = CLASSES.map(c=>`<option value="${c.id}">${esc(c.class_name)}</option>`).join('');
   }catch(e){ toast(e.message); }
