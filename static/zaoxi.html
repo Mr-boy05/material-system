@@ -300,6 +300,24 @@ select option{background:#14171c;color:#fff}
       </div>
     </div>
 
+    <div class="card">
+      <h2>📺 数据大屏分享链接</h2>
+      <p class="hint">开启后，任何人拿这个链接都能<strong>免登录</strong>打开「早自习」数据大屏，适合投到会议室或办公室电视上。只公开统计数字（出勤率、上报班级数、各班异常人数），不含学生姓名；物资数据不会公开。重置后旧链接立即失效。</p>
+      <div class="row" style="margin-top:10px">
+        <div class="field" style="flex:1">
+          <label>分享链接</label>
+          <input type="text" id="shareUrl" readonly placeholder="尚未开启分享">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn sm primary" id="btnShareGen">生成 / 重置链接</button>
+        <button class="btn sm" id="btnShareCopy">复制链接</button>
+        <button class="btn sm" id="btnShareOpen">打开预览</button>
+        <button class="btn sm danger" id="btnShareOff">关闭分享</button>
+      </div>
+      <div class="hint" id="shareState" style="margin-top:8px"></div>
+    </div>
+
     <div class="stats three">
       <div class="stat green"><div class="k">班级总数</div><div class="v" id="sumClass">0</div></div>
       <div class="stat blue"><div class="k">在册学生</div><div class="v" id="sumStudent">0</div></div>
@@ -907,6 +925,61 @@ $('planFile').onchange = async ()=>{
 };
 
 init();
+
+/* ---------- 数据大屏分享链接 ---------- */
+let SHARE_URL = '';
+function renderShare(d){
+  const box = $('shareUrl');
+  if (!box) return;
+  if (d && d.enabled && d.key){
+    SHARE_URL = location.origin + '/dashboard?k=' + d.key;
+    box.value = SHARE_URL;
+    if ($('shareState')) $('shareState').textContent = '已开启：链接可直接转发，无需登录。';
+  } else {
+    SHARE_URL = '';
+    box.value = '';
+    if ($('shareState')) $('shareState').textContent = '当前未开启，分享链接不可用。';
+  }
+}
+async function loadShare(){
+  try { renderShare(await api('/api/dashboard/share')); } catch(e){}
+}
+if (ROLE === 'admin' && $('btnShareGen')){
+  $('btnShareGen').onclick = async ()=>{
+    try {
+      const d = await api('/api/dashboard/share', {method:'POST'});
+      renderShare(d);
+      toast('分享链接已生成');
+    } catch(e){ toast(e.message || '生成失败'); }
+  };
+  $('btnShareCopy').onclick = async ()=>{
+    if (!SHARE_URL){ toast('请先生成链接'); return; }
+    try {
+      await navigator.clipboard.writeText(SHARE_URL);
+      toast('链接已复制');
+    } catch(e){
+      const box = $('shareUrl');
+      box.removeAttribute('readonly'); box.select();
+      document.execCommand('copy');
+      box.setAttribute('readonly', 'readonly');
+      toast('链接已复制');
+    }
+  };
+  $('btnShareOpen').onclick = ()=>{
+    if (!SHARE_URL){ toast('请先生成链接'); return; }
+    window.open(SHARE_URL, '_blank');
+  };
+  $('btnShareOff').onclick = async ()=>{
+    if (!SHARE_URL){ toast('当前未开启分享'); return; }
+    if (!confirm('关闭后，之前发出去的链接会立刻失效，确定吗？')) return;
+    try {
+      await api('/api/dashboard/share', {method:'DELETE'});
+      renderShare({enabled:false});
+      toast('已关闭分享');
+    } catch(e){ toast(e.message || '关闭失败'); }
+  };
+  loadShare();
+}
 </script>
 </body>
 </html>

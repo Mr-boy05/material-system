@@ -317,6 +317,13 @@ body::before {
     border:1px solid rgba(52,211,153,0.3); border-radius:999px; transition:all .2s;
 }
 .ghost-btn:hover { background:rgba(52,211,153,0.1); box-shadow:0 0 16px rgba(52,211,153,0.18); }
+.share-tip {
+    position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:99;
+    padding:20px 34px; border-radius:14px; display:none;
+    background:rgba(10,26,22,0.96); border:1px solid rgba(248,113,113,0.34);
+    color:#ffb3b3; font-size:15px; letter-spacing:.5px;
+    box-shadow:0 18px 60px rgba(0,0,0,0.55);
+}
 @media (max-width:1200px){
     .kpi-grid.kpi5 { grid-template-columns:repeat(3,1fr); }
     .abn-row .cls { width:110px; }
@@ -465,11 +472,15 @@ body::before {
 
 <script>
 var token = localStorage.getItem('token') || sessionStorage.getItem('token');
-if (!token) { location.href = '/login'; }
-try {
-    var _u = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
-    if (_u.role === 'class_admin') { location.replace('/zaoxi'); }
-} catch(e) {}
+var SHARE_KEY = (new URLSearchParams(location.search)).get('k') || '';
+var PUB = !!SHARE_KEY;   /* 分享链接模式：免登录、只读、仅早自习 */
+if (!token && !PUB) { location.href = '/login'; }
+if (!PUB) {
+    try {
+        var _u = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
+        if (_u.role === 'class_admin') { location.replace('/zaoxi'); }
+    } catch(e) {}
+}
 
 function tick(){
     var d = new Date();
@@ -781,12 +792,15 @@ function switchView(v){
 function pad2(n){ return n < 10 ? '0' + n : n; }
 
 function loadEarly(){
-    var h = { headers: { 'Authorization': 'Bearer ' + token } };
+    var h = PUB ? {} : { headers: { 'Authorization': 'Bearer ' + token } };
+    var SUM_URL = PUB ? ('/api/public/early/summary?k=' + encodeURIComponent(SHARE_KEY)) : '/api/early/summary';
+    var TREND_URL = PUB ? ('/api/public/early/trend_all?days=7&k=' + encodeURIComponent(SHARE_KEY))
+                        : '/api/early/trend_all?days=7';
     var today = new Date();
     var todayStr = today.getFullYear() + '-' + pad2(today.getMonth()+1) + '-' + pad2(today.getDate());
 
-    fetch('/api/early/summary', h)
-    .then(function(r){ return r.json(); })
+    fetch(SUM_URL, h)
+    .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
     .then(function(d){
         var cs = d.classes || [];
         var reported = cs.filter(function(c){ return c.reported; });
@@ -883,10 +897,18 @@ function loadEarly(){
                   document.getElementById('eUnrepPage'), 5000, 6000);
     })
     .catch(function(){
-        document.getElementById('eAbnList').innerHTML = '<div class="empty-tip">数据加载失败</div>';
+        var tip = document.getElementById('shareTip');
+        if (!tip) {
+            tip = document.createElement('div');
+            tip.id = 'shareTip';
+            tip.className = 'share-tip';
+            document.body.appendChild(tip);
+        }
+        tip.textContent = PUB ? '分享链接已失效，请联系管理员' : '数据加载失败，请刷新重试';
+        tip.style.display = 'block';
     });
 
-    fetch('/api/early/trend_all?days=7', h)
+    fetch(TREND_URL, h)
     .then(function(r){ return r.json(); })
     .then(function(list){
         if (!Array.isArray(list)) return;
@@ -1000,7 +1022,17 @@ function drawLine(canvas, labels, values){
 }
 
 /* ==================== 初始化 ==================== */
-switchView(location.hash === '#early' ? 'early' : 'material');
+if (PUB) {
+    var _pm = document.getElementById('pillMaterial');
+    if (_pm) _pm.style.display = 'none';
+    var _bk = document.querySelector('.topbar .back');
+    if (_bk) _bk.style.display = 'none';
+    var _gb = document.querySelector('#view-early .ghost-btn');
+    if (_gb) _gb.style.display = 'none';
+    switchView('early');
+} else {
+    switchView(location.hash === '#early' ? 'early' : 'material');
+}
 setInterval(function(){
     if (currentView === 'material') loadData(false);
     else loadEarly();

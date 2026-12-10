@@ -4769,6 +4769,72 @@ def early_trend_all(days: int = 14, conn=Depends(get_db), user=Depends(get_curre
     return out
 
 
+# ==================== 大屏分享链接（免登录只读） ====================
+# 设计：只开放「早自习」视图的聚合数据，不返回学生姓名
+DASH_SHARE_CFG = "dashboard_share_key"
+PUBLIC_ROLE = {"role": "admin", "class_id": None}
+
+
+def _dash_share_key(conn):
+    cur = conn.cursor()
+    cur.execute("SELECT value FROM config WHERE key = ?", (DASH_SHARE_CFG,))
+    row = cur.fetchone()
+    return (row["value"] if row else "") or ""
+
+
+def _require_dash_share(k, conn):
+    real = _dash_share_key(conn)
+    if not real or not k or k != real:
+        raise HTTPException(status_code=403, detail="分享链接无效或已失效")
+
+
+@app.get("/api/public/early/summary")
+def public_early_summary(k: str = "", date: str = "", conn=Depends(get_db)):
+    """免登录读取早自习汇总；只保留异常类型，剥离学生姓名等明细。"""
+    _require_dash_share(k, conn)
+    data = early_summary(date=date, conn=conn, user=PUBLIC_ROLE)
+    for c in data.get("classes", []):
+        c["abnormal"] = [{"type": (a or {}).get("type", "")} for a in c.get("abnormal", [])]
+        c.pop("submitter_name", None)
+        c.pop("class_id", None)
+    return data
+
+
+@app.get("/api/public/early/trend_all")
+def public_early_trend(k: str = "", days: int = 7, conn=Depends(get_db)):
+    _require_dash_share(k, conn)
+    return early_trend_all(days=days, conn=conn, user=PUBLIC_ROLE)
+
+
+@app.get("/api/dashboard/share")
+def get_dashboard_share(conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以管理大屏分享链接")
+    key = _dash_share_key(conn)
+    return {"enabled": bool(key), "key": key}
+
+
+@app.post("/api/dashboard/share")
+def create_dashboard_share(conn=Depends(get_db), user=Depends(get_current_user)):
+    """生成或重置分享码；重置后旧链接立即失效。"""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以管理大屏分享链接")
+    key = "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(12))
+    conn.execute("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)", (DASH_SHARE_CFG, key))
+    conn.commit()
+    return {"enabled": True, "key": key}
+
+
+@app.delete("/api/dashboard/share")
+def delete_dashboard_share(conn=Depends(get_db), user=Depends(get_current_user)):
+    """关闭分享：之前发出的链接全部失效。"""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以管理大屏分享链接")
+    conn.execute("DELETE FROM config WHERE key = ?", (DASH_SHARE_CFG,))
+    conn.commit()
+    return {"enabled": False, "key": ""}
+
+
 PLAN_CLASS_SHEET = "班级与学委"
 PLAN_STUDENT_SHEET = "学生名册"
 
