@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>重庆超大城市数字化治理学院 · 早自习出勤记录</title>
+<link rel="icon" href="/static/favicon.png" type="image/png">
+<style>
+:root{
+  --bg:#08090b;
+  --card:rgba(255,255,255,.045);
+  --card2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.09);
+  --text:#fff;
+  --muted:rgba(255,255,255,.5);
+  --blue:#3b82f6;
+  --cyan:#22d3ee;
+  --green:#22c55e;
+  --amber:#f59e0b;
+  --red:#ef4444;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{min-height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(900px 500px at 15% -10%,rgba(16,185,129,.16),transparent 60%),
+             radial-gradient(700px 420px at 90% 0%,rgba(34,211,238,.12),transparent 60%)}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:20px 16px 96px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+.top .back{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--card);border:1px solid var(--line);color:#fff;text-decoration:none;font-size:16px}
+.top h1{font-size:15px;font-weight:700;letter-spacing:.2px;line-height:1.3}
+.top h1 .sub{display:block;font-size:11.5px;font-weight:500;color:var(--muted);
+  margin-top:3px;letter-spacing:1px}
+.top .who{margin-left:auto;font-size:12px;color:var(--muted)}
+.top .who b{color:#fff;font-weight:600}
+.tabs{display:flex;gap:6px;padding:5px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;margin-bottom:18px;overflow-x:auto}
+.tab{flex:1;min-width:78px;text-align:center;padding:9px 6px;border-radius:10px;font-size:13px;
+  color:var(--muted);cursor:pointer;white-space:nowrap;transition:.18s}
+.tab.on{background:linear-gradient(135deg,#10b981,#22d3ee);color:#04121f;font-weight:700}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:14px;font-weight:600;color:rgba(255,255,255,.8);margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.field{flex:1;min-width:130px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+input,select,button{font-family:inherit;font-size:14px;outline:none}
+input[type=text],input[type=number],input[type=date],input[type=password],select{
+  width:100%;padding:11px 13px;border-radius:10px;background:rgba(255,255,255,.05);
+  border:1px solid var(--line);color:#fff}
+input:focus,select:focus{border-color:rgba(59,130,246,.65);background:rgba(59,130,246,.08)}
+select option{background:#14171c;color:#fff}
+.btn{padding:11px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card2);
+  color:#fff;cursor:pointer;transition:.18s}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.primary{background:linear-gradient(135deg,#10b981,#22d3ee);color:#04121f;font-weight:700;border:none}
+.btn.sm{padding:7px 12px;font-size:12px;border-radius:8px}
+.btn.ghost{background:transparent}
+.btn.danger{color:#ff8b8b;border-color:rgba(239,68,68,.35)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.stat .k{font-size:11px;color:var(--muted);margin-bottom:6px}
+.stat .v{font-size:22px;font-weight:700;letter-spacing:-.5px}
+.stat .v small{font-size:12px;font-weight:500;color:var(--muted)}
+.stat.blue .v{color:#7cb0ff}.stat.green .v{color:#5ee08a}
+.stat.amber .v{color:#ffc555}.stat.red .v{color:#ff8b8b}
+.stu{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.05)}
+.stu:last-child{border-bottom:none}
+.stu .name{flex:1;font-size:14px}
+.stu .no{font-size:11px;color:var(--muted);margin-left:6px}
+.stu select{width:104px;padding:7px 8px;font-size:12.5px}
+.stu select[data-t="缺勤"]{border-color:rgba(239,68,68,.6);color:#ff9b9b}
+.stu select[data-t="病假"],.stu select[data-t="事假"]{border-color:rgba(245,158,11,.5);color:#ffc96b}
+.stu select[data-t="公假"]{border-color:rgba(34,211,238,.45);color:#7fe6f6}
+.list-item{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid rgba(255,255,255,.05)}
+.list-item:last-child{border-bottom:none}
+.li-main{flex:1;min-width:0}
+.li-title{font-size:14px;font-weight:600;margin-bottom:4px}
+.li-sub{font-size:12px;color:var(--muted)}
+.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#10b981,#22d3ee)}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge.ok{color:#6ee7a0;border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.1)}
+.badge.no{color:#ffb27a;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.1)}
+.badge.late{color:#ff9b9b;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.1)}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:34px 10px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);z-index:99;
+  background:rgba(20,24,30,.95);border:1px solid var(--line);padding:11px 20px;border-radius:12px;
+  font-size:13px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.hint{font-size:12px;color:var(--muted);line-height:1.7}
+.chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;margin:2px 4px 2px 0;
+  background:rgba(239,68,68,.12);color:#ffa3a3;border:1px solid rgba(239,68,68,.25)}
+.chip.w{background:rgba(245,158,11,.12);color:#ffc97a;border-color:rgba(245,158,11,.28)}
+.hide{display:none!important}
+.pill{font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(16,185,129,.14);
+  color:#6ee7b7;border:1px solid rgba(16,185,129,.3);white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);z-index:80;
+  display:none;align-items:center;justify-content:center;padding:18px}
+.modal.on{display:flex}
+.modal-box{width:100%;max-width:560px;max-height:82vh;display:flex;flex-direction:column;
+  background:#11151a;border:1px solid var(--line);border-radius:18px;padding:18px}
+.modal-head{display:flex;align-items:center;margin-bottom:12px}
+.modal-head h3{font-size:15px;font-weight:700}
+.modal-x{margin-left:auto;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;background:var(--card);cursor:pointer;color:var(--muted);font-size:16px}
+.modal-tools{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.modal-body{overflow:auto;margin-top:6px;flex:1}
+@media(max-width:640px){
+  .wrap{padding:14px 12px 90px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat .v{font-size:19px}
+  .top h1{font-size:14.5px}
+  .top .who{width:100%;margin-left:48px;margin-top:-6px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="/" title="返回主站">←</a>
+    <h1>重庆超大城市数字化治理学院<span class="sub">早自习出勤记录</span></h1>
+    <div class="who" id="who"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <!-- 今日上报 -->
+  <div class="panel" id="p-report">
+    <div class="card">
+      <div class="row">
+        <div class="field" id="clsWrap">
+          <label>班级</label>
+          <select id="repClass"></select>
+        </div>
+        <div class="field">
+          <label>日期</label>
+          <input type="date" id="repDate">
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>出勤情况</h2>
+      <div class="row">
+        <div class="field"><label>应到人数</label><input type="number" id="repShould" value="0" disabled></div>
+        <div class="field"><label>实到人数</label><input type="number" id="repActual" value="0" min="0"></div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn sm ghost" id="btnAllNormal">全部正常</button>
+        <span class="hint" id="repTip" style="align-self:center"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>学生状态 <span class="hint" id="stuCount"></span></h2>
+      <div id="stuList"><div class="empty">暂无学生名册</div></div>
+    </div>
+    <div class="card">
+      <h2>备注</h2>
+      <input type="text" id="repNote" placeholder="选填，如：突发情况说明">
+    </div>
+    <button class="btn primary" id="btnSave" style="width:100%;padding:14px">保存上报</button>
+  </div>
+
+  <!-- 数据大屏 -->
+  <div class="panel on" id="p-board">
+    <div class="card">
+      <div class="row">
+        <div class="field"><label>统计日期</label><input type="date" id="boardDate"></div>
+        <div class="field" style="display:flex;align-items:flex-end">
+          <button class="btn" id="btnRefreshBoard" style="width:100%">刷新</button>
+        </div>
+      </div>
+    </div>
+    <div class="stats" id="boardStats"></div>
+    <div class="card">
+      <h2>各班出勤</h2>
+      <div id="boardList"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+
+  <!-- 缺勤名单 -->
+  <div class="panel" id="p-absent">
+    <div class="card">
+      <div class="row">
+        <div class="field"><label>日期</label><input type="date" id="absDate"></div>
+        <div class="field" style="display:flex;align-items:flex-end">
+          <button class="btn" id="btnRefreshAbs" style="width:100%">刷新</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>当日缺勤 / 异常</h2>
+      <div id="absToday"><div class="empty">加载中…</div></div>
+    </div>
+    <div class="card">
+      <h2>本周累计（按人数）</h2>
+      <div id="absWeek"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+
+  <!-- 班级管理（管理员） -->
+  <div class="panel" id="p-admin">
+    <div class="card">
+      <h2>新建班级</h2>
+      <div class="row">
+        <div class="field"><label>班级名称</label><input type="text" id="ncName" placeholder="如：24级大数据1班"></div>
+        <div class="field"><label>年级</label><input type="text" id="ncGrade" placeholder="如：24级"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="field"><label>专业</label><input type="text" id="ncMajor" placeholder="如：大数据管理与应用"></div>
+        <div class="field"><label>应到人数</label><input type="number" id="ncCount" value="0" min="0"></div>
+      </div>
+      <button class="btn primary" id="btnCreateClass" style="margin-top:12px;width:100%">创建</button>
+    </div>
+    <div class="card">
+      <h2>班级与名册</h2>
+      <div id="adminList"><div class="empty">加载中…</div></div>
+    </div>
+    <div class="card">
+      <h2>添加学委账号</h2>
+      <div class="row">
+        <div class="field"><label>绑定班级</label><select id="acClass"></select></div>
+        <div class="field"><label>学委姓名</label><input type="text" id="acName" placeholder="如：张三"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="field"><label>登录账号</label><input type="text" id="acUser" placeholder="留空自动生成"></div>
+        <div class="field"><label>初始密码</label><input type="text" id="acPass" value="123456"></div>
+      </div>
+      <button class="btn primary" id="btnCreateAdmin" style="margin-top:12px;width:100%">创建学委账号</button>
+      <p class="hint" style="margin-top:10px">一个班一个学委账号，只能查看和上报本班数据；初始密码登录后可在个人中心修改。</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="rosterModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="rosterTitle">学生名册</h3>
+      <div class="modal-x" onclick="closeRoster()">×</div>
+    </div>
+    <div class="modal-tools">
+      <button class="btn sm" id="btnTpl">下载模板</button>
+      <button class="btn sm primary" id="btnPick">导入名单</button>
+      <input type="file" id="rosterFile" accept=".xlsx,.csv" style="display:none">
+    </div>
+    <p class="hint">Excel 模板填好「姓名 / 学号」后直接导入，重复姓名自动跳过。</p>
+    <div class="modal-body" id="rosterBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';
+const TOKEN = localStorage.getItem('token') || '';
+let ME = {};
+try { ME = JSON.parse(localStorage.getItem('user') || '{}'); } catch(e) { ME = {}; }
+const ROLE = ME.role || 'user';
+const MY_CLASS = ME.class_id || '';
+
+if (!TOKEN) { location.href = '/login'; }
+
+let CLASSES = [];
+let STUDENTS = [];
+let STATE = {};      // 学生id -> 状态
+let CURRENT = null;  // 当前班级对象
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function today(){ const d=new Date(); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),2400);
+}
+async function api(path, opt={}){
+  const o = Object.assign({headers:{'Authorization':'Bearer '+TOKEN,'Content-Type':'application/json'}}, opt);
+  if (o.body && typeof o.body !== 'string') o.body = JSON.stringify(o.body);
+  const r = await fetch(API+path, o);
+  if (r.status === 401) { localStorage.removeItem('token'); localStorage.removeItem('user'); location.href='/login'; throw new Error('未登录'); }
+  const data = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(data.detail || data.message || ('请求失败 '+r.status));
+  return data;
+}
+
+/* ---------- 初始化 ---------- */
+function buildTabs(){
+  const tabs = [];
+  tabs.push(['board','数据大屏']);
+  if (ROLE === 'admin' || ROLE === 'class_admin') tabs.push(['report','今日上报']);
+  tabs.push(['absent','缺勤名单']);
+  if (ROLE === 'admin') tabs.push(['admin','班级管理']);
+  $('tabs').innerHTML = tabs.map((t,i)=>
+    `<div class="tab${i===0?' on':''}" data-p="${t[0]}">${t[1]}</div>`).join('');
+  document.querySelectorAll('.tab').forEach(el=>{
+    el.onclick = ()=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+      document.querySelectorAll('.panel').forEach(x=>x.classList.remove('on'));
+      el.classList.add('on');
+      $('p-'+el.dataset.p).classList.add('on');
+      if (el.dataset.p==='board') loadBoard();
+      if (el.dataset.p==='absent') loadAbsent();
+      if (el.dataset.p==='admin') loadAdmin();
+    };
+  });
+}
+
+async function init(){
+  $('who').innerHTML = (ME.real_name||ME.username||'') + (ROLE==='class_admin'?' · 学委':'') + (ROLE==='admin'?' · 管理员':'');
+  buildTabs();
+  const t = today();
+  ['repDate','boardDate','absDate'].forEach(id=>{ if($(id)) $(id).value = t; });
+
+  try {
+    CLASSES = await api('/api/early/classes');
+  } catch(e) { toast(e.message); return; }
+
+  if (ROLE !== 'class_admin') {
+    $('repClass').innerHTML = CLASSES.length
+      ? CLASSES.map(c=>`<option value="${c.id}">${esc(c.class_name)}</option>`).join('')
+      : '<option value="">暂无班级</option>';
+    if ($('acClass')) $('acClass').innerHTML = $('repClass').innerHTML;
+  } else {
+    $('clsWrap').classList.add('hide');
+    if (!CLASSES.length) { toast('该账号尚未绑定班级，请联系管理员'); }
+  }
+
+  const first = ROLE==='class_admin' ? (CLASSES[0]||null) : (CLASSES[0]||null);
+  if (first && ROLE!=='class_admin') $('repClass').value = first.id;
+
+  if (ROLE==='admin' || ROLE==='class_admin') await loadReport();
+  await loadBoard();
+}
+
+/* ---------- 上报 ---------- */
+$('repClass').onchange = ()=>loadReport();
+$('repDate').onchange = ()=>loadReport();
+
+async function loadReport(){
+  let cid = ROLE==='class_admin' ? (MY_CLASS || (CLASSES[0]&&CLASSES[0].id)) : $('repClass').value;
+  if (!cid) { $('stuList').innerHTML='<div class="empty">请先在班级管理中创建班级</div>'; return; }
+  const date = $('repDate').value || today();
+  try {
+    const [data, students] = await Promise.all([
+      api(`/api/early/report?class_id=${encodeURIComponent(cid)}&date=${encodeURIComponent(date)}`),
+      api(`/api/early/classes/${encodeURIComponent(cid)}/students`)
+    ]);
+    CURRENT = data.class; STUDENTS = students;
+    $('repShould').value = CURRENT.headcount || students.length || 0;
+    let actual = STUDENTS.length;
+    STATE = {};
+    STUDENTS.forEach(s=>STATE[s.id]='正常');
+    if (data.report){
+      (data.report.abnormal||[]).forEach(a=>{
+        const s = STUDENTS.find(x=>x.name===a.name);
+        if (s) STATE[s.id] = a.type;
+      });
+      $('repActual').value = data.report.actual_count;
+      $('repNote').value = data.report.note || '';
+    } else {
+      $('repActual').value = $('repShould').value;
+      $('repNote').value = '';
+    }
+    renderStudents();
+    $('repTip').textContent = data.report ? ('已上报 · ' + (data.report.submitter_name||'') + (data.report.is_late?'（补报）':'')) : '今日尚未上报';
+  } catch(e) { toast(e.message); }
+}
+
+function renderStudents(){
+  if (!STUDENTS.length){
+    $('stuList').innerHTML = '<div class="empty">该班还没有学生名册，请在「班级管理」中导入</div>';
+    $('stuCount').textContent = '';
+    return;
+  }
+  const opts = ['正常','病假','事假','公假','缺勤','迟到'];
+  $('stuCount').textContent = `共 ${STUDENTS.length} 人`;
+  $('stuList').innerHTML = STUDENTS.map(s=>`
+    <div class="stu">
+      <div class="name">${esc(s.name)}${s.student_no?`<span class="no">${esc(s.student_no)}</span>`:''}</div>
+      <select data-id="${s.id}" data-t="${esc(STATE[s.id]||'正常')}">
+        ${opts.map(o=>`<option value="${o}"${(STATE[s.id]||'正常')===o?' selected':''}>${o}</option>`).join('')}
+      </select>
+    </div>`).join('');
+  $('stuList').querySelectorAll('select').forEach(sel=>{
+    sel.onchange = ()=>{
+      STATE[sel.dataset.id] = sel.value;
+      sel.dataset.t = sel.value;
+      recalc();
+    };
+  });
+}
+
+function recalc(){
+  const should = Number($('repShould').value)||0;
+  const bad = STUDENTS.filter(s=>STATE[s.id] && STATE[s.id]!=='正常').length;
+  if (should) $('repActual').value = Math.max(0, should - bad);
+}
+
+$('btnAllNormal').onclick = ()=>{
+  STUDENTS.forEach(s=>STATE[s.id]='正常');
+  renderStudents();
+  $('repActual').value = $('repShould').value;
+  toast('已全部标记正常');
+};
+
+$('btnSave').onclick = async ()=>{
+  let cid = ROLE==='class_admin' ? (MY_CLASS || (CLASSES[0]&&CLASSES[0].id)) : $('repClass').value;
+  if (!cid) return toast('请选择班级');
+  if (!STUDENTS.length) return toast('该班暂无可上报的名册');
+  const abnormal = STUDENTS.filter(s=>STATE[s.id] && STATE[s.id]!=='正常')
+    .map(s=>({name:s.name, type:STATE[s.id]}));
+  const actual = Number($('repActual').value)||0;
+  const should = Number($('repShould').value)||0;
+  const btn = $('btnSave'); btn.disabled = true; btn.textContent='保存中…';
+  try{
+    await api('/api/early/report', {method:'POST', body:{
+      class_id: cid,
+      report_date: $('repDate').value || today(),
+      actual_count: actual,
+      abnormal,
+      note: $('repNote').value.trim()
+    }});
+    toast('上报成功');
+    await loadReport(); await loadBoard();
+  }catch(e){ toast(e.message); }
+  finally{ btn.disabled=false; btn.textContent='保存上报'; }
+};
+
+/* ---------- 大屏 ---------- */
+async function loadBoard(){
+  const date = ($('boardDate') && $('boardDate').value) || today();
+  try{
+    const d = await api(`/api/early/summary?date=${encodeURIComponent(date)}`);
+    const list = d.classes || [];
+    const totalShould = list.reduce((a,b)=>a+(b.should||0),0);
+    const reported = list.filter(x=>x.reported);
+    const totalActual = reported.reduce((a,b)=>a+(b.actual||0),0);
+    const reportedShould = reported.reduce((a,b)=>a+(b.should||0),0);
+    const rate = reportedShould ? (totalActual*100/reportedShould).toFixed(1) : '—';
+    $('boardStats').innerHTML = `
+      <div class="stat blue"><div class="k">应到 · 已报${reported.length}班</div><div class="v">${reportedShould}<small> 人</small></div></div>
+      <div class="stat green"><div class="k">实到人数</div><div class="v">${reported.length?totalActual:'—'}<small> 人</small></div></div>
+      <div class="stat amber"><div class="k">出勤率</div><div class="v">${rate}${rate==='—'?'':'%'}</div></div>
+      <div class="stat red"><div class="k">未上报</div><div class="v">${list.length-reported.length}<small> 个班</small></div></div>`;
+    if (!list.length){ $('boardList').innerHTML='<div class="empty">暂无班级数据</div>'; return; }
+    $('boardList').innerHTML = list.map((c,i)=>`
+      <div class="list-item">
+        <div style="width:24px;color:var(--muted);font-size:12px">${i+1}</div>
+        <div class="li-main">
+          <div class="li-title">${esc(c.class_name)}
+            ${c.reported?`<span class="badge ${c.is_late?'late':'ok'}">${c.is_late?'补报':'已报'}</span>`:'<span class="badge no">未报</span>'}
+          </div>
+          <div class="li-sub">${c.reported?`实到 ${c.actual} / 应到 ${c.should}　出勤率 ${c.rate==null?'—':c.rate+'%'}`:`应到 ${c.headcount} 人`}
+            ${c.week_absent?`　本周异常 ${c.week_absent} 人次`:''}</div>
+          ${c.reported?`<div class="bar"><i style="width:${Math.min(100,c.rate||0)}%"></i></div>`:''}
+        </div>
+      </div>`).join('');
+  }catch(e){ $('boardList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+$('btnRefreshBoard').onclick = loadBoard;
+$('boardDate').onchange = loadBoard;
+
+/* ---------- 缺勤 ---------- */
+async function loadAbsent(){
+  const date = ($('absDate') && $('absDate').value) || today();
+  try{
+    const d = await api(`/api/early/summary?date=${encodeURIComponent(date)}`);
+    const list = (d.classes||[]).filter(c=>c.reported);
+    const rows = [];
+    list.forEach(c=>{ (c.abnormal||[]).forEach(a=>rows.push({cls:c.class_name, name:a.name, type:a.type})); });
+    if (!rows.length){
+      $('absToday').innerHTML = '<div class="empty">当日无缺勤记录</div>';
+    } else {
+      $('absToday').innerHTML = rows.map(r=>`
+        <div class="list-item">
+          <div class="li-main"><div class="li-title">${esc(r.name)}</div><div class="li-sub">${esc(r.cls)}</div></div>
+          <span class="chip ${r.type==='缺勤'?'':'w'}">${esc(r.type)}</span>
+        </div>`).join('');
+    }
+    const week = (d.classes||[]).filter(c=>c.week_absent>0).sort((a,b)=>b.week_absent-a.week_absent);
+    $('absWeek').innerHTML = week.length ? week.map(c=>`
+      <div class="list-item">
+        <div class="li-main"><div class="li-title">${esc(c.class_name)}</div>
+        <div class="li-sub">本周（自 ${d.week_start}）累计</div></div>
+        <span class="chip">${c.week_absent} 人次</span>
+      </div>`).join('') : '<div class="empty">本周暂无异常记录</div>';
+  }catch(e){ $('absToday').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+$('btnRefreshAbs').onclick = loadAbsent;
+$('absDate').onchange = loadAbsent;
+
+/* ---------- 班级管理 ---------- */
+async function loadAdmin(){
+  CLASSES = await api('/api/early/classes');
+  const sel = $('acClass');
+  if (sel) sel.innerHTML = CLASSES.map(c=>`<option value="${c.id}">${esc(c.class_name)}</option>`).join('') || '<option value="">暂无班级</option>';
+  if (!CLASSES.length){ $('adminList').innerHTML='<div class="empty">还没有班级，先在上方创建</div>'; return; }
+  $('adminList').innerHTML = CLASSES.map(c=>`
+    <div class="list-item">
+      <div class="li-main">
+        <div class="li-title">${esc(c.class_name)}</div>
+        <div class="li-sub">${esc(c.grade||'')} ${esc(c.major||'')}　应到 ${c.headcount} 人</div>
+      </div>
+      <button class="btn sm" data-roster="${c.id}">名册</button>
+      <button class="btn sm danger" data-del="${c.id}">删除</button>
+    </div>`).join('');
+  $('adminList').querySelectorAll('[data-roster]').forEach(b=>b.onclick=()=>openRoster(b.dataset.roster));
+  $('adminList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('删除班级会同时删除名册和上报记录，确定？')) return;
+    try{ await api('/api/early/classes/'+b.dataset.del,{method:'DELETE'}); toast('已删除'); await loadAdmin(); }
+    catch(e){ toast(e.message); }
+  });
+}
+
+let ROSTER_CID = null;
+
+function closeRoster(){ $('rosterModal').classList.remove('on'); }
+
+async function openRoster(cid){
+  ROSTER_CID = cid;
+  const cls = CLASSES.find(c=>c.id===cid) || {};
+  $('rosterTitle').textContent = (cls.class_name || '班级') + ' · 学生名册';
+  $('rosterBody').innerHTML = '<div class="empty">加载中…</div>';
+  $('rosterModal').classList.add('on');
+  try{
+    const students = await api(`/api/early/classes/${cid}/students`);
+    $('rosterTitle').textContent = (cls.class_name || '班级') + ' · 学生名册（' + students.length + ' 人）';
+    $('rosterBody').innerHTML = students.length ? students.map(x=>`
+      <div class="stu">
+        <div class="name">${esc(x.name)}${x.student_no?`<span class="no">${esc(x.student_no)}</span>`:''}</div>
+        <button class="btn sm danger" data-delstu="${x.id}">移除</button>
+      </div>`).join('') : '<div class="empty">还没有学生<br>点上方「下载模板」，填好后「导入名单」</div>';
+    $('rosterBody').querySelectorAll('[data-delstu]').forEach(b=>b.onclick=async()=>{
+      if(!confirm('确定从名册中移除该学生？')) return;
+      try{ await api('/api/early/students/'+b.dataset.delstu,{method:'DELETE'}); openRoster(cid); }
+      catch(e){ toast(e.message); }
+    });
+  }catch(e){ $('rosterBody').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+$('btnTpl').onclick = async ()=>{
+  if (!ROSTER_CID) return;
+  try{
+    const r = await fetch('/api/early/template?class_id=' + encodeURIComponent(ROSTER_CID),
+      {headers:{'Authorization':'Bearer '+TOKEN}});
+    if (!r.ok) throw new Error('下载失败，请重试');
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '早自习学生名册模板.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+    toast('模板已下载');
+  }catch(e){ toast(e.message); }
+};
+
+$('btnPick').onclick = ()=>$('rosterFile').click();
+
+$('rosterFile').onchange = async ()=>{
+  const f = $('rosterFile').files[0];
+  if (!f || !ROSTER_CID) return;
+  const fd = new FormData();
+  fd.append('file', f);
+  toast('导入中…');
+  try{
+    const r = await fetch(`/api/early/classes/${ROSTER_CID}/students/import`,
+      {method:'POST', headers:{'Authorization':'Bearer '+TOKEN}, body:fd});
+    const d = await r.json().catch(()=>({}));
+    if (!r.ok) throw new Error(d.detail || '导入失败');
+    alert(`导入完成\n新增 ${d.added} 人，重复跳过 ${d.duplicated} 人` + (d.invalid?`，格式异常 ${d.invalid} 条`:''));
+    await openRoster(ROSTER_CID);
+    loadAdmin();
+    loadBoard();
+  }catch(e){ toast(e.message); }
+  finally{ $('rosterFile').value=''; }
+};
+
+$('btnCreateClass').onclick = async ()=>{
+  const name = $('ncName').value.trim();
+  if (!name) return toast('请填写班级名称');
+  try{
+    await api('/api/early/classes',{method:'POST',body:{
+      class_name:name, grade:$('ncGrade').value.trim(), major:$('ncMajor').value.trim(),
+      headcount:Number($('ncCount').value)||0
+    }});
+    toast('创建成功');
+    $('ncName').value=''; $('ncGrade').value=''; $('ncMajor').value=''; $('ncCount').value=0;
+    await loadAdmin();
+    $('repClass').innerHTML = CLASSES.map(c=>`<option value="${c.id}">${esc(c.class_name)}</option>`).join('');
+  }catch(e){ toast(e.message); }
+};
+
+$('btnCreateAdmin').onclick = async ()=>{
+  const cid = $('acClass').value;
+  const name = $('acName').value.trim();
+  if (!cid) return toast('请先创建班级');
+  if (!name) return toast('请填写学委姓名');
+  try{
+    const r = await api('/api/users',{method:'POST',body:{
+      username:$('acUser').value.trim(), password:$('acPass').value||'123456',
+      real_name:name, role:'class_admin', class_id:cid
+    }});
+    $('acName').value=''; $('acUser').value='';
+    alert(`学委账号已创建\n账号：${r.username}\n密码：${r.password}\n\n请转告学委首次登录后修改密码。`);
+  }catch(e){ toast(e.message); }
+};
+
+init();
+</script>
+</body>
+</html>

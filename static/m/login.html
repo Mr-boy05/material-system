@@ -346,7 +346,7 @@
                     // 记录本次会话已登录（关闭浏览器重开需重新登录）
                     sessionStorage.setItem('session_logged_in', '1');
                     // 统一跳转到手机端首页，管理员可从首页"管理后台"入口进入
-                    window.location.href = '/m/';
+                    window.location.href = (data.role === 'class_admin') ? '/zaoxi' : '/m/';
                 }
                 else {
                     // 设备数已满：提示是否强制登录

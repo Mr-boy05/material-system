@@ -356,7 +356,7 @@
                         showOtherDeviceTip(data.other_device === 'pc' ? '电脑端' : '手机端');
                     }
                     sessionStorage.setItem('session_logged_in', '1');
-                    window.location.href = '/';
+                    window.location.href = (data.role === 'class_admin') ? '/zaoxi' : '/';
                 } else {
                     if (data.detail && data.detail.indexOf('最多允许两台设备') >= 0) {
                         if (confirm('该账号已在电脑端和手机端同时登录。\n\n点击【确定】将强制登录，并自动退出最早登录的设备；\n点击【取消】请先在其他设备上退出登录。')) {

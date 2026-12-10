@@ -475,6 +475,7 @@
             <div class="nav-item admin-only" onclick="location.href='/dashboard'"><span class="icon">📊</span>数据大屏</div>
             <div class="nav-item admin-only" onclick="switchPage('page-users',this)"><span class="icon">👥</span>人员管理</div>
             <div class="nav-item" onclick="switchPage('page-attendance',this)"><span class="icon">✅</span>考勤记录</div>
+            <div class="nav-item" onclick="location.href='/zaoxi'"><span class="icon">🌅</span>早自习检查</div>
             <div class="nav-item nav-dropdown admin-only" onclick="toggleDropdown(this)">
                 <span class="icon">📦</span>物资管理 <span class="dropdown-arrow">▼</span>
             </div>
@@ -630,6 +631,7 @@
             <div class="users-tabs">
                 <div class="utab active" id="utabContact" onclick="showUsersTab('contact')">📒 学生干部通讯录</div>
                 <div class="utab" id="utabAdmin" onclick="showUsersTab('admin')">⚙️ 系统用户管理</div>
+                <div class="utab" id="utabClassAdmin" onclick="showUsersTab('classadmin')">🏫 学委账号</div>
             </div>
 
             <!-- 板块一：学生干部通讯录（表格排版） -->
@@ -695,6 +697,41 @@
                 <div id="userList">
                     <div class="empty" style="grid-column:1/-1;">加载中...</div>
                 </div>
+            </div>
+
+            <!-- 板块三：学委账号（早自习上报） -->
+            <div id="classAdminView" style="display:none;">
+                <div class="form-card" style="margin-bottom:18px;border:1px solid #d1fae5;background:#f7fffc;">
+                    <div style="font-weight:700;margin-bottom:12px;">🏫 新建学委账号</div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+                        <div style="flex:1.2;min-width:170px;">
+                            <div style="font-size:12px;color:#888;margin-bottom:5px;">绑定班级</div>
+                            <select id="caClass" style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fff;"></select>
+                        </div>
+                        <div style="flex:1;min-width:130px;">
+                            <div style="font-size:12px;color:#888;margin-bottom:5px;">学委姓名</div>
+                            <input id="caName" placeholder="如：张三" style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;">
+                        </div>
+                        <div style="flex:1;min-width:140px;">
+                            <div style="font-size:12px;color:#888;margin-bottom:5px;">登录账号（可留空）</div>
+                            <input id="caUser" placeholder="留空自动生成" style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;">
+                        </div>
+                        <div style="flex:0.8;min-width:110px;">
+                            <div style="font-size:12px;color:#888;margin-bottom:5px;">初始密码</div>
+                            <input id="caPass" value="123456" style="width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;">
+                        </div>
+                        <button class="btn btn-primary" onclick="createClassAdmin()" style="padding:10px 22px;">创建</button>
+                    </div>
+                    <div style="font-size:12px;color:#999;margin-top:10px;line-height:1.7;">
+                        学委和学生会成员用<b>同一个登录入口</b>，登录后自动进入「早自习出勤记录」；只能看本班数据、只能上报本班。<br>
+                        一个班一个学委账号；账号密码请线下告知本人，首次登录后建议自行修改。
+                    </div>
+                </div>
+                <div class="toolbar">
+                    <span style="color:#666;font-size:13px;" id="caCount">共 0 个学委账号</span>
+                    <button class="btn" style="background:#e8f5e9;color:#2e7d32;" onclick="window.open('/zaoxi','_blank')">打开早自习页面</button>
+                </div>
+                <div id="classAdminList"><div class="empty" style="grid-column:1/-1;">加载中...</div></div>
             </div>
         </div>
 
@@ -2716,9 +2753,140 @@
             userAdminTab = tab;
             document.getElementById('utabContact').classList.toggle('active', tab==='contact');
             document.getElementById('utabAdmin').classList.toggle('active', tab==='admin');
+            const ct = document.getElementById('utabClassAdmin');
+            if (ct) ct.classList.toggle('active', tab==='classadmin');
             document.getElementById('contactView').style.display = tab==='contact' ? 'block' : 'none';
             document.getElementById('userAdminView').style.display = tab==='admin' ? 'block' : 'none';
+            const cav = document.getElementById('classAdminView');
+            if (cav) cav.style.display = tab==='classadmin' ? 'block' : 'none';
             if (tab==='contact') renderContacts();
+            if (tab==='classadmin') loadClassAdmins();
+        }
+
+        // ---------- 学委账号板块 ----------
+        let earlyClassCache = [];
+
+        function loadClassAdmins() {
+            const sel = document.getElementById('caClass');
+            fetch('/api/early/classes', { headers:{'Authorization':'Bearer '+token} })
+            .then(r=>r.json())
+            .then(list=>{
+                earlyClassCache = Array.isArray(list) ? list : [];
+                if (sel) {
+                    sel.innerHTML = earlyClassCache.length
+                        ? earlyClassCache.map(c=>`<option value="${c.id}">${esc(c.class_name)}（应到 ${c.headcount} 人）</option>`).join('')
+                        : '<option value="">请先到早自习页面创建班级</option>';
+                }
+                renderClassAdmins();
+            })
+            .catch(()=>{ renderClassAdmins(); });
+        }
+
+        function classAdminRows() {
+            return allUsers.filter(u=>u.role==='class_admin');
+        }
+
+        function renderClassAdmins() {
+            const box = document.getElementById('classAdminList');
+            if (!box) return;
+            const rows = classAdminRows();
+            const cnt = document.getElementById('caCount');
+            if (cnt) cnt.textContent = '共 ' + rows.length + ' 个学委账号';
+            if (!rows.length) {
+                box.innerHTML = '<div class="empty" style="grid-column:1/-1;">还没有学委账号，先在上方创建</div>';
+                return;
+            }
+            const clsName = id => {
+                const c = earlyClassCache.find(x=>x.id===id);
+                return c ? c.class_name : (id ? '班级已删除' : '未绑定班级');
+            };
+            box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(282px,1fr));gap:14px;">' +
+                rows.map(u=>{
+                    const cn = clsName(u.class_id);
+                    const bound = !!(u.class_id && earlyClassCache.some(x=>x.id===u.class_id));
+                    const ubStyle = bound ? 'background:#fff3e0;color:#e07b00;' : 'background:#f5f5f5;color:#c2c2c2;cursor:not-allowed;';
+                    return `<div class="dept-ov-card" style="cursor:default;">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#10b981,#22d3ee);color:white;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;">${esc((u.real_name||'?').slice(0,1))}</div>
+                            <div style="flex:1;min-width:0;">
+                                <div style="font-size:15px;font-weight:700;color:#222;">${esc(u.real_name||'未命名')}
+                                    <span style="font-size:11px;font-weight:500;color:#0f9d76;background:#e6fbf3;border:1px solid #b7f0dc;padding:1px 7px;border-radius:99px;margin-left:4px;">学委</span>
+                                </div>
+                                <div style="font-size:12px;color:#888;margin-top:4px;">${esc(cn)}</div>
+                                <div style="font-size:12px;color:#aaa;margin-top:2px;">账号：${esc(u.username)}</div>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+                            <button class="btn" style="flex:1;background:#f0f4ff;color:#3f5fd0;padding:7px 4px;font-size:12px;border:none;" onclick="resetClassAdminPwd('${u.id}','${escJs(u.real_name||'')}')">重置密码</button>
+                            <button class="btn" style="flex:1;${ubStyle}padding:7px 4px;font-size:12px;border:none;" onclick="unbindClassAdmin('${u.id}')" ${bound?'':'disabled'}>解绑班级</button>
+                            <button class="btn" style="flex:1;background:#fdeeee;color:#d64545;padding:7px 4px;font-size:12px;border:none;" onclick="deleteClassAdmin('${u.id}','${escJs(u.real_name||'')}')">删除</button>
+                        </div>
+                    </div>`;
+                }).join('') + '</div>';
+        }
+
+        async function createClassAdmin() {
+            const cid = document.getElementById('caClass').value;
+            const name = document.getElementById('caName').value.trim();
+            if (!cid) return alert('请先在早自习页面创建班级');
+            if (!name) return alert('请填写学委姓名');
+            try {
+                const res = await fetch('/api/users', {
+                    method:'POST',
+                    headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+                    body: JSON.stringify({
+                        username: document.getElementById('caUser').value.trim(),
+                        password: document.getElementById('caPass').value || '123456',
+                        real_name: name, role: 'class_admin', class_id: cid
+                    })
+                });
+                const d = await res.json();
+                if (!res.ok) throw new Error(d.detail || '创建失败');
+                document.getElementById('caName').value = '';
+                document.getElementById('caUser').value = '';
+                alert('学委账号已创建\n\n姓名：' + name + '\n账号：' + d.username + '\n密码：' + d.password + '\n\n请把账号密码转告本人，首次登录后建议修改。');
+                loadUsers();
+            } catch(e) { alert(e.message); }
+        }
+
+        async function resetClassAdminPwd(id, name) {
+            const pwd = prompt('给「' + name + '」设置新密码（至少4位）：', '123456');
+            if (pwd === null) return;
+            if (pwd.length < 4) return alert('密码至少4位');
+            try {
+                const res = await fetch('/api/users/' + id, {
+                    method:'PUT',
+                    headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+                    body: JSON.stringify({ password: pwd })
+                });
+                const d = await res.json();
+                if (!res.ok) throw new Error(d.detail || '修改失败');
+                alert('密码已重置为：' + pwd);
+            } catch(e) { alert(e.message); }
+        }
+
+        async function unbindClassAdmin(id) {
+            if (!confirm('解绑后该学委将看不到任何班级数据，确定？')) return;
+            try {
+                const res = await fetch('/api/users/' + id, {
+                    method:'PUT',
+                    headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+                    body: JSON.stringify({ class_id: '' })
+                });
+                const d = await res.json();
+                if (!res.ok) throw new Error(d.detail || '解绑失败');
+                loadUsers();
+            } catch(e) { alert(e.message); }
+        }
+
+        async function deleteClassAdmin(id, name) {
+            if (!confirm('确定删除学委「' + name + '」的账号？删除后无法登录。')) return;
+            try {
+                const res = await fetch('/api/users/' + id, { method:'DELETE', headers:{'Authorization':'Bearer '+token} });
+                const d = await res.json();
+                if (!res.ok) throw new Error(d.detail || '删除失败');
+                loadUsers();
+            } catch(e) { alert(e.message); }
         }
 
         function renderCohortTabs() {
@@ -2794,6 +2962,7 @@
                 allUsers = data;
                 renderUsers();
                 renderContacts();
+                if (document.getElementById('classAdminView') && document.getElementById('classAdminView').style.display !== 'none') loadClassAdmins();
                 loadCohorts().then(()=>renderContacts());
             })
             .catch(()=>{ document.getElementById('userList').innerHTML='<div class="empty" style="grid-column:1/-1;">加载失败</div>'; });
@@ -2819,14 +2988,15 @@
         }
 
         function renderUsers() {
+            const sysUsers = allUsers.filter(u=>u.role!=='class_admin');
             const list = document.getElementById('userList');
-            document.getElementById('userCount').textContent = '共 ' + allUsers.length + ' 人';
+            document.getElementById('userCount').textContent = '共 ' + sysUsers.length + ' 人';
             // 全局统计
-            const adminCount = allUsers.filter(u=>u.role==='admin').length;
-            const normalCount = allUsers.length - adminCount;
-            const depts = new Set(allUsers.map(u=>u.department).filter(d=>d));
-            const cohortsSet = new Set(allUsers.map(u=>u.cohort).filter(c=>c));
-            document.getElementById('statTotalUsers').textContent = allUsers.length;
+            const adminCount = sysUsers.filter(u=>u.role==='admin').length;
+            const normalCount = sysUsers.length - adminCount;
+            const depts = new Set(sysUsers.map(u=>u.department).filter(d=>d));
+            const cohortsSet = new Set(sysUsers.map(u=>u.cohort).filter(c=>c));
+            document.getElementById('statTotalUsers').textContent = sysUsers.length;
             document.getElementById('statAdminUsers').textContent = adminCount;
             document.getElementById('statNormalUsers').textContent = normalCount;
             document.getElementById('statDeptCount').textContent = depts.size;
@@ -2838,18 +3008,18 @@
             if (f.type === 'all') { bar.style.display = 'none'; }
             else {
                 bar.style.display = 'flex';
-                if (f.type === 'role') chip.textContent = (f.role === 'admin' ? '管理员' : '普通用户') + '（' + allUsers.filter(u=>u.role===f.role).length + ' 人）';
+                if (f.type === 'role') chip.textContent = (f.role === 'admin' ? '管理员' : '普通用户') + '（' + sysUsers.filter(u=>u.role===f.role).length + ' 人）';
                 else if (f.type === 'deptList') chip.textContent = '按部门浏览';
-                else if (f.type === 'dept') chip.textContent = f.dept + '（' + allUsers.filter(u=>(u.department||'未设置部门')===f.dept).length + ' 人）';
+                else if (f.type === 'dept') chip.textContent = f.dept + '（' + sysUsers.filter(u=>(u.department||'未设置部门')===f.dept).length + ' 人）';
                 else if (f.type === 'cohortList') chip.textContent = '按届别浏览';
-                else if (f.type === 'cohort') chip.textContent = f.cohort + '（' + allUsers.filter(u=>(u.cohort||'未设置届别')===f.cohort).length + ' 人）';
+                else if (f.type === 'cohort') chip.textContent = f.cohort + '（' + sysUsers.filter(u=>(u.cohort||'未设置届别')===f.cohort).length + ' 人）';
             }
-            if (!allUsers.length) { list.innerHTML = '<div class="empty" style="grid-column:1/-1;">暂无用户</div>'; return; }
+            if (!sysUsers.length) { list.innerHTML = '<div class="empty" style="grid-column:1/-1;">暂无用户</div>'; return; }
 
             // 部门概览视图
             if (f.type === 'deptList') {
                 const deptMap = {};
-                allUsers.forEach(u => {
+                sysUsers.forEach(u => {
                     const d = u.department || '未设置部门';
                     (deptMap[d] = deptMap[d] || []).push(u);
                 });
@@ -2879,7 +3049,7 @@
             // 届别概览视图
             if (f.type === 'cohortList') {
                 const cohortMap = {};
-                allUsers.forEach(u => {
+                sysUsers.forEach(u => {
                     const c = u.cohort || '未设置届别';
                     (cohortMap[c] = cohortMap[c] || []).push(u);
                 });
@@ -2907,10 +3077,10 @@
             }
 
             // 筛选
-            let users = allUsers;
-            if (f.type === 'role') users = allUsers.filter(u=>u.role===f.role);
-            else if (f.type === 'dept') users = allUsers.filter(u=>(u.department||'未设置部门')===f.dept);
-            else if (f.type === 'cohort') users = allUsers.filter(u=>(u.cohort||'未设置届别')===f.cohort);
+            let users = sysUsers;
+            if (f.type === 'role') users = sysUsers.filter(u=>u.role===f.role);
+            else if (f.type === 'dept') users = sysUsers.filter(u=>(u.department||'未设置部门')===f.dept);
+            else if (f.type === 'cohort') users = sysUsers.filter(u=>(u.cohort||'未设置届别')===f.cohort);
             if (!users.length) { list.innerHTML = '<div class="empty" style="grid-column:1/-1;">暂无用户</div>'; return; }
 
             // 按部门分组（横向排版：每部门一列）

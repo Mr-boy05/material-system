@@ -346,6 +346,49 @@ def init_db():
     """)
     c.execute("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)")
 
+    # 早自习：班级
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS early_classes (
+            id TEXT PRIMARY KEY,
+            class_name TEXT NOT NULL,
+            grade TEXT DEFAULT '',
+            major TEXT DEFAULT '',
+            headcount INTEGER DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    # 早自习：班级学生名册
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS early_students (
+            id TEXT PRIMARY KEY,
+            class_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            student_no TEXT DEFAULT '',
+            status TEXT DEFAULT 'active',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    c.execute("CREATE INDEX IF NOT EXISTS idx_early_students_class ON early_students(class_id)")
+    # 早自习：每日上报（一班一天一条）
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS early_reports (
+            id TEXT PRIMARY KEY,
+            class_id TEXT NOT NULL,
+            report_date TEXT NOT NULL,
+            should_count INTEGER DEFAULT 0,
+            actual_count INTEGER DEFAULT 0,
+            abnormal TEXT DEFAULT '[]',
+            note TEXT DEFAULT '',
+            submitter_id TEXT DEFAULT '',
+            submitter_name TEXT DEFAULT '',
+            is_late INTEGER DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(class_id, report_date)
+        )
+    """)
+    c.execute("CREATE INDEX IF NOT EXISTS idx_early_reports_date ON early_reports(report_date)")
+
     # 物资表
     c.execute("""
         CREATE TABLE IF NOT EXISTS materials (
@@ -587,6 +630,8 @@ def init_db():
     # 用户审核状态：approved=正常, pending=待审核, rejected=已拒绝, disabled=已禁用
     add_column_if_not_exists("users", "status", "TEXT DEFAULT 'approved'")
     add_column_if_not_exists("sessions", "device", "TEXT DEFAULT 'pc'")
+    # 学委账号绑定的班级（early_classes.id）
+    add_column_if_not_exists("users", "class_id", "TEXT DEFAULT ''")
     add_column_if_not_exists("activities", "extra_fields", "TEXT DEFAULT '{}'")
     add_column_if_not_exists("attendance", "extra_fields", "TEXT DEFAULT '{}'")
     add_column_if_not_exists("attendance", "leave", "TEXT DEFAULT '[]'")
@@ -686,6 +731,7 @@ class UserCreateRequest(BaseModel):
     department: str = ""
     cohort: str = ""
     role: str = "user"
+    class_id: str = ""
 
 class UserUpdateRequest(BaseModel):
     username: Optional[str] = None
@@ -696,6 +742,7 @@ class UserUpdateRequest(BaseModel):
     cohort: Optional[str] = None
     role: Optional[str] = None
     password: Optional[str] = None
+    class_id: Optional[str] = None
 
 class MaterialCreate(BaseModel):
     name: str
@@ -794,7 +841,7 @@ def get_current_user(authorization: str = Header(None), token: str = Query(None)
     cur.execute("SELECT 1 FROM sessions WHERE token = ?", (jwt_token,))
     if cur.fetchone() is None:
         raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
-    cur.execute("SELECT id, username, real_name, phone, email, department, cohort, role, status FROM users WHERE id = ?", (user_id,))
+    cur.execute("SELECT id, username, real_name, phone, email, department, cohort, role, class_id, status FROM users WHERE id = ?", (user_id,))
     user = cur.fetchone()
     if user is None:
         raise credentials_exception
@@ -867,11 +914,19 @@ def login(req: LoginRequest, conn=Depends(get_db)):
     cur.execute("DELETE FROM sessions WHERE user_id = ? AND device = ?", (user["id"], device))
     cur.execute("INSERT INTO sessions (token, user_id, device) VALUES (?, ?, ?)", (access_token, user["id"], device))
     conn.commit()
+    early_class_name = ""
+    if (user["class_id"] or ""):
+        cur.execute("SELECT class_name FROM early_classes WHERE id = ?", (user["class_id"],))
+        _ec = cur.fetchone()
+        if _ec:
+            early_class_name = _ec["class_name"]
     return {
         "token": access_token,
         "user_id": user["id"],
         "username": user["username"],
         "real_name": user["real_name"],
+        "class_id": user["class_id"] or "",
+        "class_name": early_class_name,
         "phone": user["phone"],
         "email": user["email"],
         "department": user["department"],
@@ -984,7 +1039,7 @@ def list_users(conn=Depends(get_db), user=Depends(get_current_user)):
     """通讯录：所有登录成员都可查看；增删改仍限管理员"""
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, username, real_name, phone, email, department, cohort, role, status, created_at
+        SELECT id, username, real_name, phone, email, department, cohort, role, status, class_id, created_at
         FROM users ORDER BY created_at DESC
     """)
     return [dict(u) for u in cur.fetchall()]
@@ -1027,10 +1082,12 @@ def create_user(req: UserCreateRequest, conn=Depends(get_db), user=Depends(get_c
     if not real_name:
         real_name = username
     user_id = str(uuid.uuid4())
+    if req.role == "class_admin" and not (req.class_id or "").strip():
+        raise HTTPException(status_code=400, detail="学委账号必须绑定班级")
     cur.execute("""
-        INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, role, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')
-    """, (user_id, username, hash_password(password), real_name, req.phone, req.email, req.department, req.cohort, req.role))
+        INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, role, class_id, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')
+    """, (user_id, username, hash_password(password), real_name, req.phone, req.email, req.department, req.cohort, req.role, (req.class_id or "").strip()))
     conn.commit()
     return {"success": True, "message": "用户创建成功", "user_id": user_id,
             "username": username, "password": password}
@@ -1070,10 +1127,13 @@ def update_user(user_id: str, req: UserUpdateRequest, conn=Depends(get_db), user
         updates.append("cohort = ?")
         params.append(req.cohort)
     if req.role is not None:
-        if req.role not in ("admin", "user"):
-            raise HTTPException(status_code=400, detail="角色只能是 admin 或 user")
+        if req.role not in ("admin", "user", "class_admin"):
+            raise HTTPException(status_code=400, detail="角色只能是 admin、user 或 class_admin")
         updates.append("role = ?")
         params.append(req.role)
+    if req.class_id is not None:
+        updates.append("class_id = ?")
+        params.append((req.class_id or "").strip())
     if req.password is not None:
         if len(req.password) < 4:
             raise HTTPException(status_code=400, detail="密码至少4位")
@@ -4131,6 +4191,440 @@ def mobile_login():
 @app.get("/m/scan.html")
 def mobile_scan():
     return FileResponse("static/m/scan.html")
+
+
+@app.get("/api/early/template")
+def early_student_template(class_id: str = "", conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以下载模板")
+    output = BytesIO()
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "学生名册"
+    headers = ["姓名*", "学号"]
+    for col, h in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=h)
+        cell.font = openpyxl.styles.Font(bold=True, color="FFFFFF", size=11)
+        cell.fill = openpyxl.styles.PatternFill(start_color="0EA5A4", end_color="0EA5A4", fill_type="solid")
+        cell.alignment = openpyxl.styles.Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 24
+    ws.column_dimensions["A"].width = 20
+    ws.column_dimensions["B"].width = 22
+    ws.freeze_panes = "A2"
+
+    ws2 = wb.create_sheet("填写说明")
+    notes = [
+        "早自习学生名册 · 填写说明",
+        "",
+        "1. 只在「学生名册」这张表的第 2 行往下填，一人一行。",
+        "2. 姓名必填；学号选填，用于核对身份。",
+        "3. 不要改动第 1 行表头，也不要删除本说明页。",
+        "4. 一次可以填整班名单，导入后追加到该班名册，重复姓名会自动跳过。",
+        "5. 导入后请到「班级管理」核对应到人数，必要时手动修改。",
+    ]
+    for i, n in enumerate(notes, 1):
+        c = ws2.cell(row=i, column=1, value=n)
+        if i == 1:
+            c.font = openpyxl.styles.Font(bold=True, size=13)
+    ws2.column_dimensions["A"].width = 62
+
+    wb.save(output)
+    output.seek(0)
+    fname = quote("早自习学生名册模板.xlsx")
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename*=UTF-8''" + fname}
+    )
+
+
+@app.post("/api/early/classes/{class_id}/students/import")
+def early_student_import(class_id: str, file: UploadFile = File(...), conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以导入名册")
+    cur = conn.cursor()
+    cur.execute("SELECT id, class_name FROM early_classes WHERE id = ?", (class_id,))
+    cls = cur.fetchone()
+    if not cls:
+        raise HTTPException(status_code=404, detail="班级不存在")
+
+    raw = file.file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="文件为空")
+    name = (file.filename or "").lower()
+    rows = []
+
+    if name.endswith(".csv"):
+        text = None
+        for enc in ("utf-8-sig", "gbk", "utf-8"):
+            try:
+                text = raw.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        if text is None:
+            raise HTTPException(status_code=400, detail="CSV 编码无法识别，请另存为 UTF-8 或 xlsx")
+        import csv as _csv
+        rows = [list(r) for r in _csv.reader(io.StringIO(text))]
+    elif name.endswith((".xlsx", ".xlsm")):
+        try:
+            wb = openpyxl.load_workbook(BytesIO(raw), read_only=True, data_only=True)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Excel 文件无法解析，请确认未加密且格式正确")
+        ws = wb["学生名册"] if "学生名册" in wb.sheetnames else wb.worksheets[0]
+        rows = [list(r) for r in ws.iter_rows(values_only=True)]
+        wb.close()
+    else:
+        raise HTTPException(status_code=400, detail="只支持 .xlsx 或 .csv 文件")
+
+    cur.execute("SELECT name, student_no FROM early_students WHERE class_id = ?", (class_id,))
+    existing = set()
+    for r in cur.fetchall():
+        existing.add((r["name"] or "").strip())
+        if (r["student_no"] or "").strip():
+            existing.add((r["name"] or "").strip() + "|" + (r["student_no"] or "").strip())
+
+    added, duplicated, invalid = 0, 0, 0
+    for idx, row in enumerate(rows, 1):
+        if idx == 1:
+            continue
+        if not row:
+            continue
+        nm = str(row[0]).strip() if len(row) > 0 and row[0] is not None else ""
+        no = str(row[1]).strip() if len(row) > 1 and row[1] is not None else ""
+        if not nm:
+            continue
+        if nm.startswith("填写说明") or nm.startswith("早自习学生名册") or nm[0].isdigit() and len(nm) > 6:
+            continue
+        if len(nm) > 20:
+            invalid += 1
+            continue
+        key = nm + ("|" + no if no else "")
+        if nm in existing or key in existing:
+            duplicated += 1
+            continue
+        cur.execute("INSERT INTO early_students (id, class_id, name, student_no) VALUES (?, ?, ?, ?)",
+                    (str(uuid.uuid4()), class_id, nm, no))
+        existing.add(nm)
+        if no:
+            existing.add(key)
+        added += 1
+        if added > 2000:
+            break
+
+    # 若班级应到人数为 0，用导入后的名册人数补齐
+    if added:
+        cur.execute("SELECT COUNT(*) AS c FROM early_students WHERE class_id = ? AND status != 'left'", (class_id,))
+        total = cur.fetchone()["c"]
+        cur.execute("SELECT headcount FROM early_classes WHERE id = ?", (class_id,))
+        hc = cur.fetchone()["headcount"]
+        if not hc:
+            cur.execute("UPDATE early_classes SET headcount = ? WHERE id = ?", (total, class_id))
+    conn.commit()
+    return {"success": True, "added": added, "duplicated": duplicated,
+            "invalid": invalid, "class_name": cls["class_name"]}
+
+
+@app.get("/zaoxi")
+def zaoxi_page():
+    return FileResponse("static/zaoxi.html")
+
+# ==================== 早自习检查模块 ====================
+class EarlyClassCreate(BaseModel):
+    class_name: str
+    grade: str = ""
+    major: str = ""
+    headcount: int = 0
+
+
+class EarlyClassUpdate(BaseModel):
+    class_name: Optional[str] = None
+    grade: Optional[str] = None
+    major: Optional[str] = None
+    headcount: Optional[int] = None
+
+
+class EarlyStudentsImport(BaseModel):
+    students: List[dict] = []
+
+
+class EarlyReportCreate(BaseModel):
+    class_id: str
+    report_date: str = ""
+    actual_count: int = 0
+    abnormal: List[dict] = []
+    note: str = ""
+
+
+def _early_class_scope(cur, user, class_id):
+    """校验当前用户对该班级的访问权限，返回班级行"""
+    cur.execute("SELECT * FROM early_classes WHERE id = ?", (class_id,))
+    cls = cur.fetchone()
+    if not cls:
+        raise HTTPException(status_code=404, detail="班级不存在")
+    role = user["role"]
+    if role == "admin":
+        return cls
+    if role == "class_admin":
+        if (user["class_id"] or "") != class_id:
+            raise HTTPException(status_code=403, detail="只能查看本班数据")
+        return cls
+    if role == "user":
+        return cls
+    raise HTTPException(status_code=403, detail="无权访问")
+
+
+@app.get("/api/early/classes")
+def early_class_list(conn=Depends(get_db), user=Depends(get_current_user)):
+    cur = conn.cursor()
+    if user["role"] == "class_admin":
+        cur.execute("SELECT * FROM early_classes WHERE id = ?", (user["class_id"] or "",))
+    else:
+        cur.execute("SELECT * FROM early_classes ORDER BY grade DESC, class_name ASC")
+    rows = [dict(r) for r in cur.fetchall()]
+    today = datetime.now().strftime("%Y-%m-%d")
+    for r in rows:
+        cur.execute("SELECT should_count, actual_count, abnormal FROM early_reports WHERE class_id = ? AND report_date = ?", (r["id"], today))
+        rep = cur.fetchone()
+        r["today_reported"] = rep is not None
+        r["today_should"] = rep["should_count"] if rep else r["headcount"]
+        r["today_actual"] = rep["actual_count"] if rep else None
+        try:
+            r["today_abnormal"] = json.loads(rep["abnormal"]) if rep else []
+        except Exception:
+            r["today_abnormal"] = []
+    return rows
+
+
+@app.post("/api/early/classes")
+def early_class_create(req: EarlyClassCreate, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以建班")
+    name = (req.class_name or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="请填写班级名称")
+    cur = conn.cursor()
+    cur.execute("SELECT id FROM early_classes WHERE class_name = ?", (name,))
+    if cur.fetchone():
+        raise HTTPException(status_code=400, detail="该班级已存在")
+    cid = str(uuid.uuid4())
+    cur.execute("INSERT INTO early_classes (id, class_name, grade, major, headcount) VALUES (?, ?, ?, ?, ?)",
+                (cid, name, req.grade, req.major, max(0, int(req.headcount))))
+    conn.commit()
+    return {"success": True, "id": cid}
+
+
+@app.put("/api/early/classes/{class_id}")
+def early_class_update(class_id: str, req: EarlyClassUpdate, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以修改班级")
+    cur = conn.cursor()
+    cur.execute("SELECT id FROM early_classes WHERE id = ?", (class_id,))
+    if not cur.fetchone():
+        raise HTTPException(status_code=404, detail="班级不存在")
+    sets, params = [], []
+    if req.class_name is not None:
+        sets.append("class_name = ?")
+        params.append(req.class_name.strip())
+    if req.grade is not None:
+        sets.append("grade = ?")
+        params.append(req.grade)
+    if req.major is not None:
+        sets.append("major = ?")
+        params.append(req.major)
+    if req.headcount is not None:
+        sets.append("headcount = ?")
+        params.append(max(0, int(req.headcount)))
+    if sets:
+        params.append(class_id)
+        cur.execute("UPDATE early_classes SET " + ", ".join(sets) + " WHERE id = ?", params)
+        conn.commit()
+    return {"success": True}
+
+
+@app.delete("/api/early/classes/{class_id}")
+def early_class_delete(class_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以删除班级")
+    cur = conn.cursor()
+    cur.execute("DELETE FROM early_students WHERE class_id = ?", (class_id,))
+    cur.execute("DELETE FROM early_reports WHERE class_id = ?", (class_id,))
+    cur.execute("DELETE FROM early_classes WHERE id = ?", (class_id,))
+    conn.commit()
+    return {"success": True}
+
+
+@app.get("/api/early/classes/{class_id}/students")
+def early_student_list(class_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
+    cur = conn.cursor()
+    _early_class_scope(cur, user, class_id)
+    cur.execute("SELECT * FROM early_students WHERE class_id = ? AND status != 'left' ORDER BY name", (class_id,))
+    return [dict(r) for r in cur.fetchall()]
+
+
+@app.post("/api/early/classes/{class_id}/students")
+def early_student_add(class_id: str, req: EarlyStudentsImport, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以维护名册")
+    cur = conn.cursor()
+    cur.execute("SELECT id FROM early_classes WHERE id = ?", (class_id,))
+    if not cur.fetchone():
+        raise HTTPException(status_code=404, detail="班级不存在")
+    added = 0
+    for item in req.students:
+        name = (item.get("name") or "").strip()
+        if not name:
+            continue
+        cur.execute("INSERT INTO early_students (id, class_id, name, student_no) VALUES (?, ?, ?, ?)",
+                    (str(uuid.uuid4()), class_id, name, (item.get("student_no") or "").strip()))
+        added += 1
+    conn.commit()
+    return {"success": True, "added": added}
+
+
+@app.delete("/api/early/students/{student_id}")
+def early_student_delete(student_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以维护名册")
+    cur = conn.cursor()
+    cur.execute("DELETE FROM early_students WHERE id = ?", (student_id,))
+    conn.commit()
+    return {"success": True}
+
+
+@app.get("/api/early/report")
+def early_report_get(class_id: str = "", date: str = "", conn=Depends(get_db), user=Depends(get_current_user)):
+    cur = conn.cursor()
+    target = (date or datetime.now().strftime("%Y-%m-%d"))[:10]
+    if class_id:
+        cls = _early_class_scope(cur, user, class_id)
+    else:
+        if user["role"] != "class_admin":
+            raise HTTPException(status_code=400, detail="请指定班级")
+        cur.execute("SELECT * FROM early_classes WHERE id = ?", (user["class_id"] or "",))
+        cls = cur.fetchone()
+        if not cls:
+            raise HTTPException(status_code=400, detail="该账号尚未绑定班级")
+    cur.execute("SELECT * FROM early_reports WHERE class_id = ? AND report_date = ?", (cls["id"], target))
+    rep = cur.fetchone()
+    out = {"class": dict(cls), "date": target, "report": None}
+    if rep:
+        d = dict(rep)
+        try:
+            d["abnormal"] = json.loads(d.get("abnormal") or "[]")
+        except Exception:
+            d["abnormal"] = []
+        out["report"] = d
+    return out
+
+
+@app.post("/api/early/report")
+def early_report_save(req: EarlyReportCreate, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] not in ("admin", "class_admin"):
+        raise HTTPException(status_code=403, detail="只有管理员或学委可以上报")
+    cur = conn.cursor()
+    cls = _early_class_scope(cur, user, req.class_id)
+    target = (req.report_date or datetime.now().strftime("%Y-%m-%d"))[:10]
+    should = int(cls["headcount"] or 0)
+    actual = max(0, int(req.actual_count))
+    if should and actual > should:
+        raise HTTPException(status_code=400, detail="实到人数不能大于应到人数")
+    cur.execute("SELECT name FROM early_students WHERE class_id = ?", (req.class_id,))
+    roster = set(r["name"] for r in cur.fetchall())
+    abnormal = []
+    for item in (req.abnormal or []):
+        name = (item.get("name") or "").strip()
+        typ = (item.get("type") or "").strip()
+        if not name or not typ:
+            continue
+        if roster and name not in roster:
+            raise HTTPException(status_code=400, detail="异常人员不在本班名册中：" + name)
+        abnormal.append({"name": name, "type": typ})
+    now = datetime.now()
+    is_late = 1 if (target == now.strftime("%Y-%m-%d") and now.hour >= 10) else 0
+    cur.execute("""
+        INSERT INTO early_reports (id, class_id, report_date, should_count, actual_count, abnormal, note, submitter_id, submitter_name, is_late, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(class_id, report_date) DO UPDATE SET
+            should_count = excluded.should_count,
+            actual_count = excluded.actual_count,
+            abnormal = excluded.abnormal,
+            note = excluded.note,
+            submitter_id = excluded.submitter_id,
+            submitter_name = excluded.submitter_name,
+            is_late = excluded.is_late,
+            updated_at = CURRENT_TIMESTAMP
+    """, (str(uuid.uuid4()), req.class_id, target, should, actual,
+          json.dumps(abnormal, ensure_ascii=False), req.note or "",
+          user["id"], user["real_name"], is_late))
+    conn.commit()
+    return {"success": True, "date": target, "is_late": is_late}
+
+
+@app.get("/api/early/summary")
+def early_summary(date: str = "", conn=Depends(get_db), user=Depends(get_current_user)):
+    cur = conn.cursor()
+    target = (date or datetime.now().strftime("%Y-%m-%d"))[:10]
+    if user["role"] == "class_admin":
+        cur.execute("SELECT * FROM early_classes WHERE id = ?", (user["class_id"] or "",))
+    else:
+        cur.execute("SELECT * FROM early_classes ORDER BY grade DESC, class_name ASC")
+    classes = [dict(c) for c in cur.fetchall()]
+    d = datetime.strptime(target, "%Y-%m-%d")
+    week_start = (d - timedelta(days=d.weekday())).strftime("%Y-%m-%d")
+    out = []
+    for c in classes:
+        cur.execute("SELECT * FROM early_reports WHERE class_id = ? AND report_date = ?", (c["id"], target))
+        rep = cur.fetchone()
+        cur.execute("SELECT abnormal FROM early_reports WHERE class_id = ? AND report_date >= ? AND report_date <= ?",
+                    (c["id"], week_start, target))
+        week_absent = 0
+        for w in cur.fetchall():
+            try:
+                week_absent += len(json.loads(w["abnormal"] or "[]"))
+            except Exception:
+                pass
+        item = {
+            "class_id": c["id"],
+            "class_name": c["class_name"],
+            "grade": c["grade"],
+            "headcount": c["headcount"],
+            "reported": rep is not None,
+            "should": rep["should_count"] if rep else c["headcount"],
+            "actual": rep["actual_count"] if rep else None,
+            "rate": round(rep["actual_count"] * 100.0 / rep["should_count"], 1) if rep and rep["should_count"] else None,
+            "is_late": rep["is_late"] if rep else None,
+            "submitter_name": rep["submitter_name"] if rep else "",
+            "abnormal": [],
+            "week_absent": week_absent,
+        }
+        if rep:
+            try:
+                item["abnormal"] = json.loads(rep["abnormal"] or "[]")
+            except Exception:
+                item["abnormal"] = []
+        out.append(item)
+    return {"date": target, "week_start": week_start, "classes": out}
+
+
+@app.get("/api/early/trend")
+def early_trend(class_id: str = "", days: int = 7, conn=Depends(get_db), user=Depends(get_current_user)):
+    cur = conn.cursor()
+    if class_id:
+        cls = _early_class_scope(cur, user, class_id)
+    elif user["role"] == "class_admin":
+        cur.execute("SELECT * FROM early_classes WHERE id = ?", (user["class_id"] or "",))
+        cls = cur.fetchone()
+        if not cls:
+            raise HTTPException(status_code=400, detail="该账号尚未绑定班级")
+    else:
+        raise HTTPException(status_code=400, detail="请指定班级")
+    days = max(1, min(60, int(days)))
+    start = (datetime.now() - timedelta(days=days - 1)).strftime("%Y-%m-%d")
+    cur.execute("SELECT report_date, should_count, actual_count FROM early_reports WHERE class_id = ? AND report_date >= ? ORDER BY report_date",
+                (cls["id"], start))
+    return [dict(r) for r in cur.fetchall()]
+
 
 # ==================== 超期未归还提醒（后台定时任务） ====================
 def overdue_reminder_worker():
