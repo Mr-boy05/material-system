@@ -743,7 +743,7 @@ def init_db():
         (6, 1, 6, "繁花", "舞蹈", "赵曼琪、华诗琦", "26级物联网工程3班、26级大数据管理与应用2班"),
         (7, 2, 7, "听海", "演唱", "杨镇语", "25级物联网工程1班"),
         (8, 2, 8, "如果呢", "演唱", "孙璇", "24级大数据管理与应用1班"),
-        (9, 2, 9, "最初的记忆", "演唱", "易敏、吴恩熙", "26级物联网工程5班、26级大数据管理与应用2班"),
+        (9, 2, 9, "最初的记忆", "演唱", "易敏、吴恩熙", "26级物联网工程5班、26级城市管理1班"),
         (10, 2, 10, "Strategy", "舞蹈", "符思格、黄依朵", "26级计算机科学与技术1班、25级计算机科学与技术4班"),
         (11, 2, 11, "轨迹", "演唱", "刘鑫", "24级物联网工程贯通3班"),
         (12, 2, 12, "至少还有你", "演唱", "姚慧联、高樱", "26级计算机科学与技术5班、26级计算机科学与技术1班"),
@@ -759,13 +759,13 @@ def init_db():
         c.executemany("INSERT INTO vote_programs (id, round, seq, title, ptype, performers, classes) VALUES (?,?,?,?,?,?,?)", programs)
 
     # 存量库校正：按 (round, seq) 覆盖标题/类别/表演人员，保留原 id 与班级、不影响已投记录
-    SEED_VER = "4"
+    SEED_VER = "5"
     c.execute("SELECT value FROM config WHERE key = 'vote_program_seed_ver'")
     _v = c.fetchone()
     if (not _v) or str(tuple(_v)[0]) != SEED_VER:
         for _pid, _rd, _sq, _ti, _pt, _pf, _cl in programs:
-            c.execute("UPDATE vote_programs SET title = ?, ptype = ?, performers = ? WHERE round = ? AND seq = ?",
-                      (_ti, _pt, _pf, _rd, _sq))
+            c.execute("UPDATE vote_programs SET title = ?, ptype = ?, performers = ?, classes = ? WHERE round = ? AND seq = ?",
+                      (_ti, _pt, _pf, _cl, _rd, _sq))
             if c.rowcount == 0:
                 c.execute("INSERT INTO vote_programs (round, seq, title, ptype, performers, classes) VALUES (?,?,?,?,?,?)",
                           (_rd, _sq, _ti, _pt, _pf, _cl))
