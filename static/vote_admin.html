@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>投票管理 · 2026青春歌舞秀</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(168deg,#FDF8EF 0%,#FAF0DC 42%,#F6E6C9 100%);
+    min-height:100vh;color:#3D2E1A;padding:34px 18px 60px;
+  }
+  .wrap{max-width:780px;margin:0 auto}
+
+  header{text-align:center;margin-bottom:26px}
+  .brand{
+    display:inline-block;font-size:12.5px;letter-spacing:2px;color:#A8874F;
+    border:1px solid rgba(168,135,79,.34);border-radius:20px;padding:4px 14px;margin-bottom:14px;
+  }
+  h1{
+    font-size:27px;letter-spacing:4px;font-weight:800;
+    background:linear-gradient(180deg,#6B4A1E,#B0813A);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{font-size:13px;color:#8C7550;margin-top:10px;line-height:1.7}
+
+  .search{
+    display:flex;gap:10px;background:#fff;
+    border:1px solid rgba(206,172,108,.46);border-radius:16px;
+    padding:8px 8px 8px 18px;box-shadow:0 10px 30px rgba(160,120,60,.09);
+  }
+  .search input{
+    flex:1;min-width:0;border:none;outline:none;background:transparent;
+    font-size:16px;color:#3D2E1A;font-family:inherit;
+  }
+  .search input::placeholder{color:#BCA782;font-size:14px}
+  .search button{
+    border:none;cursor:pointer;border-radius:11px;padding:12px 26px;
+    font-size:15px;font-weight:600;letter-spacing:1px;color:#fff;font-family:inherit;
+    background:linear-gradient(135deg,#D5A94F,#B0813A);
+    box-shadow:0 6px 16px rgba(176,129,58,.3);transition:.2s;
+  }
+  .search button:hover{filter:brightness(1.06)}
+  .search button:active{transform:scale(.97)}
+  .search button:disabled{opacity:.6;cursor:default}
+
+  #result{margin-top:22px}
+
+  .hint{
+    text-align:center;font-size:13.5px;color:#A08A66;padding:30px 16px;
+    line-height:1.9;background:rgba(255,255,255,.5);border-radius:14px;
+  }
+  .hint b{color:#8A6A38}
+
+  .summary{
+    font-size:13.5px;color:#8C7550;margin:0 0 12px 4px;
+  }
+  .summary b{color:#B0813A;font-size:15px}
+
+  .card{
+    background:#fff;border:1px solid rgba(206,172,108,.36);border-radius:16px;
+    padding:16px 18px;margin-bottom:13px;box-shadow:0 8px 24px rgba(160,120,60,.07);
+  }
+  .card .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .round{
+    font-size:12px;font-weight:700;letter-spacing:.5px;padding:3px 10px;border-radius:8px;
+  }
+  .r1{background:#FDEEE0;color:#C1743A}
+  .r2{background:#E8F1E4;color:#5E7F45}
+  .r3{background:#F1E9F7;color:#7B5C93}
+  .nm{font-size:16px;font-weight:700}
+  .tm{font-size:12.5px;color:#A8916C;font-variant-numeric:tabular-nums}
+  .del{
+    margin-left:auto;border:1px solid rgba(200,90,70,.36);background:#FFF6F4;color:#C0543C;
+    font-size:13px;padding:7px 14px;border-radius:9px;cursor:pointer;font-family:inherit;transition:.18s;
+  }
+  .del:hover{background:#FBEAE5}
+  .del:active{transform:scale(.96)}
+
+  .progs{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+  .pg{
+    font-size:13px;background:#FBF5E9;border:1px solid rgba(206,172,108,.34);
+    color:#7A5C2E;border-radius:9px;padding:6px 11px;line-height:1.3;
+  }
+  .pg i{font-style:normal;color:#B39A6F;margin-right:4px;font-variant-numeric:tabular-nums}
+  .meta{font-size:12px;color:#B3A184;margin-top:11px;letter-spacing:.3px}
+
+  .danger{
+    margin-top:34px;background:rgba(255,255,255,.72);border:1px dashed rgba(196,140,110,.5);
+    border-radius:16px;padding:18px 20px;
+  }
+  .danger h3{font-size:14.5px;color:#A9563F;letter-spacing:1px}
+  .danger p{font-size:12.5px;color:#98815F;margin-top:7px;line-height:1.7}
+  .danger .row{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
+  .danger select,.danger input{
+    border:1px solid rgba(206,172,108,.5);background:#fff;border-radius:10px;
+    padding:10px 12px;font-size:13.5px;font-family:inherit;color:#3D2E1A;outline:none;
+  }
+  .danger select{cursor:pointer}
+  .danger input{flex:1;min-width:130px}
+  .ghost{
+    border:1px solid rgba(169,86,63,.4);background:#fff;color:#A9563F;
+    padding:10px 20px;border-radius:10px;font-size:13.5px;cursor:pointer;font-family:inherit;
+  }
+  .ghost:hover{background:#FDF2EF}
+
+  #toast{
+    position:fixed;left:50%;top:26px;transform:translate(-50%,-24px);
+    background:rgba(61,46,26,.94);color:#fff;font-size:13.5px;
+    padding:11px 22px;border-radius:11px;opacity:0;pointer-events:none;
+    transition:.28s;z-index:99;max-width:88vw;text-align:center;line-height:1.5;
+  }
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  #toast.ok{background:rgba(74,124,72,.95)}
+
+  @media(max-width:480px){
+    body{padding:22px 13px 46px}
+    h1{font-size:21px;letter-spacing:2px}
+    .search{padding:6px 6px 6px 14px}
+    .search button{padding:11px 18px;font-size:14px}
+    .card{padding:14px}
+    .del{margin-left:0;width:100%}
+    .nm{flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">重庆超大城市数字化治理学院</div>
+    <h1>投票管理后台</h1>
+    <p class="sub">输入投票人姓名，查看 TA 投了哪些节目<br>删除记录后，该手机即可重新投票</p>
+  </header>
+
+  <div class="search">
+    <input id="name" placeholder="输入投票人的中文姓名，例如：张三" autocomplete="off" maxlength="20">
+    <button id="btn">查询</button>
+  </div>
+
+  <div id="result">
+    <div class="hint">投票时已让观众填写姓名<br>输入姓名即可查到 <b>投了哪一轮、哪几个节目</b></div>
+  </div>
+
+  <div class="danger">
+    <h3>清空投票数据</h3>
+    <p>彩排或测试结束后重置用。清空后所有人可重新投票，数据不可恢复，请谨慎操作。</p>
+    <div class="row">
+      <select id="rnd">
+        <option value="1">清空第一轮</option>
+        <option value="2">清空第二轮</option>
+        <option value="3">清空第三轮</option>
+        <option value="0">清空全部</option>
+      </select>
+      <input id="key" placeholder="管理口令" autocomplete="off">
+      <button id="btnClear" class="ghost">清空</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const RN = {1:'第一轮', 2:'第二轮', 3:'第三轮'};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let toastTimer = null;
+function toast(msg, ok){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'on' + (ok ? ' ok' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.className = ''; }, 2400);
+}
+
+function fmtTime(s){
+  if (!s) return '';
+  const d = new Date(s.replace(' ', 'T') + (s.length <= 19 ? '' : ''));
+  if (isNaN(d)) return s;
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+async function lookup(){
+  const nm = ($('name').value || '').replace(/\s+/g, '');
+  if (nm.length < 2){ toast('请填写完整的姓名'); $('name').focus(); return; }
+  const btn = $('btn');
+  btn.disabled = true; btn.textContent = '查询中';
+  try {
+    const res = await fetch('/api/vote/admin/lookup?name=' + encodeURIComponent(nm));
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok) throw new Error(data.detail || '查询失败');
+    render(data);
+  } catch(e){
+    toast(e.message || '查询失败');
+  } finally {
+    btn.disabled = false; btn.textContent = '查询';
+  }
+}
+
+function render(data){
+  const box = $('result');
+  if (!data.count){
+    box.innerHTML = `<div class="hint">没有找到「<b>${esc(data.name)}</b>」的投票记录<br>
+      可能是姓名写法不同（如加了空格），或 TA 还没有投票</div>`;
+    return;
+  }
+  const rounds = data.rounds.map(r => RN[r]).join('、');
+  box.innerHTML = `
+    <div class="summary">「${esc(data.name)}」共 <b>${data.count}</b> 条投票记录 · ${esc(rounds)}</div>
+    ${data.records.map(r => `
+      <div class="card">
+        <div class="hd">
+          <span class="round r${r.round}">${RN[r.round] || ('第' + r.round + '轮')}</span>
+          <span class="nm">${esc(r.voter_name || data.name)}</span>
+          <span class="tm">${fmtTime(r.created_at)}</span>
+          <button class="del" data-id="${esc(r.id)}" data-nm="${esc(r.voter_name || data.name)}" data-rd="${RN[r.round] || r.round}">删除记录</button>
+        </div>
+        <div class="progs">
+          ${(r.programs || []).map(p => `<span class="pg"><i>${String(p.seq).padStart(2,'0')}</i>《${esc(p.title)}》${p.ptype ? ' · ' + esc(p.ptype) : ''}</span>`).join('')}
+        </div>
+        <div class="meta">设备尾号 ${esc(r.device_short)} · IP ${esc(r.ip || '-')}</div>
+      </div>`).join('')}
+  `;
+
+  box.querySelectorAll('.del').forEach(b => {
+    b.onclick = () => doDelete(b.dataset.id, b.dataset.nm, b.dataset.rd);
+  });
+}
+
+async function doDelete(id, nm, rd){
+  const key = prompt(`确定删除「${nm}」${rd}的投票记录？\n删除后该手机可以重新投票。\n\n请输入管理口令：`);
+  if (key === null) return;
+  try {
+    const res = await fetch('/api/vote/admin/delete', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({record_id: id, key: key.trim()})
+    });
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok) throw new Error(data.detail || '删除失败');
+    toast(`已删除，${nm} 可以重新投${rd}了`, true);
+    lookup();
+  } catch(e){
+    toast(e.message || '删除失败');
+  }
+}
+
+$('btnClear').onclick = async () => {
+  const rnd = parseInt($('rnd').value, 10);
+  const label = rnd ? RN[rnd] : '全部';
+  const key = ($('key').value || '').trim();
+  if (!key){ toast('请输入管理口令'); $('key').focus(); return; }
+  if (!confirm(`确定清空${label}的投票数据？此操作不可恢复。`)) return;
+  try {
+    const res = await fetch('/api/vote/admin/reset', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({key, round: rnd})
+    });
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok) throw new Error(data.detail || '清空失败');
+    toast(`已清空${label}的投票数据`, true);
+    lookup();
+  } catch(e){
+    toast(e.message || '清空失败');
+  }
+};
+
+$('btn').onclick = lookup;
+$('name').addEventListener('keydown', e => { if (e.key === 'Enter') lookup(); });
+
+// 支持 /vote-admin?name=张三 直接带出结果
+(function autoQuery(){
+  const q = new URLSearchParams(location.search).get('name');
+  if (q){ $('name').value = q; lookup(); }
+})();
+</script>
+</body>
+</html>

@@ -26,25 +26,23 @@ body::before{
 .app{height:100vh;display:flex;flex-direction:column;padding:2.2rem 3rem 1.6rem;position:relative;z-index:2}
 
 /* ---------- 头部 ---------- */
-.hd{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;flex-shrink:0}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:2.2rem;flex-shrink:0}
+.hd-left{flex-shrink:0}
 .hd-left .sch{
-  font-size:1.15rem;letter-spacing:.34rem;color:#C9A55E;font-weight:600;margin-bottom:.9rem;
+  font-size:1.28rem;letter-spacing:.3rem;color:#C9A55E;font-weight:600;margin-bottom:.62rem;
   display:flex;align-items:center;gap:.8rem;
 }
 .hd-left .sch::before{content:"";width:2.2rem;height:2px;background:linear-gradient(90deg,#D8B778,transparent)}
 .hd-left h1{
-  line-height:1;font-weight:800;
+  line-height:1.12;font-weight:800;font-size:3.7rem;letter-spacing:.1rem;
+  color:#F3DFAC;text-shadow:0 .2rem .8rem rgba(0,0,0,.52);
+  white-space:nowrap;
 }
-.hd-left h1 img{
-  display:block;height:7.2rem;width:auto;
-  filter:drop-shadow(0 .3rem .8rem rgba(0,0,0,.55));
-}
-.hd-left .en{
-  margin-top:.6rem;
-}
-.hd-left .en img{
-  display:block;height:2.15rem;width:auto;
-  filter:drop-shadow(0 .2rem .5rem rgba(0,0,0,.5));
+.hd-left h1 em{font-style:normal;color:#E0B76C}
+.hd-mid{flex:1;display:flex;justify-content:center;align-items:center;min-width:0;padding:0 1rem}
+.hd-mid img{
+  display:block;height:4.6rem;width:auto;opacity:.95;
+  filter:drop-shadow(0 .25rem .7rem rgba(0,0,0,.5));
 }
 .hd-right{text-align:right;flex-shrink:0}
 .live{
@@ -56,6 +54,12 @@ body::before{
 @keyframes blink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(158,192,119,.6)}50%{opacity:.35;box-shadow:0 0 0 .5rem rgba(158,192,119,0)}}
 .hd-right .clock{font-size:2.5rem;font-weight:700;color:#EBD6A9;margin-top:.85rem;letter-spacing:.14rem;font-variant-numeric:tabular-nums}
 .hd-right .where{font-size:1.05rem;color:#9C835C;letter-spacing:.16rem;margin-top:.35rem}
+.admin-link{
+  display:inline-block;margin-top:.62rem;font-size:.95rem;letter-spacing:.14rem;
+  color:rgba(201,165,94,.4);text-decoration:none;
+  border:1px solid rgba(201,165,94,.16);border-radius:999px;padding:.26rem .92rem;transition:.2s;
+}
+.admin-link:hover{color:#E8CE97;border-color:rgba(201,165,94,.55);background:rgba(201,165,94,.08)}
 
 /* ---------- 总览 ---------- */
 .overview{display:flex;gap:1.6rem;margin:1.7rem 0 1.9rem;flex-shrink:0}
@@ -154,13 +158,16 @@ body::before{
   <div class="hd">
     <div class="hd-left">
       <div class="sch">重庆超大城市数字化治理学院</div>
-      <h1><img src="/static/img/vote_title_cn_1400.png" alt="新星闪耀 · 城治有戏"></h1>
-      <div class="en"><img src="/static/img/vote_title_en_1400.png" alt="Rising Stars Shine · Urban Governance on Stage"></div>
+      <h1>2026青春歌舞秀<em>现场投票</em></h1>
+    </div>
+    <div class="hd-mid">
+      <img src="/static/img/vote_title_cn_1400.png" alt="新星闪耀 · 城治有戏">
     </div>
     <div class="hd-right">
       <div class="live"><i></i>LIVE 实时投票</div>
       <div class="clock" id="clock">--:--</div>
       <div class="where">2026.12.15 &nbsp;·&nbsp; B校区1115</div>
+      <a class="admin-link" href="/vote-admin" target="_blank">⚙ 管理后台</a>
     </div>
   </div>
 

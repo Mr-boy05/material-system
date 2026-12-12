@@ -72,6 +72,20 @@ h1 img{
   z-index:2;
 }
 
+/* ---------- 姓名 ---------- */
+.namebox{
+  display:flex;align-items:center;gap:10px;margin:2px 0 12px;
+  background:rgba(255,255,255,.74);border:1px solid rgba(206,172,108,.44);
+  border-radius:14px;padding:9px 13px;transition:all .22s;
+}
+.namebox label{font-size:12px;color:#8A6E42;white-space:nowrap;letter-spacing:.5px}
+.namebox input{
+  flex:1;min-width:0;border:none;background:transparent;outline:none;
+  font-size:15px;color:#4A3720;font-family:inherit;padding:3px 0;
+}
+.namebox input::placeholder{color:#C0AC8A;font-size:12.5px}
+.namebox.err{border-color:#D9704F;box-shadow:0 0 0 3px rgba(217,112,79,.13)}
+
 /* ---------- 提示条 ---------- */
 .tip{
   display:flex;align-items:center;gap:8px;font-size:12px;color:#8A6E42;
@@ -220,6 +234,12 @@ h1 img{
   </header>
 
   <nav class="rounds" id="rounds"></nav>
+
+  <div class="namebox" id="namebox">
+    <label for="nameInput">你的姓名</label>
+    <input id="nameInput" type="text" maxlength="20" autocomplete="off"
+           placeholder="填写后核对用，不会公开显示">
+  </div>
   <div class="tip" id="tip">
     <span class="ic">✦</span>
     <div>三个篇章各投一次，<b>每轮最多选 4 个节目</b>，投出即生效，同一轮不能重复投。</div>
@@ -241,7 +261,7 @@ h1 img{
 <script>
 const MAX_PICK = 4;
 let META = null, PROGS = {}, STATUS = {}, CUR = 1, PICK = new Set();
-let DEVICE = '';
+let DEVICE = '', VOTER = '';
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -263,6 +283,7 @@ function toast(msg){
   } catch(e){
     DEVICE = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   }
+  try { VOTER = localStorage.getItem('vote_name') || ''; } catch(e){ VOTER = ''; }
 })();
 
 function renderRounds(){
@@ -295,11 +316,15 @@ function renderList(){
         <div class="picked">${picked}</div>
       </div>`;
     $('bar').style.display = 'none';
+    $('namebox').style.display = 'none';
     return;
   }
 
   $('bar').style.display = 'block';
   $('tip').style.display = 'block';
+  $('namebox').style.display = 'flex';
+  $('nameInput').value = VOTER || '';
+  $('namebox').classList.remove('err');
   $('list').innerHTML = list.map(p=>`
     <div class="card" data-id="${p.id}">
       <div class="num">${String(p.seq).padStart(2,'0')}</div>
@@ -357,15 +382,26 @@ function confetti(){
 async function submit(){
   const btn = $('btnSubmit');
   if (!PICK.size) return;
+
+  const nm = ($('nameInput').value || '').replace(/\s+/g, '');
+  if (nm.length < 2){
+    $('namebox').classList.add('err');
+    $('nameInput').focus();
+    toast('请先填写你的姓名（至少 2 个字）');
+    return;
+  }
+
   btn.disabled = true; btn.textContent = '提交中…';
   try {
     const res = await fetch('/api/vote/submit', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({round: CUR, program_ids: [...PICK], device_id: DEVICE})
+      body: JSON.stringify({round: CUR, program_ids: [...PICK], device_id: DEVICE, voter_name: nm})
     });
     const data = await res.json().catch(()=>({}));
     if (!res.ok) throw new Error(data.detail || '提交失败');
+    VOTER = nm;
+    try { localStorage.setItem('vote_name', nm); } catch(e){}
     STATUS[CUR] = data.program_ids || [...PICK];
     PICK = new Set();
     renderRounds(); renderList();

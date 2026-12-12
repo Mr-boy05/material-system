@@ -703,12 +703,18 @@ def init_db():
             id TEXT PRIMARY KEY,
             round INTEGER NOT NULL,
             device_id TEXT NOT NULL,
+            voter_name TEXT DEFAULT '',
             ip TEXT DEFAULT '',
             ua TEXT DEFAULT '',
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(round, device_id)
         )
     """)
+    # 兼容旧库：补 voter_name 列
+    try:
+        c.execute("SELECT voter_name FROM vote_records LIMIT 1")
+    except sqlite3.OperationalError:
+        c.execute("ALTER TABLE vote_records ADD COLUMN voter_name TEXT DEFAULT ''")
     c.execute("""
         CREATE TABLE IF NOT EXISTS vote_items (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -4845,6 +4851,7 @@ class VoteSubmit(BaseModel):
     round: int
     program_ids: List[int] = []
     device_id: str = ""
+    voter_name: str = ""
 
 
 def _vote_ip(request):
@@ -4917,6 +4924,11 @@ def vote_submit(payload: VoteSubmit, request: Request, conn=Depends(get_db)):
     if not dev:
         raise HTTPException(status_code=400, detail="设备标识缺失，请刷新页面重试")
 
+    name = (payload.voter_name or "").strip()
+    name = "".join(name.split())[:20]
+    if len(name) < 2:
+        raise HTTPException(status_code=400, detail="请填写你的姓名，方便核对")
+
     cur = conn.cursor()
     q = ",".join("?" * len(ids))
     cur.execute("SELECT id FROM vote_programs WHERE round = ? AND id IN (%s)" % q, (rnd, *ids))
@@ -4932,8 +4944,8 @@ def vote_submit(payload: VoteSubmit, request: Request, conn=Depends(get_db)):
     rid = str(uuid.uuid4())
     try:
         conn.execute(
-            "INSERT INTO vote_records (id, round, device_id, ip, ua, created_at) VALUES (?,?,?,?,?,?)",
-            (rid, rnd, dev, _vote_ip(request), (request.headers.get("user-agent", "") or "")[:200], now))
+            "INSERT INTO vote_records (id, round, device_id, voter_name, ip, ua, created_at) VALUES (?,?,?,?,?,?,?)",
+            (rid, rnd, dev, name, _vote_ip(request), (request.headers.get("user-agent", "") or "")[:200], now))
         conn.executemany(
             "INSERT INTO vote_items (record_id, round, program_id, created_at) VALUES (?,?,?,?)",
             [(rid, rnd, pid, now) for pid in ids])
@@ -5007,6 +5019,97 @@ def vote_reset(round: int = 0, conn=Depends(get_db), user=Depends(get_current_us
         conn.execute("DELETE FROM vote_records")
     conn.commit()
     return {"ok": True}
+
+
+# ==================== 投票管理后台 ====================
+VOTE_ADMIN_CFG = "vote_admin_key"
+VOTE_ADMIN_DEFAULT = "czxy2026"
+
+
+def _vote_admin_key(conn):
+    cur = conn.cursor()
+    cur.execute("SELECT value FROM config WHERE key = ?", (VOTE_ADMIN_CFG,))
+    row = cur.fetchone()
+    val = (row["value"] if row else "") or ""
+    return val or VOTE_ADMIN_DEFAULT
+
+
+def _require_vote_admin(key, conn):
+    real = _vote_admin_key(conn)
+    if not key or str(key) != str(real):
+        raise HTTPException(status_code=403, detail="管理口令不正确")
+
+
+class VoteDelBody(BaseModel):
+    record_id: str = ""
+    key: str = ""
+
+
+class VoteResetBody(BaseModel):
+    key: str = ""
+    round: int = 0
+
+
+@app.get("/vote-admin")
+def vote_admin_page():
+    return FileResponse("static/vote_admin.html")
+
+
+@app.get("/api/vote/admin/lookup")
+def vote_admin_lookup(name: str = "", conn=Depends(get_db)):
+    """按姓名查投票记录：看到投了哪几个节目、哪一轮、什么时候。"""
+    nm = "".join((name or "").split())[:20]
+    if len(nm) < 2:
+        raise HTTPException(status_code=400, detail="请填写姓名（至少 2 个字）")
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT id, round, device_id, voter_name, ip, created_at FROM vote_records "
+        "WHERE voter_name = ? ORDER BY round, created_at", (nm,))
+    rows = [dict(r) for r in cur.fetchall()]
+    out = []
+    for r in rows:
+        cur2 = conn.cursor()
+        cur2.execute(
+            "SELECT p.id, p.seq, p.title, p.ptype, p.performers FROM vote_items i "
+            "JOIN vote_programs p ON p.id = i.program_id WHERE i.record_id = ? ORDER BY p.seq",
+            (r["id"],))
+        r["programs"] = [dict(x) for x in cur2.fetchall()]
+        r["device_short"] = (r["device_id"] or "")[-6:]
+        out.append(r)
+    rounds = sorted({r["round"] for r in rows})
+    return {"name": nm, "count": len(out), "rounds": rounds, "records": out}
+
+
+@app.post("/api/vote/admin/delete")
+def vote_admin_delete(payload: VoteDelBody, conn=Depends(get_db)):
+    """删除某一条投票记录，该设备即可重新投这一轮。"""
+    _require_vote_admin(payload.key, conn)
+    rid = (payload.record_id or "").strip()
+    if not rid:
+        raise HTTPException(status_code=400, detail="缺少记录 ID")
+    cur = conn.cursor()
+    cur.execute("SELECT id FROM vote_records WHERE id = ?", (rid,))
+    if not cur.fetchone():
+        raise HTTPException(status_code=404, detail="记录不存在，可能已被删除")
+    conn.execute("DELETE FROM vote_items WHERE record_id = ?", (rid,))
+    conn.execute("DELETE FROM vote_records WHERE id = ?", (rid,))
+    conn.commit()
+    return {"ok": True, "record_id": rid}
+
+
+@app.post("/api/vote/admin/reset")
+def vote_admin_reset(payload: VoteResetBody, conn=Depends(get_db)):
+    """清空投票：round=1/2/3 清空该轮，0 清空全部。"""
+    _require_vote_admin(payload.key, conn)
+    rnd = int(payload.round or 0)
+    if rnd in (1, 2, 3):
+        conn.execute("DELETE FROM vote_items WHERE round = ?", (rnd,))
+        conn.execute("DELETE FROM vote_records WHERE round = ?", (rnd,))
+    else:
+        conn.execute("DELETE FROM vote_items")
+        conn.execute("DELETE FROM vote_records")
+    conn.commit()
+    return {"ok": True, "round": rnd}
 
 
 # ==================== 大屏分享链接（免登录只读） ====================
