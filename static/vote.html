@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FCF3E1">
+<title>新星闪耀 · 城治有戏 — 观众投票</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#FCF5E8; color:#4A3720;
+  background-image:
+    radial-gradient(circle at 12% 6%, rgba(255,214,140,.55), transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(255,236,196,.8), transparent 46%),
+    linear-gradient(178deg,#FFFDF8 0%,#FDF3DE 46%,#F8E4C0 100%);
+  background-attachment:fixed;
+  min-height:100vh; padding-bottom:calc(104px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px}
+
+/* ---------- 头部 ---------- */
+.hero{position:relative;padding:26px 0 16px;text-align:center;overflow:hidden}
+.hero .note{position:absolute;color:rgba(197,150,62,.35);font-size:17px;animation:float 5.5s ease-in-out infinite}
+.hero .note:nth-child(1){left:6%;top:18%}
+.hero .note:nth-child(2){right:9%;top:26%;animation-delay:1.2s;font-size:14px}
+.hero .note:nth-child(3){left:16%;top:58%;animation-delay:2.4s;font-size:13px}
+.hero .note:nth-child(4){right:17%;top:62%;animation-delay:.6s;font-size:19px}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-9px) rotate(6deg)}}
+.brand{
+  font-size:11px;letter-spacing:2px;color:#B08A4A;font-weight:600;margin-bottom:12px;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.brand::before,.brand::after{content:"";width:16px;height:1px;background:linear-gradient(90deg,transparent,#D8B778)}
+.brand::after{background:linear-gradient(90deg,#D8B778,transparent)}
+h1{
+  margin:0;font-size:32px;line-height:1.24;font-weight:800;letter-spacing:2px;
+  font-family:"Songti SC","STSong",Georgia,serif;
+  background:linear-gradient(168deg,#F4DC9C 4%,#C9962F 34%,#A8761C 56%,#E7C578 82%,#B98727 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 3px rgba(168,118,28,.22));
+}
+.hero .en{
+  font-family:Georgia,serif;font-style:italic;font-size:11.5px;letter-spacing:1.1px;
+  color:#C9A55E;margin-top:8px;
+}
+.hero .sub{margin:12px 0 0;font-size:12.5px;color:#8C7350;letter-spacing:.6px}
+.hero .meta{margin-top:6px;font-size:11.5px;color:#B39A74;letter-spacing:.5px}
+
+/* ---------- 轮次 ---------- */
+.rounds{display:flex;gap:8px;margin:6px 0 16px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.rounds::-webkit-scrollbar{display:none}
+.rpill{
+  flex:1 1 0;min-width:104px;border:1px solid rgba(196,155,86,.34);border-radius:14px;
+  background:rgba(255,255,255,.62);padding:9px 6px;text-align:center;cursor:pointer;
+  transition:all .26s cubic-bezier(.34,1.28,.64,1);position:relative;
+}
+.rpill .rn{display:block;font-size:12.5px;font-weight:700;color:#9A7B47;letter-spacing:.4px}
+.rpill .rk{display:block;font-size:10px;color:#BCA785;margin-top:3px;letter-spacing:.6px}
+.rpill.on{
+  background:linear-gradient(150deg,#F7E3B4,#E4BE72 55%,#CD9C3F);
+  border-color:#C79A45;box-shadow:0 6px 16px rgba(190,146,60,.32),inset 0 1px 0 rgba(255,255,255,.7);
+  transform:translateY(-1px);
+}
+.rpill.on .rn{color:#5B4116}
+.rpill.on .rk{color:#7A5B26}
+.rpill.done::after{
+  content:"已投";position:absolute;top:-6px;right:-2px;
+  font-size:9px;padding:2px 6px;border-radius:9px 9px 9px 2px;
+  background:#8FA96B;color:#fff;letter-spacing:.5px;box-shadow:0 2px 6px rgba(120,150,90,.35);
+  z-index:2;
+}
+
+/* ---------- 提示条 ---------- */
+.tip{
+  display:flex;align-items:center;gap:8px;font-size:12px;color:#8A6E42;
+  background:rgba(255,255,255,.55);border:1px dashed rgba(196,155,86,.4);
+  border-radius:12px;padding:10px 13px;margin-bottom:14px;line-height:1.55;
+}
+.tip b{color:#B0801F}
+.tip .ic{font-size:15px}
+
+/* ---------- 节目卡 ---------- */
+.list{display:flex;flex-direction:column;gap:10px}
+.card{
+  display:flex;align-items:flex-start;gap:11px;position:relative;
+  background:rgba(255,255,255,.86);border:1px solid rgba(214,186,132,.42);
+  border-radius:16px;padding:13px 14px;cursor:pointer;
+  transition:all .22s cubic-bezier(.34,1.2,.64,1);
+  box-shadow:0 2px 10px rgba(180,150,100,.09);
+  overflow:hidden;
+}
+.card:active{transform:scale(.985)}
+.card .num{
+  flex-shrink:0;width:30px;height:30px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12.5px;font-weight:800;color:#B08A4A;
+  background:linear-gradient(150deg,#FBEED2,#F3DDB0);
+  border:1px solid rgba(206,172,108,.5);
+  transition:all .22s;
+}
+.card .body{flex:1;min-width:0}
+.card .t-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.card .t{font-size:15.5px;font-weight:700;color:#4A3720;letter-spacing:.2px}
+.card .tag{
+  font-size:10px;padding:1.5px 7px;border-radius:6px;letter-spacing:.5px;
+  background:rgba(201,150,47,.12);color:#A8761C;border:1px solid rgba(201,150,47,.24);
+}
+.card .perf{font-size:12px;color:#8A6E42;margin-top:5px;line-height:1.5}
+.card .cls{font-size:11px;color:#B39A74;margin-top:3px;line-height:1.5}
+.card .chk{
+  flex-shrink:0;width:22px;height:22px;border-radius:50%;margin-top:2px;
+  border:1.6px solid rgba(200,168,110,.55);background:rgba(255,255,255,.6);
+  transition:all .24s cubic-bezier(.34,1.4,.64,1);position:relative;
+}
+.card .chk::after{
+  content:"";position:absolute;left:6px;top:6px;width:9px;height:5px;
+  border-left:2px solid #fff;border-bottom:2px solid #fff;
+  transform:rotate(-45deg) scale(0);transition:transform .22s cubic-bezier(.34,1.5,.64,1);
+}
+.card.on{
+  border-color:#C79A45;background:linear-gradient(120deg,rgba(255,250,238,.96),rgba(253,238,205,.94));
+  box-shadow:0 6px 20px rgba(190,146,60,.22),inset 0 1px 0 rgba(255,255,255,.9);
+  transform:translateY(-1px);
+}
+.card.on .num{background:linear-gradient(150deg,#E9C97F,#C9962F);color:#fff;border-color:#C9962F}
+.card.on .chk{background:linear-gradient(140deg,#E4BE72,#C9962F);border-color:#C9962F}
+.card.on .chk::after{transform:rotate(-45deg) scale(1)}
+.card.locked{opacity:.62}
+.card.mine{border-color:#8FA96B;background:linear-gradient(120deg,rgba(250,253,244,.96),rgba(233,243,219,.94))}
+.card.mine .num{background:linear-gradient(150deg,#A9C183,#7E9A57);color:#fff;border-color:#7E9A57}
+.card.mine .chk{background:#8FA96B;border-color:#8FA96B}
+.card.mine .chk::after{transform:rotate(-45deg) scale(1)}
+
+/* ---------- 已投完成态 ---------- */
+.done-box{
+  text-align:center;padding:34px 20px 30px;border-radius:18px;
+  background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(250,240,220,.86));
+  border:1px solid rgba(206,172,108,.42);
+}
+.done-box .ok{
+  width:62px;height:62px;margin:0 auto 14px;border-radius:50%;
+  background:linear-gradient(140deg,#A9C183,#7E9A57);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 10px 26px rgba(126,154,87,.36);
+  animation:pop .5s cubic-bezier(.34,1.5,.64,1);
+}
+.done-box .ok svg{width:28px;height:28px}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.done-box h3{margin:0 0 8px;font-size:17px;color:#5B4116;letter-spacing:.5px}
+.done-box p{margin:0;font-size:12.5px;color:#94795A;line-height:1.7}
+.done-box .picked{
+  display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;
+}
+.done-box .picked span{
+  font-size:11.5px;padding:4px 10px;border-radius:999px;
+  background:rgba(143,169,107,.14);color:#5E7A3C;border:1px solid rgba(143,169,107,.34);
+}
+
+/* ---------- 底部提交条 ---------- */
+.bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(253,247,235,0),rgba(253,247,235,.94) 26%);
+  backdrop-filter:blur(10px);
+}
+.bar-in{
+  max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,.92);border:1px solid rgba(206,172,108,.5);
+  border-radius:999px;padding:8px 8px 8px 18px;
+  box-shadow:0 8px 26px rgba(180,150,100,.18);
+}
+.cnt{font-size:12.5px;color:#8A6E42;white-space:nowrap}
+.cnt b{font-size:17px;color:#B0801F;font-weight:800;margin:0 1px}
+.btn{
+  flex:1;border:none;border-radius:999px;padding:13px 18px;cursor:pointer;
+  font-size:14.5px;font-weight:700;letter-spacing:1px;color:#fff;
+  background:linear-gradient(140deg,#E4BE72,#C9962F 62%,#A8761C);
+  box-shadow:0 6px 16px rgba(190,146,60,.36),inset 0 1px 0 rgba(255,255,255,.4);
+  transition:all .2s;
+}
+.btn:disabled{
+  background:linear-gradient(140deg,#E8DFCB,#D8CDB6);color:#A79C86;
+  box-shadow:none;cursor:not-allowed;
+}
+.btn:not(:disabled):active{transform:scale(.975)}
+
+/* ---------- 轻提示 ---------- */
+.toast{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);
+  background:rgba(58,42,22,.92);color:#fff;font-size:13px;padding:12px 20px;
+  border-radius:12px;opacity:0;pointer-events:none;transition:all .24s;
+  z-index:60;max-width:78vw;text-align:center;line-height:1.5;
+}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* ---------- 撒花 ---------- */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti i{
+  position:absolute;top:-16px;width:7px;height:7px;border-radius:2px;
+  animation:fall linear forwards;
+}
+@keyframes fall{
+  0%{transform:translateY(0) rotate(0);opacity:1}
+  100%{transform:translateY(102vh) rotate(540deg);opacity:0}
+}
+.loading{text-align:center;padding:50px 0;color:#B39A74;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="note">♪</span><span class="note">♫</span><span class="note">♩</span><span class="note">♪</span>
+    <div class="brand">重庆超大城市数字化治理学院</div>
+    <h1>新星闪耀<br>城治有戏</h1>
+    <div class="en">Rising Stars Shine · Urban Governance on Stage</div>
+    <p class="sub">2026 年青春歌舞秀 · 观众投票</p>
+    <div class="meta">2026年12月15日 · B校区1115</div>
+  </header>
+
+  <nav class="rounds" id="rounds"></nav>
+  <div class="tip" id="tip">
+    <span class="ic">✦</span>
+    <div>三个篇章各投一次，<b>每轮最多选 4 个节目</b>，投出即生效，同一轮不能重复投。</div>
+  </div>
+
+  <main class="list" id="list"><div class="loading">正在载入节目单…</div></main>
+</div>
+
+<div class="bar" id="bar" style="display:none">
+  <div class="bar-in">
+    <div class="cnt">已选 <b id="pickN">0</b>/4</div>
+    <button class="btn" id="btnSubmit" disabled>投出这一票</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+const MAX_PICK = 4;
+let META = null, PROGS = {}, STATUS = {}, CUR = 1, PICK = new Set();
+let DEVICE = '';
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('on'), 1900);
+}
+
+/* 设备标识：同一手机在每一轮只能投一次 */
+(function initDevice(){
+  try {
+    DEVICE = localStorage.getItem('vote_device') || '';
+    if (!DEVICE){
+      DEVICE = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('vote_device', DEVICE);
+    }
+  } catch(e){
+    DEVICE = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+})();
+
+function renderRounds(){
+  $('rounds').innerHTML = META.rounds.map(r=>{
+    const done = !!STATUS[r.key];
+    return `<div class="rpill${r.key===CUR?' on':''}${done?' done':''}" data-r="${r.key}">
+      <span class="rn">${esc(r.name)}</span>
+      <span class="rk">${esc(r.en)}</span>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.rpill').forEach(el=>{
+    el.onclick = ()=>{ CUR = parseInt(el.dataset.r, 10); renderRounds(); renderList(); window.scrollTo({top:0,behavior:'smooth'}); };
+  });
+}
+
+function renderList(){
+  const list = PROGS[CUR] || [];
+  const my = STATUS[CUR];
+
+  if (my && my.length){
+    const picked = my.map(id=>{
+      const p = list.find(x=>x.id===id);
+      return p ? `<span>${esc(p.title)}</span>` : '';
+    }).join('');
+    $('list').innerHTML = `
+      <div class="done-box">
+        <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>这一篇章的票已经投出啦</h3>
+        <p>感谢你的支持，结果会实时出现在大屏上</p>
+        <div class="picked">${picked}</div>
+      </div>`;
+    $('bar').style.display = 'none';
+    return;
+  }
+
+  $('bar').style.display = 'block';
+  $('tip').style.display = 'block';
+  $('list').innerHTML = list.map(p=>`
+    <div class="card" data-id="${p.id}">
+      <div class="num">${String(p.seq).padStart(2,'0')}</div>
+      <div class="body">
+        <div class="t-row">
+          <span class="t">《${esc(p.title)}》</span>
+          <span class="tag">${esc(p.ptype)}</span>
+        </div>
+        <div class="perf">${esc(p.performers)}</div>
+        <div class="cls">${esc(p.classes)}</div>
+      </div>
+      <div class="chk"></div>
+    </div>`).join('');
+
+  document.querySelectorAll('.card').forEach(el=>{
+    const id = parseInt(el.dataset.id, 10);
+    if (PICK.has(id)) el.classList.add('on');
+    el.onclick = ()=> togglePick(id, el);
+  });
+  updateBar();
+}
+
+function togglePick(id, el){
+  if (PICK.has(id)){
+    PICK.delete(id); el.classList.remove('on');
+  } else {
+    if (PICK.size >= MAX_PICK){ toast(`每轮最多选 ${MAX_PICK} 个节目`); return; }
+    PICK.add(id); el.classList.add('on');
+  }
+  updateBar();
+}
+
+function updateBar(){
+  $('pickN').textContent = PICK.size;
+  const btn = $('btnSubmit');
+  btn.disabled = PICK.size === 0;
+  btn.textContent = PICK.size ? `投出这一票（${PICK.size}）` : '投出这一票';
+}
+
+function confetti(){
+  const box = $('confetti');
+  const colors = ['#E4BE72','#C9962F','#F2D9A0','#8FA96B','#D9B45E'];
+  for (let i=0;i<34;i++){
+    const s = document.createElement('i');
+    s.style.left = Math.random()*100 + '%';
+    s.style.background = colors[i % colors.length];
+    s.style.animationDuration = (1.5 + Math.random()*1.1) + 's';
+    s.style.animationDelay = (Math.random()*0.35) + 's';
+    s.style.width = s.style.height = (5 + Math.random()*5) + 'px';
+    box.appendChild(s);
+    setTimeout(()=>s.remove(), 3200);
+  }
+}
+
+async function submit(){
+  const btn = $('btnSubmit');
+  if (!PICK.size) return;
+  btn.disabled = true; btn.textContent = '提交中…';
+  try {
+    const res = await fetch('/api/vote/submit', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({round: CUR, program_ids: [...PICK], device_id: DEVICE})
+    });
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok) throw new Error(data.detail || '提交失败');
+    STATUS[CUR] = data.program_ids || [...PICK];
+    PICK = new Set();
+    renderRounds(); renderList();
+    confetti();
+    toast('投票成功，谢谢你的支持！');
+  } catch(e){
+    toast(e.message || '提交失败，请重试');
+    btn.disabled = false;
+    updateBar();
+  }
+}
+$('btnSubmit').onclick = submit;
+
+async function boot(){
+  try {
+    const [m, p, s] = await Promise.all([
+      fetch('/api/vote/meta').then(r=>r.json()),
+      fetch('/api/vote/programs').then(r=>r.json()),
+      fetch('/api/vote/status?device_id=' + encodeURIComponent(DEVICE)).then(r=>r.json()).catch(()=>({rounds:{}}))
+    ]);
+    META = m; STATUS = s.rounds || {};
+    PROGS = {1:[],2:[],3:[]};
+    (p || []).forEach(x=>{ (PROGS[x.round] = PROGS[x.round] || []).push(x); });
+
+    const want = parseInt((new URLSearchParams(location.search)).get('r') || '0', 10);
+    CUR = (want >= 1 && want <= 3) ? want : 1;
+    // 默认落在第一个还没投的篇章
+    if (!want){
+      for (const k of [1,2,3]){ if (!STATUS[k]) { CUR = k; break; } }
+    }
+    renderRounds(); renderList();
+  } catch(e){
+    $('list').innerHTML = '<div class="loading">加载失败，请下拉刷新重试</div>';
+  }
+}
+boot();
+</script>
+</body>
+</html>

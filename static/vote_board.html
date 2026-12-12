@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新星闪耀 · 城治有戏 — 实时投票</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:1.52vh}
+body{
+  height:100vh;overflow:hidden;color:#F6E8CD;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:
+    radial-gradient(ellipse at 50% -14%, rgba(214,166,74,.30), transparent 58%),
+    radial-gradient(ellipse at 8% 108%, rgba(168,120,40,.22), transparent 52%),
+    radial-gradient(ellipse at 96% 104%, rgba(168,120,40,.20), transparent 52%),
+    linear-gradient(168deg,#1A1410 0%,#241A11 46%,#2E2114 100%);
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(214,166,74,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(214,166,74,.045) 1px,transparent 1px);
+  background-size:5.6rem 5.6rem;
+  mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 84%);
+}
+.app{height:100vh;display:flex;flex-direction:column;padding:2.2rem 3rem 1.6rem;position:relative;z-index:2}
+
+/* ---------- 头部 ---------- */
+.hd{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem;flex-shrink:0}
+.hd-left .sch{
+  font-size:1.15rem;letter-spacing:.34rem;color:#C9A55E;font-weight:600;margin-bottom:.9rem;
+  display:flex;align-items:center;gap:.8rem;
+}
+.hd-left .sch::before{content:"";width:2.2rem;height:2px;background:linear-gradient(90deg,#D8B778,transparent)}
+.hd-left h1{
+  font-size:4.5rem;line-height:1.06;font-weight:800;letter-spacing:.5rem;
+  font-family:"Songti SC","STSong",Georgia,serif;
+  background:linear-gradient(172deg,#FBEFC9 6%,#E9C478 32%,#C9962F 58%,#F3DA9E 82%,#CE9C36 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 .25rem .5rem rgba(0,0,0,.5));
+}
+.hd-left .en{
+  font-family:Georgia,serif;font-style:italic;font-size:1.15rem;letter-spacing:.24rem;
+  color:#A8895A;margin-top:.7rem;
+}
+.hd-right{text-align:right;flex-shrink:0}
+.live{
+  display:inline-flex;align-items:center;gap:.55rem;font-size:1.2rem;letter-spacing:.22rem;
+  color:#8FA96B;border:1px solid rgba(143,169,107,.4);border-radius:999px;
+  padding:.42rem 1.1rem;background:rgba(143,169,107,.1);
+}
+.live i{width:.6rem;height:.6rem;border-radius:50%;background:#9EC077;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(158,192,119,.6)}50%{opacity:.35;box-shadow:0 0 0 .5rem rgba(158,192,119,0)}}
+.hd-right .clock{font-size:2.5rem;font-weight:700;color:#EBD6A9;margin-top:.85rem;letter-spacing:.14rem;font-variant-numeric:tabular-nums}
+.hd-right .where{font-size:1.05rem;color:#9C835C;letter-spacing:.16rem;margin-top:.35rem}
+
+/* ---------- 总览 ---------- */
+.overview{display:flex;gap:1.6rem;margin:1.7rem 0 1.9rem;flex-shrink:0}
+.ov{
+  flex:1;border:1px solid rgba(206,172,108,.28);border-radius:.9rem;
+  background:linear-gradient(160deg,rgba(255,240,205,.06),rgba(255,240,205,.015));
+  padding:1rem 1.5rem;display:flex;align-items:baseline;gap:.9rem;
+}
+.ov .k{font-size:1.15rem;color:#A8895A;letter-spacing:.16rem}
+.ov .v{font-size:2.7rem;font-weight:800;color:#F0D79B;font-variant-numeric:tabular-nums;letter-spacing:.05rem}
+.ov .u{font-size:1rem;color:#8C7350}
+
+/* ---------- 三栏 ---------- */
+.cols{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6rem;min-height:0}
+.col{
+  display:flex;flex-direction:column;min-height:0;
+  border:1px solid rgba(206,172,108,.24);border-radius:1rem;
+  background:linear-gradient(175deg,rgba(255,240,205,.055),rgba(255,240,205,.012));
+  padding:1.2rem 1.4rem 1rem;position:relative;overflow:hidden;
+}
+.col::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;
+  background:linear-gradient(90deg,transparent,rgba(214,166,74,.75),transparent);
+}
+.col-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.9rem;flex-shrink:0}
+.col-hd .nm{font-size:1.85rem;font-weight:800;color:#F2DDAE;letter-spacing:.22rem;font-family:"Songti SC","STSong",serif}
+.col-hd .en{font-size:.95rem;font-family:Georgia,serif;font-style:italic;color:#96794B;letter-spacing:.1rem}
+.col-hd .cnt{font-size:1rem;color:#9C835C}
+.col-hd .cnt b{color:#E4BE72;font-size:1.3rem}
+
+.rows{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:.34rem;min-height:0}
+.row{
+  display:grid;grid-template-columns:1.9rem 1fr auto;gap:.75rem;align-items:center;
+  padding:.5rem .6rem;border-radius:.55rem;position:relative;
+  transition:background .5s, box-shadow .5s;
+}
+.row .rk{
+  font-size:1.15rem;font-weight:800;color:#7E6640;text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.row .mid{min-width:0}
+.row .tt{font-size:1.32rem;font-weight:700;color:#EBDCB9;letter-spacing:.06rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tt em{font-style:normal;color:#9C835C;font-size:1rem;font-weight:400;margin-left:.5rem}
+.row .barwrap{margin-top:.34rem;height:.62rem;border-radius:999px;background:rgba(255,255,255,.055);overflow:hidden}
+.row .bar{
+  height:100%;border-radius:999px;width:100%;transform-origin:left center;
+  background:linear-gradient(90deg,#8A6A2C,#C9962F 55%,#E9C478);
+  transform:scaleX(0);
+  animation:grow 1.05s cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.row .vv{
+  font-size:1.55rem;font-weight:800;color:#E4BE72;font-variant-numeric:tabular-nums;
+  text-align:right;min-width:3.4rem;letter-spacing:.02rem;
+}
+/* 第一名 */
+.row.top{
+  background:linear-gradient(90deg,rgba(214,166,74,.17),rgba(214,166,74,.03));
+  box-shadow:inset 0 0 0 1px rgba(214,166,74,.34), 0 0 1.8rem rgba(214,166,74,.12);
+}
+.row.top .rk{color:#F3CE7E;font-size:1.3rem}
+.row.top .tt{color:#FFF3D6}
+.row.top .bar{background:linear-gradient(90deg,#C9962F,#F0D08A 52%,#FFF3D0);filter:drop-shadow(0 0 .4rem rgba(240,208,138,.55))}
+.row.top .vv{color:#FFE9B0}
+.row.top::before{
+  content:"★";position:absolute;left:-.1rem;top:50%;transform:translateY(-50%);
+  font-size:.72rem;color:#F3CE7E;
+}
+.row.flash{animation:flash .9s ease-out}
+@keyframes flash{0%{background:rgba(240,208,138,.42)}100%{background:transparent}}
+
+/* ---------- 底部二维码 ---------- */
+.ft{display:flex;align-items:center;justify-content:space-between;gap:2rem;margin-top:1.5rem;flex-shrink:0}
+.qrs{display:flex;gap:1.4rem}
+.qr{
+  display:flex;align-items:center;gap:.9rem;padding:.55rem .9rem .55rem .55rem;
+  border:1px solid rgba(206,172,108,.3);border-radius:.7rem;background:rgba(255,246,225,.06);
+}
+.qr img{width:4.4rem;height:4.4rem;border-radius:.3rem;background:#fff;padding:.16rem}
+.qr .txt .t{font-size:1.05rem;font-weight:700;color:#E9D3A4;letter-spacing:.1rem}
+.qr .txt .s{font-size:.85rem;color:#9C835C;margin-top:.2rem;letter-spacing:.06rem}
+.hint{
+  flex:1;text-align:right;font-size:1.35rem;color:#B49A6E;letter-spacing:.2rem;
+}
+.hint b{color:#E9C478;font-weight:700}
+.marquee{
+  margin-top:.9rem;flex-shrink:0;overflow:hidden;border-top:1px solid rgba(206,172,108,.16);padding-top:.75rem;
+}
+.marquee div{display:inline-block;white-space:nowrap;font-size:1rem;color:#8C7350;letter-spacing:.22rem;animation:mv 34s linear infinite}
+@keyframes mv{0%{transform:translateX(60%)}100%{transform:translateX(-100%)}}
+.upd{position:absolute;right:3rem;bottom:5.4rem;font-size:.85rem;color:#6E5A3C;letter-spacing:.1rem}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hd">
+    <div class="hd-left">
+      <div class="sch">重庆超大城市数字化治理学院</div>
+      <h1>新星闪耀 · 城治有戏</h1>
+      <div class="en">Rising Stars Shine · Urban Governance on Stage</div>
+    </div>
+    <div class="hd-right">
+      <div class="live"><i></i>LIVE 实时投票</div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="where">2026.12.15 &nbsp;·&nbsp; B校区1115</div>
+    </div>
+  </div>
+
+  <div class="overview">
+    <div class="ov"><span class="k">累计投票</span><span class="v" id="ovTotal">0</span><span class="u">票</span></div>
+    <div class="ov"><span class="k">参与观众</span><span class="v" id="ovVoters">0</span><span class="u">人次</span></div>
+    <div class="ov"><span class="k">进行篇章</span><span class="v" id="ovRound" style="font-size:2rem">第一篇章</span></div>
+  </div>
+
+  <div class="cols" id="cols"></div>
+
+  <div class="ft">
+    <div class="qrs">
+      <div class="qr"><img src="/api/vote/qr.png?r=1" alt=""><div class="txt"><div class="t">第一篇章</div><div class="s">星启·初登场</div></div></div>
+      <div class="qr"><img src="/api/vote/qr.png?r=2" alt=""><div class="txt"><div class="t">第二篇章</div><div class="s">星竞·正当时</div></div></div>
+      <div class="qr"><img src="/api/vote/qr.png?r=3" alt=""><div class="txt"><div class="t">第三篇章</div><div class="s">星合·满堂彩</div></div></div>
+    </div>
+    <div class="hint">扫码进入 &nbsp;<b>为你心中的新星投票</b>&nbsp; · 每轮最多 4 个</div>
+  </div>
+
+  <div class="marquee"><div>✦ 每个篇章均可投一次 · 每轮最多选 4 个节目 · 投票结果实时更新 ✦ 感谢每一位观众的热情参与 ✦ 新星闪耀 · 城治有戏 ✦</div></div>
+</div>
+<div class="upd" id="upd"></div>
+
+<script>
+const ROUND_LABEL = {1:'第一篇章',2:'第二篇章',3:'第三篇章'};
+let PREV = {};        // 记录上一轮票数，用于增长动画和闪烁
+let first = true;
+
+function fmt(n){ return (n||0).toLocaleString('zh-CN'); }
+
+function clock(){
+  const d = new Date();
+  document.getElementById('clock').textContent =
+    String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+setInterval(clock, 1000); clock();
+
+function build(data){
+  const cols = document.getElementById('cols');
+  cols.innerHTML = data.rounds.map(r=>{
+    const maxV = Math.max(1, ...r.items.map(x=>x.votes));
+    const rows = r.items.map((it, i)=>{
+      const pct = Math.max(3, Math.round(it.votes / maxV * 100));
+      return `<div class="row${i===0?' top':''}" data-pid="${it.id}">
+        <div class="rk">${i+1}</div>
+        <div class="mid">
+          <div class="tt">《${it.title}》<em>${it.ptype}</em></div>
+          <div class="barwrap"><div class="bar" style="width:${pct}%"></div></div>
+        </div>
+        <div class="vv" data-v="${it.votes}">${fmt(it.votes)}</div>
+      </div>`;
+    }).join('');
+    return `<div class="col" data-key="${r.key}">
+      <div class="col-hd">
+        <div>
+          <div class="nm">${r.name}</div>
+          <div class="en">${r.en}</div>
+        </div>
+        <div class="cnt"><b>${fmt(r.voters)}</b> 人已投</div>
+      </div>
+      <div class="rows">${rows}</div>
+    </div>`;
+  }).join('');
+
+  cols.querySelectorAll('.col').forEach(col=>{
+    col.querySelectorAll('.row').forEach((row, i)=>{
+      const pid = row.dataset.pid;
+      const v = parseInt(row.querySelector('.vv').dataset.v, 10) || 0;
+      const prev = PREV[pid];
+      const el = row.querySelector('.vv');
+      if (!first && prev !== undefined && v !== prev){
+        if (v > prev){
+          setTimeout(()=>{ row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'), 950); }, i*70);
+        }
+        animateNum(el, prev, v, 900);
+      } else {
+        el.textContent = fmt(v);
+      }
+      PREV[pid] = v;
+    });
+  });
+
+  // 总览
+  const totalVotes = data.rounds.reduce((a,r)=>a+r.total_votes,0);
+  const totalVoters = data.rounds.reduce((a,r)=>a+r.voters,0);
+  const elT = document.getElementById('ovTotal'), elV = document.getElementById('ovVoters');
+  if (!first){
+    animateNum(elT, parseInt(elT.dataset.p||'0',10), totalVotes, 900);
+    animateNum(elV, parseInt(elV.dataset.p||'0',10), totalVoters, 900);
+  } else {
+    elT.textContent = fmt(totalVotes);
+    elV.textContent = fmt(totalVoters);
+  }
+  elT.dataset.p = totalVotes; elV.dataset.p = totalVoters;
+
+  // 进行篇章：优先显示还有未投的最大轮次（简单启发式）
+  const active = data.rounds.filter(r=>r.voters > 0).pop() || data.rounds[0];
+  document.getElementById('ovRound').textContent = ROUND_LABEL[active.key] || '—';
+
+  document.getElementById('upd').textContent = '更新于 ' + (data.updated_at || '').slice(11);
+  first = false;
+}
+
+function animateNum(el, from, to, dur){
+  let t0 = null, finished = false;
+  function step(t){
+    if (t0 === null) t0 = t;
+    let k = (t - t0) / dur;
+    if (!isFinite(k) || k < 0) k = 0;
+    if (k >= 1){ k = 1; finished = true; }
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(Math.round(from + (to - from) * e));
+    if (!finished) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+  // 兜底：无论动画帧是否正常，最终值一定写入
+  setTimeout(()=>{ if (!finished){ finished = true; el.textContent = fmt(to); } }, dur + 200);
+}
+
+async function load(){
+  try {
+    const res = await fetch('/api/vote/stats', {cache:'no-store'});
+    if (!res.ok) throw new Error();
+    build(await res.json());
+  } catch(e){
+    if (first){
+      document.getElementById('cols').innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#8C7350;font-size:1.2rem;padding-top:6rem">正在连接投票数据…</div>';
+    }
+  }
+}
+
+load();
+setInterval(load, 3000);
+</script>
+</body>
+</html>

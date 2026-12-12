@@ -144,7 +144,7 @@ def load_env():
 
 load_env()
 
-from fastapi import FastAPI, Depends, HTTPException, status, Header, UploadFile, File, Form, Query, Body
+from fastapi import FastAPI, Depends, HTTPException, status, Header, UploadFile, File, Form, Query, Body, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, StreamingResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -685,6 +685,63 @@ def init_db():
             INSERT INTO materials (id, name, qr_code, spec, unit, total_stock, available_stock, location, image)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, samples)
+
+    # ==================== 青春歌舞秀投票 ====================
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS vote_programs (
+            id INTEGER PRIMARY KEY,
+            round INTEGER NOT NULL,
+            seq INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            ptype TEXT DEFAULT '',
+            performers TEXT DEFAULT '',
+            classes TEXT DEFAULT ''
+        )
+    """)
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS vote_records (
+            id TEXT PRIMARY KEY,
+            round INTEGER NOT NULL,
+            device_id TEXT NOT NULL,
+            ip TEXT DEFAULT '',
+            ua TEXT DEFAULT '',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(round, device_id)
+        )
+    """)
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS vote_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            record_id TEXT NOT NULL,
+            round INTEGER NOT NULL,
+            program_id INTEGER NOT NULL,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    c.execute("CREATE INDEX IF NOT EXISTS idx_vote_items_round ON vote_items(round, program_id)")
+    c.execute("SELECT COUNT(*) FROM vote_programs")
+    if tuple(c.fetchone())[0] == 0:
+        programs = [
+            (1, 1, 1, "晴天", "演唱", "姜涵煜、胡婕、张航维、谢林欢", "25级大数据管理与应用1班、26级区块链工程2班、25级物联网工程4班"),
+            (2, 1, 2, "50feet", "舞蹈", "麻思吉、茅晨敏", "25级区块链工程2班、24级物联网工程（专本贯通）2班"),
+            (3, 1, 3, "探窗", "演唱", "陈珮、胡熠", "26级物联网工程5班、26级区块链工程2班"),
+            (4, 1, 4, "心之火", "演唱", "郑加恩", "26级物联网工程3班"),
+            (5, 1, 5, "不该", "演唱", "文冬梅、袁梦瑶", "26级城市管理1班"),
+            (6, 1, 6, "繁花", "舞蹈", "赵曼琪、华诗琦", "26级物联网工程3班、26级大数据管理与应用2班"),
+            (7, 2, 7, "听海", "演唱", "杨镇语", "25级物联网工程1班"),
+            (8, 2, 8, "如果呢", "演唱", "孙璇", "24级大数据管理与应用1班"),
+            (9, 2, 9, "最初的记忆", "演唱", "易敏、吴思煦", "26级物联网工程5班、26级大数据管理与应用2班"),
+            (10, 2, 10, "strategy", "舞蹈", "符思榕、黄依朵", "26级计算机科学与技术1班、25级计算机科学与技术4班"),
+            (11, 2, 11, "轨迹", "演唱", "刘鑫", "24级物联网工程贯通3班"),
+            (12, 2, 12, "至少还有你", "演唱", "姚慧联、高媛", "26级计算机科学与技术5班、26级计算机科学与技术1班"),
+            (13, 3, 13, "Marrry", "演唱", "冉博睿", "25级城市管理1班"),
+            (14, 3, 14, "画中游", "舞蹈", "黄凯欣、张若水、宋沛然", "26级计算机科学与技术1班、25级计算机科学与技术4班"),
+            (15, 3, 15, "租购", "演唱", "王艺晓", "26级大数据管理与应用2班"),
+            (16, 3, 16, "富士山下", "演唱", "钱俊雨", "24级计算机科学与技术2班"),
+            (17, 3, 17, "This is for", "舞蹈", "麻思吉、向思雨、邹诗杭、蒋鑫茹、谭紫馨", "26级物联网工程1班、26级大数据管理与应用2班、24级物联网工程贯通2班"),
+            (18, 3, 18, "try", "演唱", "陈瑜庆", "26级物联网工程5班"),
+        ]
+        c.executemany("INSERT INTO vote_programs (id, round, seq, title, ptype, performers, classes) VALUES (?,?,?,?,?,?,?)", programs)
 
     # 确保 admin 绑定邮箱（用于忘记密码）
     if SMTP_ENABLED:
@@ -4767,6 +4824,189 @@ def early_trend_all(days: int = 14, conn=Depends(get_db), user=Depends(get_curre
             "rate": round(actual * 100.0 / should, 1) if should else None,
         })
     return out
+
+
+# ==================== 青春歌舞秀 · 现场投票 ====================
+VOTE_EVENT = {
+    "title": "新星闪耀 · 城治有戏",
+    "sub": "重庆超大城市数字化治理学院 2026 年青春歌舞秀",
+    "date": "2026年12月15日",
+    "place": "B校区1115",
+}
+VOTE_ROUNDS = [
+    {"key": 1, "name": "星启·初登场", "en": "Stars Arise", "hint": "第一篇章 · 初见即惊艳"},
+    {"key": 2, "name": "星竞·正当时", "en": "Stars Compete", "hint": "第二篇章 · 此刻正高光"},
+    {"key": 3, "name": "星合·满堂彩", "en": "Stars Unite", "hint": "第三篇章 · 共赴满堂彩"},
+]
+VOTE_MAX_PICK = 4
+
+
+class VoteSubmit(BaseModel):
+    round: int
+    program_ids: List[int] = []
+    device_id: str = ""
+
+
+def _vote_ip(request):
+    fwd = request.headers.get("x-forwarded-for", "")
+    if fwd:
+        return fwd.split(",")[0].strip()[:64]
+    return (request.client.host if request.client else "")[:64]
+
+
+@app.get("/vote")
+def vote_page():
+    return FileResponse("static/vote.html")
+
+
+@app.get("/vote-board")
+def vote_board_page():
+    return FileResponse("static/vote_board.html")
+
+
+@app.get("/api/vote/meta")
+def vote_meta():
+    return {"event": VOTE_EVENT, "rounds": VOTE_ROUNDS, "max_pick": VOTE_MAX_PICK}
+
+
+@app.get("/api/vote/programs")
+def vote_programs(round: int = 0, conn=Depends(get_db)):
+    cur = conn.cursor()
+    if round in (1, 2, 3):
+        cur.execute("SELECT * FROM vote_programs WHERE round = ? ORDER BY seq", (round,))
+    else:
+        cur.execute("SELECT * FROM vote_programs ORDER BY seq")
+    return [dict(r) for r in cur.fetchall()]
+
+
+@app.get("/api/vote/status")
+def vote_status(device_id: str = "", conn=Depends(get_db)):
+    dev = (device_id or "").strip()[:64]
+    if not dev:
+        return {"rounds": {}}
+    cur = conn.cursor()
+    cur.execute("SELECT id, round FROM vote_records WHERE device_id = ?", (dev,))
+    out = {}
+    for r in cur.fetchall():
+        cur2 = conn.cursor()
+        cur2.execute("SELECT program_id FROM vote_items WHERE record_id = ?", (r["id"],))
+        out[str(r["round"])] = [x["program_id"] for x in cur2.fetchall()]
+    return {"rounds": out}
+
+
+@app.post("/api/vote/submit")
+def vote_submit(payload: VoteSubmit, request: Request, conn=Depends(get_db)):
+    rnd = int(payload.round)
+    if rnd not in (1, 2, 3):
+        raise HTTPException(status_code=400, detail="轮次不存在")
+
+    ids = []
+    for x in (payload.program_ids or []):
+        try:
+            x = int(x)
+        except Exception:
+            raise HTTPException(status_code=400, detail="节目参数有误")
+        if x not in ids:
+            ids.append(x)
+    if not ids:
+        raise HTTPException(status_code=400, detail="至少选择一个节目")
+    if len(ids) > VOTE_MAX_PICK:
+        raise HTTPException(status_code=400, detail="每轮最多选 %d 个节目" % VOTE_MAX_PICK)
+
+    dev = (payload.device_id or "").strip()[:64]
+    if not dev:
+        raise HTTPException(status_code=400, detail="设备标识缺失，请刷新页面重试")
+
+    cur = conn.cursor()
+    q = ",".join("?" * len(ids))
+    cur.execute("SELECT id FROM vote_programs WHERE round = ? AND id IN (%s)" % q, (rnd, *ids))
+    valid = {r["id"] for r in cur.fetchall()}
+    if len(valid) != len(ids):
+        raise HTTPException(status_code=400, detail="所选节目不属于本轮")
+
+    cur.execute("SELECT id FROM vote_records WHERE round = ? AND device_id = ?", (rnd, dev))
+    if cur.fetchone():
+        raise HTTPException(status_code=400, detail="本轮你已经投过票啦")
+
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    rid = str(uuid.uuid4())
+    try:
+        conn.execute(
+            "INSERT INTO vote_records (id, round, device_id, ip, ua, created_at) VALUES (?,?,?,?,?,?)",
+            (rid, rnd, dev, _vote_ip(request), (request.headers.get("user-agent", "") or "")[:200], now))
+        conn.executemany(
+            "INSERT INTO vote_items (record_id, round, program_id, created_at) VALUES (?,?,?,?)",
+            [(rid, rnd, pid, now) for pid in ids])
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        raise HTTPException(status_code=400, detail="本轮你已经投过票啦")
+    return {"ok": True, "round": rnd, "program_ids": ids}
+
+
+@app.get("/api/vote/stats")
+def vote_stats(conn=Depends(get_db)):
+    cur = conn.cursor()
+    cur.execute("SELECT id, round, seq, title, ptype, performers, classes FROM vote_programs ORDER BY seq")
+    progs = [dict(r) for r in cur.fetchall()]
+    cur.execute("SELECT round, program_id, COUNT(*) AS n FROM vote_items GROUP BY round, program_id")
+    cnt = {(r["round"], r["program_id"]): r["n"] for r in cur.fetchall()}
+    cur.execute("SELECT round, COUNT(*) AS n FROM vote_records GROUP BY round")
+    voters = {r["round"]: r["n"] for r in cur.fetchall()}
+
+    rounds = []
+    for meta in VOTE_ROUNDS:
+        k = meta["key"]
+        items = []
+        for p in progs:
+            if p["round"] != k:
+                continue
+            item = dict(p)
+            item["votes"] = cnt.get((k, p["id"]), 0)
+            items.append(item)
+        items.sort(key=lambda x: (-x["votes"], x["seq"]))
+        rounds.append({
+            "key": k, "name": meta["name"], "en": meta["en"],
+            "voters": voters.get(k, 0),
+            "total_votes": sum(i["votes"] for i in items),
+            "items": items,
+        })
+    return {"event": VOTE_EVENT, "rounds": rounds,
+            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+
+
+@app.get("/api/vote/qr.png")
+def vote_qr(request: Request, r: int = 0):
+    import qrcode
+    host = (request.headers.get("host") or request.url.netloc or "").strip()
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "http").split(",")[0].strip()
+    if ":" in host:
+        parts = host.rsplit(":", 1)
+        if parts[1] in ("80", "443"):
+            host = parts[0]
+    if host and not host.startswith(("127.0.0.1", "localhost", "0.0.0.0")) and proto == "http":
+        proto = "https"
+    base = ("%s://%s" % (proto, host)) if host else str(request.base_url).rstrip("/")
+    url = base + "/vote" + ("?r=%d" % r if r in (1, 2, 3) else "")
+    img = qrcode.make(url, box_size=8, border=2)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return Response(content=buf.getvalue(), media_type="image/png",
+                    headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/vote/reset")
+def vote_reset(round: int = 0, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以清空投票")
+    if round in (1, 2, 3):
+        conn.execute("DELETE FROM vote_items WHERE round = ?", (round,))
+        conn.execute("DELETE FROM vote_records WHERE round = ?", (round,))
+    else:
+        conn.execute("DELETE FROM vote_items")
+        conn.execute("DELETE FROM vote_records")
+    conn.commit()
+    return {"ok": True}
 
 
 # ==================== 大屏分享链接（免登录只读） ====================
