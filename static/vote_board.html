@@ -138,6 +138,39 @@ body::before{
 .row.flash{animation:flash .9s ease-out}
 @keyframes flash{0%{background:rgba(240,208,138,.42)}100%{background:transparent}}
 
+/* ---------- 篇章结束：最终排名依次落位 ---------- */
+@keyframes landIn{
+  0%{opacity:0;transform:translateY(1.15rem) scale(.985)}
+  55%{opacity:1}
+  100%{opacity:1;transform:none}
+}
+.row.land{animation:landIn .62s cubic-bezier(.2,.85,.25,1) both;animation-delay:var(--d,0ms)}
+.row.champ{
+  background:linear-gradient(90deg,rgba(232,186,96,.26),rgba(232,186,96,.04));
+  box-shadow:inset 0 0 0 1px rgba(240,208,138,.6), 0 0 2.6rem rgba(232,186,96,.26);
+}
+.row.champ .rk{color:#FFE9B0;font-size:1.42rem}
+.row.champ .tt{color:#FFF6E2}
+.row.champ .pf{color:#E2C695}
+.row.champ .vv{color:#FFEFC4}
+.row.champ .bar{background:linear-gradient(90deg,#C9962F,#F0D08A 52%,#FFF3D0);filter:drop-shadow(0 0 .45rem rgba(240,208,138,.6))}
+.row.champ::before{
+  content:"★";position:absolute;left:-.1rem;top:50%;
+  font-size:.88rem;color:#FFD98A;transform:translateY(-50%);
+  animation:crownPulse 1.5s ease-in-out 2;
+}
+@keyframes crownPulse{
+  0%,100%{transform:translateY(-50%) scale(1);text-shadow:0 0 0 rgba(255,217,138,0)}
+  50%{transform:translateY(-50%) scale(1.55);text-shadow:0 0 1rem rgba(255,217,138,.95)}
+}
+.col.done{border-color:rgba(214,166,74,.42)}
+.col.done::after{background:linear-gradient(90deg,transparent,rgba(240,208,138,.95),transparent)}
+.rank-tag{
+  display:inline-block;margin-right:.55rem;padding:.1rem .48rem;border-radius:.28rem;
+  font-size:.8rem;letter-spacing:.1rem;color:#3A2A12;vertical-align:.12rem;
+  background:linear-gradient(135deg,#F0D08A,#C9962F);
+}
+
 /* ---------- 底部二维码 ---------- */
 .ft{display:flex;align-items:center;justify-content:space-between;gap:2rem;margin-top:1rem;flex-shrink:0}
 .qrs{display:flex;gap:1.4rem}
@@ -219,6 +252,8 @@ body::before{
 const ROUND_LABEL = {1:'1~6',2:'7~12',3:'13~18'};
 let PREV = {};        // 记录上一轮票数，用于增长动画和闪烁
 let first = true;
+const LANDED = new Set();   // 已经播过「最终排名落位」动画的篇章
+const REPLAY = /[?&]replay=1/.test(location.search);   // 彩排：打开链接即重播一次落位动画
 
 function fmt(n){ return (n||0).toLocaleString('zh-CN'); }
 
@@ -231,11 +266,34 @@ setInterval(clock, 1000); clock();
 
 function build(data){
   const cols = document.getElementById('cols');
+  // 开放状态（支持全开）：决定「正在进行」还是「已结束」
+  let ops = Array.isArray(data.open_rounds) ? data.open_rounds.slice() : [];
+  if (!ops.length && data.open_round) ops = [data.open_round];
+  ops = ops.map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 3);
+  const anyVotes = data.rounds.some(r => r.total_votes > 0);
+
   cols.innerHTML = data.rounds.map(r=>{
     const maxV = Math.max(1, ...r.items.map(x=>x.votes));
-    const rows = r.items.map((it, i)=>{
+    // 该篇章已结束：不在开放集合里，且已经有人投过
+    const done = ops.indexOf(r.key) < 0 && r.total_votes > 0;
+    if (!done) LANDED.delete(r.key);          // 重新开放的可再次落位
+    let play = false;
+    if (done){
+      if (first && !REPLAY) LANDED.add(r.key); // 平时刚打开大屏，已结束的直接按最终排名展示
+      else if (!LANDED.has(r.key)){ play = true; LANDED.add(r.key); }
+    }
+    // 已结束按票数落位；投票进行中按节目号，避免票数变化时行不停跳动
+    const list = r.items.slice().sort(done
+      ? (a, b) => (b.votes - a.votes) || (a.seq - b.seq)
+      : (a, b) => (a.seq - b.seq));
+
+    const rows = list.map((it, i)=>{
       const pct = Math.max(3, Math.round(it.votes / maxV * 100));
-      return `<div class="row${i===0?' top':''}" data-pid="${it.id}">
+      const cls = 'row'
+        + (done && i === 0 ? ' champ' : '')
+        + (play ? ' land' : '');
+      const st = play ? ` style="--d:${i * 70}ms"` : '';
+      return `<div class="${cls}" data-pid="${it.id}"${st}>
         <div class="rk">${it.seq}</div>
         <div class="mid">
           <div class="tt">《${it.title}》<em>${it.ptype}</em></div>
@@ -245,13 +303,13 @@ function build(data){
         <div class="vv" data-v="${it.votes}">${fmt(it.votes)}</div>
       </div>`;
     }).join('');
-    return `<div class="col" data-key="${r.key}">
+    return `<div class="col${done ? ' done' : ''}" data-key="${r.key}">
       <div class="col-hd">
         <div>
           <div class="nm">${r.name}<span class="th">${r.theme || ''}</span></div>
           <div class="en">${r.en}</div>
         </div>
-        <div class="cnt"><b>${fmt(r.voters)}</b> 人已投</div>
+        <div class="cnt">${done ? '<span class="rank-tag">最终排名</span>' : ''}<b>${fmt(r.voters)}</b> 人已投</div>
       </div>
       <div class="rows">${rows}</div>
     </div>`;
@@ -288,12 +346,10 @@ function build(data){
   }
   elT.dataset.p = totalVotes; elV.dataset.p = totalVoters;
 
-  // 进行篇章：以后台开关为准（open_rounds 数组，支持全开），关闭时显示未开始
-  let ops = Array.isArray(data.open_rounds) ? data.open_rounds.slice() : [];
-  if (!ops.length && data.open_round) ops = [data.open_round];
-  ops = ops.map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 3);
+  // 进行篇章：以后台开关为准，全部关闭且已有票 = 投票已结束
   const opTxt = ops.length === 3 ? '全部开放'
-      : (ops.length ? ops.map(k => ROUND_LABEL[k] || '').join(' · ') : '未开始');
+      : (ops.length ? ops.map(k => ROUND_LABEL[k] || '').join(' · ')
+                    : (anyVotes ? '投票已结束' : '未开始'));
   const rEl = document.getElementById('ovRound');
   rEl.textContent = opTxt;
   rEl.style.color = ops.length ? '' : '#9C835C';
@@ -301,7 +357,7 @@ function build(data){
   const qEl = document.getElementById('qrNow');
   if (qEl) qEl.textContent = ops.length
       ? ('当前开放 ' + ops.map(k => ROUND_LABEL[k] || '').join('、'))
-      : '投票暂未开放';
+      : (anyVotes ? '投票已结束 · 感谢参与' : '投票暂未开放');
 
   document.getElementById('upd').textContent = '更新于 ' + (data.updated_at || '').slice(11);
   first = false;
