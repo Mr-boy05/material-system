@@ -33,15 +33,18 @@ body::before{
 }
 .hd-left .sch::before{content:"";width:2.2rem;height:2px;background:linear-gradient(90deg,#D8B778,transparent)}
 .hd-left h1{
-  font-size:4.5rem;line-height:1.06;font-weight:800;letter-spacing:.5rem;
-  font-family:"Songti SC","STSong",Georgia,serif;
-  background:linear-gradient(172deg,#FBEFC9 6%,#E9C478 32%,#C9962F 58%,#F3DA9E 82%,#CE9C36 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 .25rem .5rem rgba(0,0,0,.5));
+  line-height:1;font-weight:800;
+}
+.hd-left h1 img{
+  display:block;height:7.2rem;width:auto;
+  filter:drop-shadow(0 .3rem .8rem rgba(0,0,0,.55));
 }
 .hd-left .en{
-  font-family:Georgia,serif;font-style:italic;font-size:1.15rem;letter-spacing:.24rem;
-  color:#A8895A;margin-top:.7rem;
+  margin-top:.6rem;
+}
+.hd-left .en img{
+  display:block;height:2.15rem;width:auto;
+  filter:drop-shadow(0 .2rem .5rem rgba(0,0,0,.5));
 }
 .hd-right{text-align:right;flex-shrink:0}
 .live{
@@ -151,8 +154,8 @@ body::before{
   <div class="hd">
     <div class="hd-left">
       <div class="sch">重庆超大城市数字化治理学院</div>
-      <h1>新星闪耀 · 城治有戏</h1>
-      <div class="en">Rising Stars Shine · Urban Governance on Stage</div>
+      <h1><img src="/static/img/vote_title_cn_1400.png" alt="新星闪耀 · 城治有戏"></h1>
+      <div class="en"><img src="/static/img/vote_title_en_1400.png" alt="Rising Stars Shine · Urban Governance on Stage"></div>
     </div>
     <div class="hd-right">
       <div class="live"><i></i>LIVE 实时投票</div>
