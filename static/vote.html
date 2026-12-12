@@ -65,6 +65,25 @@ h1 img{
 }
 .rpill.on .rn{color:#5B4116}
 .rpill.on .rk{color:#7A5B26}
+.rpill.lock{
+  background:rgba(255,255,255,.4);border-color:rgba(196,155,86,.2);
+  cursor:default;opacity:.72;
+}
+.rpill.lock .rn{color:#B4A288}
+.rpill.lock .rk{color:#C8BCA6}
+.rpill.lock::after{
+  content:"暂未开放";position:absolute;top:-6px;right:-2px;
+  font-size:9px;padding:2px 6px;border-radius:9px 9px 9px 2px;
+  background:#C9BBA0;color:#fff;letter-spacing:.5px;
+}
+.rpill.over{background:rgba(255,255,255,.34);border-color:rgba(196,155,86,.18);cursor:default;opacity:.6}
+.rpill.over .rn{color:#BCAE95}
+.rpill.over .rk{color:#CFC4B0}
+.rpill.over::after{
+  content:"已结束";position:absolute;top:-6px;right:-2px;
+  font-size:9px;padding:2px 6px;border-radius:9px 9px 9px 2px;
+  background:#B9AC93;color:#fff;letter-spacing:.5px;
+}
 .rpill.done::after{
   content:"已投";position:absolute;top:-6px;right:-2px;
   font-size:9px;padding:2px 6px;border-radius:9px 9px 9px 2px;
@@ -85,6 +104,50 @@ h1 img{
 }
 .namebox input::placeholder{color:#C0AC8A;font-size:12.5px}
 .namebox.err{border-color:#D9704F;box-shadow:0 0 0 3px rgba(217,112,79,.13)}
+.namebox.good{border-color:rgba(122,156,92,.6);box-shadow:0 0 0 3px rgba(122,156,92,.12)}
+.namechk{
+  font-size:11.5px;line-height:1.5;margin:-6px 2px 12px;padding-left:2px;
+  color:#A08A66;min-height:0;display:none;
+}
+.namechk.show{display:block}
+.namechk.ok{color:#6E9350}
+.namechk.bad{color:#C0543C}
+
+/* ---------- 表情气泡 ---------- */
+#emojiLayer{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.emo{
+  position:absolute;width:78px;height:auto;
+  transform:translate(-50%,-50%) scale(.25);
+  animation:emoPop 1.05s cubic-bezier(.22,1.2,.36,1) forwards;
+  filter:drop-shadow(0 6px 14px rgba(90,60,20,.28));
+}
+@keyframes emoPop{
+  0%{transform:translate(-50%,-46%) scale(.22) rotate(-16deg);opacity:0}
+  32%{transform:translate(-50%,-52%) scale(1.18) rotate(6deg);opacity:1}
+  48%{transform:translate(-50%,-50%) scale(.97) rotate(-3deg)}
+  66%{transform:translate(-50%,-60%) scale(1) rotate(0);opacity:1}
+  100%{transform:translate(-50%,-124%) scale(.82) rotate(0);opacity:0}
+}
+.emo.nope{
+  animation:emoNope .95s cubic-bezier(.22,1.2,.36,1) forwards;
+}
+@keyframes emoNope{
+  0%{transform:translate(-50%,-46%) scale(.2) rotate(10deg);opacity:0}
+  30%{transform:translate(-50%,-52%) scale(1.1) rotate(-6deg);opacity:1}
+  46%{transform:translate(-52%,-50%) scale(.96) rotate(4deg)}
+  62%{transform:translate(-48%,-50%) scale(.98) rotate(-3deg)}
+  100%{transform:translate(-50%,-96%) scale(.8) rotate(0);opacity:0}
+}
+
+/* ---------- 未开放占位 ---------- */
+.locked{
+  text-align:center;padding:46px 24px 54px;
+  background:rgba(255,255,255,.56);border:1px dashed rgba(196,155,86,.4);
+  border-radius:18px;color:#9A8460;
+}
+.locked .ic{font-size:30px;display:block;margin-bottom:14px;opacity:.6}
+.locked h3{font-size:16px;color:#7A5C2E;letter-spacing:1px;margin-bottom:9px;font-weight:700}
+.locked p{font-size:12.5px;line-height:1.85;color:#A08863}
 
 /* ---------- 提示条 ---------- */
 .tip{
@@ -238,8 +301,9 @@ h1 img{
   <div class="namebox" id="namebox">
     <label for="nameInput">你的姓名</label>
     <input id="nameInput" type="text" maxlength="20" autocomplete="off"
-           placeholder="填写后核对用，不会公开显示">
+           placeholder="填写名单里的姓名，用于核对">
   </div>
+  <div class="namechk" id="namechk"></div>
   <div class="tip" id="tip">
     <span class="ic">✦</span>
     <div>三个篇章各投一次，<b>每轮最多选 4 个节目</b>，投出即生效，同一轮不能重复投。</div>
@@ -257,11 +321,12 @@ h1 img{
 
 <div class="toast" id="toast"></div>
 <div class="confetti" id="confetti"></div>
+<div id="emojiLayer"></div>
 
 <script>
 const MAX_PICK = 4;
 let META = null, PROGS = {}, STATUS = {}, CUR = 1, PICK = new Set();
-let DEVICE = '', VOTER = '';
+let DEVICE = '', VOTER = '', OPEN = 0, NAME_OK = null;
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -270,6 +335,19 @@ function toast(msg){
   const t = $('toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(()=>t.classList.remove('on'), 1900);
+}
+
+/* 表情气泡：选中 / 取消 / 选满 */
+function popEmoji(x, y, kind){
+  const layer = $('emojiLayer');
+  if (!layer) return;
+  const img = document.createElement('img');
+  img.className = 'emo' + (kind === 'ok' ? '' : ' nope');
+  img.src = kind === 'ok' ? '/static/img/vote_ico_ok.png' : '/static/img/vote_ico_no.png';
+  img.style.left = x + 'px';
+  img.style.top = (y - 20) + 'px';
+  layer.appendChild(img);
+  setTimeout(()=>img.remove(), 1150);
 }
 
 /* 设备标识：同一手机在每一轮只能投一次 */
@@ -286,22 +364,85 @@ function toast(msg){
   try { VOTER = localStorage.getItem('vote_name') || ''; } catch(e){ VOTER = ''; }
 })();
 
+function roundState(k){
+  if (!OPEN) return 'none';          // 全部关闭
+  if (k === OPEN) return 'open';
+  return k < OPEN ? 'over' : 'lock';  // 前面已结束，后面暂未开放
+}
+
 function renderRounds(){
   $('rounds').innerHTML = META.rounds.map(r=>{
     const done = !!STATUS[r.key];
-    return `<div class="rpill${r.key===CUR?' on':''}${done?' done':''}" data-r="${r.key}">
+    const st = roundState(r.key);
+    const cls = st === 'open' ? (r.key===CUR?' on':'') + (done?' done':'')
+              : st === 'over' ? ' over'
+              : st === 'lock' ? ' lock' : ' lock';
+    return `<div class="rpill${cls}" data-r="${r.key}">
       <span class="rn">${esc(r.name)}</span>
       <span class="rk">${esc(r.en)}</span>
     </div>`;
   }).join('');
   document.querySelectorAll('.rpill').forEach(el=>{
-    el.onclick = ()=>{ CUR = parseInt(el.dataset.r, 10); renderRounds(); renderList(); window.scrollTo({top:0,behavior:'smooth'}); };
+    el.onclick = ()=>{
+      const k = parseInt(el.dataset.r, 10);
+      const st = roundState(k);
+      if (st !== 'open'){
+        toast(st === 'over' ? '这一篇章的投票已经结束啦'
+            : OPEN ? '这一篇章还没有开放，请等主持人宣布' : '投票还没开始，请稍等');
+        return;
+      }
+      CUR = k; renderRounds(); renderList();
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
   });
+}
+
+let chkTimer = null;
+function checkName(force){
+  const nm = ($('nameInput').value || '').replace(/\s+/g, '');
+  const box = $('namebox'), tip = $('namechk');
+  NAME_OK = null;
+  if (nm.length < 2){
+    box.classList.remove('good','err');
+    tip.classList.remove('show','ok','bad');
+    return;
+  }
+  clearTimeout(chkTimer);
+  const run = async ()=>{
+    try {
+      const r = await fetch('/api/vote/check_name?name=' + encodeURIComponent(nm));
+      const d = await r.json();
+      if (($('nameInput').value || '').replace(/\s+/g,'') !== nm) return;
+      NAME_OK = !!d.ok;
+      box.classList.toggle('good', !!d.ok);
+      box.classList.toggle('err', !d.ok);
+      tip.textContent = (d.ok ? '✓ ' : '✗ ') + d.msg;
+      tip.className = 'namechk show ' + (d.ok ? 'ok' : 'bad');
+    } catch(e){}
+  };
+  if (force) run(); else chkTimer = setTimeout(run, 550);
 }
 
 function renderList(){
   const list = PROGS[CUR] || [];
   const my = STATUS[CUR];
+  const st = roundState(CUR);
+
+  if (st !== 'open'){
+    $('bar').style.display = 'none';
+    $('namebox').style.display = 'none';
+    $('tip').style.display = 'none';
+    $('namechk').classList.remove('show');
+    $('list').innerHTML = `
+      <div class="locked">
+        <span class="ic">${st === 'over' ? '✦' : '◷'}</span>
+        <h3>${st === 'over' ? '这一篇章已经结束' : (OPEN ? '这一篇章暂未开放' : '投票尚未开始')}</h3>
+        <p>${st === 'over'
+            ? '结果已经实时同步到大屏<br>感谢你的支持'
+            : (OPEN ? '请先查看当前开放篇章<br>等这个篇章开始时再来投票' : '请等待主持人宣布开始<br>届时页面会自动开放')}</p>
+      </div>`;
+    return;
+  }
 
   if (my && my.length){
     const picked = my.map(id=>{
@@ -342,17 +483,27 @@ function renderList(){
   document.querySelectorAll('.card').forEach(el=>{
     const id = parseInt(el.dataset.id, 10);
     if (PICK.has(id)) el.classList.add('on');
-    el.onclick = ()=> togglePick(id, el);
+    el.onclick = (ev)=> togglePick(id, el, ev);
   });
   updateBar();
 }
 
-function togglePick(id, el){
+function togglePick(id, el, ev){
+  const r = el.getBoundingClientRect();
+  const px = ev && ev.clientX ? ev.clientX : (r.left + r.width * 0.78);
+  const py = ev && ev.clientY ? ev.clientY : (r.top + r.height / 2);
+
   if (PICK.has(id)){
     PICK.delete(id); el.classList.remove('on');
+    popEmoji(px, py, 'no');
   } else {
-    if (PICK.size >= MAX_PICK){ toast(`每轮最多选 ${MAX_PICK} 个节目`); return; }
+    if (PICK.size >= MAX_PICK){
+      popEmoji(px, py, 'no');
+      toast(`每轮最多选 ${MAX_PICK} 个节目`);
+      return;
+    }
     PICK.add(id); el.classList.add('on');
+    popEmoji(px, py, 'ok');
   }
   updateBar();
 }
@@ -390,6 +541,16 @@ async function submit(){
     toast('请先填写你的姓名（至少 2 个字）');
     return;
   }
+  if (NAME_OK === false){
+    toast('名单里没有找到「' + nm + '」，请核对姓名');
+    $('nameInput').focus();
+    return;
+  }
+  if (NAME_OK === null){
+    checkName(true);
+    toast('正在核对姓名，请稍候再点');
+    return;
+  }
 
   btn.disabled = true; btn.textContent = '提交中…';
   try {
@@ -403,6 +564,7 @@ async function submit(){
     VOTER = nm;
     try { localStorage.setItem('vote_name', nm); } catch(e){}
     STATUS[CUR] = data.program_ids || [...PICK];
+    NAME_OK = true;
     PICK = new Set();
     renderRounds(); renderList();
     confetti();
@@ -414,6 +576,8 @@ async function submit(){
   }
 }
 $('btnSubmit').onclick = submit;
+$('nameInput').addEventListener('input', ()=> checkName(false));
+$('nameInput').addEventListener('blur', ()=> checkName(true));
 
 async function boot(){
   try {
@@ -423,21 +587,32 @@ async function boot(){
       fetch('/api/vote/status?device_id=' + encodeURIComponent(DEVICE)).then(r=>r.json()).catch(()=>({rounds:{}}))
     ]);
     META = m; STATUS = s.rounds || {};
+    OPEN = parseInt(m.open_round || 0, 10) || 0;
     PROGS = {1:[],2:[],3:[]};
     (p || []).forEach(x=>{ (PROGS[x.round] = PROGS[x.round] || []).push(x); });
 
-    const want = parseInt((new URLSearchParams(location.search)).get('r') || '0', 10);
-    CUR = (want >= 1 && want <= 3) ? want : 1;
-    // 默认落在第一个还没投的篇章
-    if (!want){
-      for (const k of [1,2,3]){ if (!STATUS[k]) { CUR = k; break; } }
-    }
+    // 只认当前开放的那一轮
+    CUR = OPEN || 1;
     renderRounds(); renderList();
+    if (VOTER && OPEN) { $('nameInput').value = VOTER; checkName(); }
   } catch(e){
     $('list').innerHTML = '<div class="loading">加载失败，请下拉刷新重试</div>';
   }
 }
 boot();
+
+/* 每 20 秒同步一次开放状态，防止选手已在页面停留时轮次被切换 */
+setInterval(async ()=>{
+  try {
+    const m = await fetch('/api/vote/meta').then(r=>r.json());
+    const op = parseInt(m.open_round || 0, 10) || 0;
+    if (op !== OPEN){
+      OPEN = op;
+      if (op && CUR !== op) CUR = op;
+      renderRounds(); renderList();
+    }
+  } catch(e){}
+}, 20000);
 </script>
 </body>
 </html>

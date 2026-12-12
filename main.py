@@ -725,6 +725,14 @@ def init_db():
         )
     """)
     c.execute("CREATE INDEX IF NOT EXISTS idx_vote_items_round ON vote_items(round, program_id)")
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS vote_roster (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            cls TEXT DEFAULT '',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
     c.execute("SELECT COUNT(*) FROM vote_programs")
     if tuple(c.fetchone())[0] == 0:
         programs = [
@@ -4845,6 +4853,42 @@ VOTE_ROUNDS = [
     {"key": 3, "name": "星合·满堂彩", "en": "Stars Unite", "hint": "第三篇章 · 共赴满堂彩"},
 ]
 VOTE_MAX_PICK = 4
+VOTE_OPEN_CFG = "vote_open_round"
+
+
+def _vote_cfg_get(conn, key, default=""):
+    cur = conn.cursor()
+    cur.execute("SELECT value FROM config WHERE key = ?", (key,))
+    row = cur.fetchone()
+    return (row["value"] if row and row["value"] is not None else default)
+
+
+def _vote_cfg_set(conn, key, value):
+    conn.execute(
+        "INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (key, str(value)))
+    conn.commit()
+
+
+def _vote_open_round(conn):
+    """0=全部关闭，1/2/3=当前开放的那一轮（互斥）。"""
+    try:
+        v = int(_vote_cfg_get(conn, VOTE_OPEN_CFG, "0") or 0)
+    except Exception:
+        v = 0
+    return v if v in (1, 2, 3) else 0
+
+
+def _vote_roster_count(conn):
+    cur = conn.cursor()
+    cur.execute("SELECT COUNT(*) FROM vote_roster")
+    return int(cur.fetchone()[0])
+
+
+def _vote_in_roster(conn, name):
+    cur = conn.cursor()
+    cur.execute("SELECT 1 FROM vote_roster WHERE name = ?", (name,))
+    return cur.fetchone() is not None
 
 
 class VoteSubmit(BaseModel):
@@ -4872,8 +4916,9 @@ def vote_board_page():
 
 
 @app.get("/api/vote/meta")
-def vote_meta():
-    return {"event": VOTE_EVENT, "rounds": VOTE_ROUNDS, "max_pick": VOTE_MAX_PICK}
+def vote_meta(conn=Depends(get_db)):
+    return {"event": VOTE_EVENT, "rounds": VOTE_ROUNDS, "max_pick": VOTE_MAX_PICK,
+            "open_round": _vote_open_round(conn), "roster": _vote_roster_count(conn)}
 
 
 @app.get("/api/vote/programs")
@@ -4898,7 +4943,20 @@ def vote_status(device_id: str = "", conn=Depends(get_db)):
         cur2 = conn.cursor()
         cur2.execute("SELECT program_id FROM vote_items WHERE record_id = ?", (r["id"],))
         out[str(r["round"])] = [x["program_id"] for x in cur2.fetchall()]
-    return {"rounds": out}
+    return {"rounds": out, "open_round": _vote_open_round(conn)}
+
+
+@app.get("/api/vote/check_name")
+def vote_check_name(name: str = "", conn=Depends(get_db)):
+    nm = "".join((name or "").split())[:20]
+    total = _vote_roster_count(conn)
+    if len(nm) < 2:
+        return {"ok": False, "msg": "请填写完整姓名", "roster": total}
+    if total == 0:
+        return {"ok": True, "msg": "名单未导入，可直接投票", "roster": 0}
+    if _vote_in_roster(conn, nm):
+        return {"ok": True, "msg": "核对通过", "roster": total}
+    return {"ok": False, "msg": "名单里没有找到，请核对姓名", "roster": total}
 
 
 @app.post("/api/vote/submit")
@@ -4928,6 +4986,13 @@ def vote_submit(payload: VoteSubmit, request: Request, conn=Depends(get_db)):
     name = "".join(name.split())[:20]
     if len(name) < 2:
         raise HTTPException(status_code=400, detail="请填写你的姓名，方便核对")
+
+    opened = _vote_open_round(conn)
+    if opened != rnd:
+        raise HTTPException(status_code=400, detail="该篇章的投票未开放或已结束")
+
+    if _vote_roster_count(conn) > 0 and not _vote_in_roster(conn, name):
+        raise HTTPException(status_code=400, detail="名单里没有找到「%s」，请核对姓名或联系工作人员" % name)
 
     cur = conn.cursor()
     q = ",".join("?" * len(ids))
@@ -4984,6 +5049,7 @@ def vote_stats(conn=Depends(get_db)):
             "items": items,
         })
     return {"event": VOTE_EVENT, "rounds": rounds,
+            "open_round": _vote_open_round(conn), "roster": _vote_roster_count(conn),
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
 
 
@@ -5095,6 +5161,84 @@ def vote_admin_delete(payload: VoteDelBody, conn=Depends(get_db)):
     conn.execute("DELETE FROM vote_records WHERE id = ?", (rid,))
     conn.commit()
     return {"ok": True, "record_id": rid}
+
+
+class VoteRoundBody(BaseModel):
+    key: str = ""
+    round: int = 0
+
+
+class VoteRosterBody(BaseModel):
+    key: str = ""
+    text: str = ""
+
+
+@app.get("/api/vote/admin/state")
+def vote_admin_state(conn=Depends(get_db)):
+    """后台打开时取当前状态（免口令，只读）。"""
+    return {"open_round": _vote_open_round(conn), "roster": _vote_roster_count(conn)}
+
+
+@app.post("/api/vote/admin/round")
+def vote_admin_round(payload: VoteRoundBody, conn=Depends(get_db)):
+    """设置当前开放轮次：1/2/3 互斥，0 全关。"""
+    _require_vote_admin(payload.key, conn)
+    rnd = int(payload.round or 0)
+    if rnd not in (0, 1, 2, 3):
+        raise HTTPException(status_code=400, detail="轮次不存在")
+    _vote_cfg_set(conn, VOTE_OPEN_CFG, rnd)
+    return {"ok": True, "open_round": rnd}
+
+
+@app.get("/api/vote/admin/roster")
+def vote_admin_roster(conn=Depends(get_db)):
+    cur = conn.cursor()
+    cur.execute("SELECT name, cls FROM vote_roster ORDER BY id")
+    rows = [dict(r) for r in cur.fetchall()]
+    return {"count": len(rows), "items": rows}
+
+
+@app.post("/api/vote/admin/roster/import")
+def vote_admin_roster_import(payload: VoteRosterBody, conn=Depends(get_db)):
+    """粘贴名单导入：每行一个「姓名」或「姓名,班级」「姓名 班级」。"""
+    _require_vote_admin(payload.key, conn)
+    text = (payload.text or "").replace("\r", "")
+    added, skipped = 0, 0
+    seen = set()
+    cur = conn.cursor()
+    cur.execute("SELECT name FROM vote_roster")
+    exist = {r["name"] for r in cur.fetchall()}
+    for line in text.split("\n"):
+        line = line.strip()
+        if not line:
+            continue
+        for sep in ("\t", ",", "，", " ", "、"):
+            if sep in line:
+                parts = [p.strip() for p in line.split(sep, 1)]
+                break
+        else:
+            parts = [line, ""]
+        nm = "".join(parts[0].split())[:20]
+        cls = (parts[1] if len(parts) > 1 else "").strip()[:40]
+        if len(nm) < 2 or nm in ("姓名", "名字", "学生姓名"):
+            skipped += 1
+            continue
+        if nm in exist or nm in seen:
+            skipped += 1
+            continue
+        seen.add(nm)
+        conn.execute("INSERT INTO vote_roster (name, cls) VALUES (?, ?)", (nm, cls))
+        added += 1
+    conn.commit()
+    return {"ok": True, "added": added, "skipped": skipped, "total": _vote_roster_count(conn)}
+
+
+@app.post("/api/vote/admin/roster/clear")
+def vote_admin_roster_clear(payload: VoteRoundBody, conn=Depends(get_db)):
+    _require_vote_admin(payload.key, conn)
+    conn.execute("DELETE FROM vote_roster")
+    conn.commit()
+    return {"ok": True, "total": 0}
 
 
 @app.post("/api/vote/admin/reset")

@@ -9,101 +9,160 @@
   body{
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     background:linear-gradient(168deg,#FDF8EF 0%,#FAF0DC 42%,#F6E6C9 100%);
-    min-height:100vh;color:#3D2E1A;padding:34px 18px 60px;
+    min-height:100vh;color:#3D2E1A;padding:32px 18px 64px;
   }
-  .wrap{max-width:780px;margin:0 auto}
+  .wrap{max-width:820px;margin:0 auto}
 
-  header{text-align:center;margin-bottom:26px}
+  header{text-align:center;margin-bottom:24px}
   .brand{
     display:inline-block;font-size:12.5px;letter-spacing:2px;color:#A8874F;
     border:1px solid rgba(168,135,79,.34);border-radius:20px;padding:4px 14px;margin-bottom:14px;
   }
   h1{
-    font-size:27px;letter-spacing:4px;font-weight:800;
+    font-size:26px;letter-spacing:4px;font-weight:800;
     background:linear-gradient(180deg,#6B4A1E,#B0813A);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
   .sub{font-size:13px;color:#8C7550;margin-top:10px;line-height:1.7}
 
-  .search{
-    display:flex;gap:10px;background:#fff;
-    border:1px solid rgba(206,172,108,.46);border-radius:16px;
-    padding:8px 8px 8px 18px;box-shadow:0 10px 30px rgba(160,120,60,.09);
+  .card{
+    background:#fff;border:1px solid rgba(206,172,108,.36);border-radius:16px;
+    padding:18px 20px;margin-bottom:15px;box-shadow:0 8px 24px rgba(160,120,60,.07);
   }
-  .search input{
-    flex:1;min-width:0;border:none;outline:none;background:transparent;
-    font-size:16px;color:#3D2E1A;font-family:inherit;
+  .card h2{
+    font-size:14.5px;letter-spacing:1.2px;color:#7A5C2E;font-weight:700;
+    display:flex;align-items:center;gap:8px;
   }
+  .card h2 .n{
+    width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#E4BE72,#C08F3C);
+    color:#fff;font-size:11px;display:grid;place-items:center;font-weight:700;
+  }
+  .card .desc{font-size:12.5px;color:#98815F;margin-top:8px;line-height:1.7}
+
+  /* 搜索 */
+  .search{display:flex;gap:10px;background:#fff;border:1px solid rgba(206,172,108,.46);
+    border-radius:16px;padding:8px 8px 8px 18px;box-shadow:0 10px 30px rgba(160,120,60,.09)}
+  .search input{flex:1;min-width:0;border:none;outline:none;background:transparent;
+    font-size:16px;color:#3D2E1A;font-family:inherit}
   .search input::placeholder{color:#BCA782;font-size:14px}
-  .search button{
-    border:none;cursor:pointer;border-radius:11px;padding:12px 26px;
+  .search button{border:none;cursor:pointer;border-radius:11px;padding:12px 26px;
     font-size:15px;font-weight:600;letter-spacing:1px;color:#fff;font-family:inherit;
     background:linear-gradient(135deg,#D5A94F,#B0813A);
-    box-shadow:0 6px 16px rgba(176,129,58,.3);transition:.2s;
-  }
+    box-shadow:0 6px 16px rgba(176,129,58,.3);transition:.2s}
   .search button:hover{filter:brightness(1.06)}
   .search button:active{transform:scale(.97)}
   .search button:disabled{opacity:.6;cursor:default}
 
-  #result{margin-top:22px}
+  #result{margin-bottom:22px}
 
-  .hint{
-    text-align:center;font-size:13.5px;color:#A08A66;padding:30px 16px;
-    line-height:1.9;background:rgba(255,255,255,.5);border-radius:14px;
-  }
+  .hint{text-align:center;font-size:13.5px;color:#A08A66;padding:26px 16px;
+    line-height:1.9;background:rgba(255,255,255,.5);border-radius:14px}
   .hint b{color:#8A6A38}
 
-  .summary{
-    font-size:13.5px;color:#8C7550;margin:0 0 12px 4px;
-  }
+  .summary{font-size:13.5px;color:#8C7550;margin:0 0 12px 4px}
   .summary b{color:#B0813A;font-size:15px}
 
-  .card{
+  .rec{
     background:#fff;border:1px solid rgba(206,172,108,.36);border-radius:16px;
-    padding:16px 18px;margin-bottom:13px;box-shadow:0 8px 24px rgba(160,120,60,.07);
+    padding:15px 18px;margin-bottom:12px;box-shadow:0 8px 24px rgba(160,120,60,.07);
   }
-  .card .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .round{
-    font-size:12px;font-weight:700;letter-spacing:.5px;padding:3px 10px;border-radius:8px;
-  }
+  .rec .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .round{font-size:12px;font-weight:700;letter-spacing:.5px;padding:3px 10px;border-radius:8px}
   .r1{background:#FDEEE0;color:#C1743A}
   .r2{background:#E8F1E4;color:#5E7F45}
   .r3{background:#F1E9F7;color:#7B5C93}
   .nm{font-size:16px;font-weight:700}
   .tm{font-size:12.5px;color:#A8916C;font-variant-numeric:tabular-nums}
-  .del{
-    margin-left:auto;border:1px solid rgba(200,90,70,.36);background:#FFF6F4;color:#C0543C;
-    font-size:13px;padding:7px 14px;border-radius:9px;cursor:pointer;font-family:inherit;transition:.18s;
-  }
+  .del{margin-left:auto;border:1px solid rgba(200,90,70,.36);background:#FFF6F4;color:#C0543C;
+    font-size:13px;padding:7px 14px;border-radius:9px;cursor:pointer;font-family:inherit;transition:.18s}
   .del:hover{background:#FBEAE5}
   .del:active{transform:scale(.96)}
-
-  .progs{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
-  .pg{
-    font-size:13px;background:#FBF5E9;border:1px solid rgba(206,172,108,.34);
-    color:#7A5C2E;border-radius:9px;padding:6px 11px;line-height:1.3;
-  }
+  .progs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .pg{font-size:13px;background:#FBF5E9;border:1px solid rgba(206,172,108,.34);
+    color:#7A5C2E;border-radius:9px;padding:6px 11px;line-height:1.3}
   .pg i{font-style:normal;color:#B39A6F;margin-right:4px;font-variant-numeric:tabular-nums}
-  .meta{font-size:12px;color:#B3A184;margin-top:11px;letter-spacing:.3px}
+  .meta{font-size:12px;color:#B3A184;margin-top:10px;letter-spacing:.3px}
 
-  .danger{
-    margin-top:34px;background:rgba(255,255,255,.72);border:1px dashed rgba(196,140,110,.5);
-    border-radius:16px;padding:18px 20px;
+  /* 口令 */
+  .lockbar{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
+  .lockbar input{flex:1;min-width:150px;border:1px solid rgba(206,172,108,.5);background:#fff;
+    border-radius:10px;padding:10px 13px;font-size:13.5px;font-family:inherit;color:#3D2E1A;outline:none}
+  .btn{
+    border:none;cursor:pointer;border-radius:10px;padding:10px 20px;font-size:13.5px;
+    font-family:inherit;font-weight:600;letter-spacing:.5px;color:#fff;
+    background:linear-gradient(135deg,#D5A94F,#B0813A);box-shadow:0 5px 14px rgba(176,129,58,.26);
   }
-  .danger h3{font-size:14.5px;color:#A9563F;letter-spacing:1px}
-  .danger p{font-size:12.5px;color:#98815F;margin-top:7px;line-height:1.7}
-  .danger .row{display:flex;gap:9px;margin-top:13px;flex-wrap:wrap}
-  .danger select,.danger input{
-    border:1px solid rgba(206,172,108,.5);background:#fff;border-radius:10px;
-    padding:10px 12px;font-size:13.5px;font-family:inherit;color:#3D2E1A;outline:none;
+  .btn.ghost{background:#fff;color:#A9563F;border:1px solid rgba(169,86,63,.4);box-shadow:none;font-weight:500}
+  .btn.ghost:hover{background:#FDF2EF}
+  .btn.mini{padding:8px 15px;font-size:12.5px;box-shadow:none}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.55;cursor:default}
+
+  .unlocked{
+    display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:#5E7F45;
+    background:#F2F7EE;border:1px solid rgba(122,156,92,.4);border-radius:11px;padding:10px 14px;
   }
-  .danger select{cursor:pointer}
-  .danger input{flex:1;min-width:130px}
-  .ghost{
-    border:1px solid rgba(169,86,63,.4);background:#fff;color:#A9563F;
-    padding:10px 20px;border-radius:10px;font-size:13.5px;cursor:pointer;font-family:inherit;
+  .unlocked b{color:#4A6B36}
+  .unlocked button{margin-left:auto;border:none;background:none;color:#8C9A80;font-size:12px;cursor:pointer;font-family:inherit}
+
+  .locked-tip{
+    margin-top:12px;font-size:12.5px;color:#A88C64;background:#FBF6EC;
+    border:1px dashed rgba(196,155,86,.45);border-radius:11px;padding:11px 14px;line-height:1.7;
   }
-  .ghost:hover{background:#FDF2EF}
+
+  /* 轮次开关 */
+  .switches{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:14px}
+  .sw{
+    border:1.5px solid rgba(196,155,86,.34);background:#FDFAF4;border-radius:14px;
+    padding:15px 10px;text-align:center;cursor:pointer;transition:.22s;position:relative;
+  }
+  .sw .k{font-size:11px;color:#B39A6F;letter-spacing:1px}
+  .sw .t{font-size:14px;font-weight:700;color:#7A5C2E;margin-top:6px;letter-spacing:.5px}
+  .sw .s{font-size:11px;color:#B4A288;margin-top:7px}
+  .sw:hover{border-color:rgba(196,155,86,.6);background:#FFFCF5}
+  .sw.on{
+    background:linear-gradient(150deg,#F8E6B8,#E4BE72 60%,#CD9C3F);
+    border-color:#C08F3C;box-shadow:0 8px 20px rgba(190,146,60,.3);
+  }
+  .sw.on .k{color:#7A5B26}
+  .sw.on .t{color:#4A3310}
+  .sw.on .s{color:#6B4E1C;font-weight:600}
+  .sw.on::after{
+    content:"●";position:absolute;top:8px;right:10px;color:#5E7F45;font-size:10px;
+    animation:blink 1.6s infinite;
+  }
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.28}}
+
+  .offbar{margin-top:11px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .offbar .st{font-size:12.5px;color:#8C7550}
+  .offbar .st b{color:#B0813A}
+
+  /* 名单 */
+  .roster-head{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+  .chip{font-size:12.5px;background:#FBF5E9;border:1px solid rgba(206,172,108,.4);
+    color:#7A5C2E;border-radius:9px;padding:5px 11px}
+  .chip b{color:#B0813A;font-size:14px}
+  textarea{
+    width:100%;margin-top:12px;min-height:112px;border:1px solid rgba(206,172,108,.5);
+    border-radius:12px;padding:12px 14px;font-size:13.5px;font-family:inherit;
+    color:#3D2E1A;line-height:1.75;resize:vertical;outline:none;background:#FFFDF9;
+  }
+  textarea:focus{border-color:#C79A45;box-shadow:0 0 0 3px rgba(199,154,69,.12)}
+  .row{display:flex;gap:9px;margin-top:11px;flex-wrap:wrap;align-items:center}
+  .names{
+    margin-top:11px;font-size:12.5px;color:#8C7550;line-height:1.9;
+    max-height:120px;overflow:auto;background:#FCF8F0;border-radius:10px;padding:10px 12px;
+    display:none;
+  }
+  .names.show{display:block}
+  .names span{
+    display:inline-block;background:#fff;border:1px solid rgba(206,172,108,.34);
+    border-radius:7px;padding:2px 8px;margin:0 5px 5px 0;color:#7A5C2E;
+  }
+
+  .danger{border:1px dashed rgba(196,140,110,.5);background:rgba(255,255,255,.72)}
+  .danger h2{color:#A9563F}
+  .danger h2 .n{background:linear-gradient(135deg,#D98362,#B4543A)}
 
   #toast{
     position:fixed;left:50%;top:26px;transform:translate(-50%,-24px);
@@ -113,15 +172,19 @@
   }
   #toast.on{opacity:1;transform:translate(-50%,0)}
   #toast.ok{background:rgba(74,124,72,.95)}
+  #toast.bad{background:rgba(160,70,52,.95)}
 
   @media(max-width:480px){
-    body{padding:22px 13px 46px}
-    h1{font-size:21px;letter-spacing:2px}
+    body{padding:20px 13px 50px}
+    h1{font-size:20px;letter-spacing:2px}
     .search{padding:6px 6px 6px 14px}
     .search button{padding:11px 18px;font-size:14px}
-    .card{padding:14px}
+    .card{padding:15px}
     .del{margin-left:0;width:100%}
     .nm{flex:1}
+    .switches{gap:8px}
+    .sw{padding:12px 6px}
+    .sw .t{font-size:12.5px}
   }
 </style>
 </head>
@@ -130,30 +193,77 @@
   <header>
     <div class="brand">重庆超大城市数字化治理学院</div>
     <h1>投票管理后台</h1>
-    <p class="sub">输入投票人姓名，查看 TA 投了哪些节目<br>删除记录后，该手机即可重新投票</p>
+    <p class="sub">控制开放轮次 · 导入投票名单 · 按姓名查票与删除</p>
   </header>
 
+  <!-- 1 按姓名查询 -->
   <div class="search">
     <input id="name" placeholder="输入投票人的中文姓名，例如：张三" autocomplete="off" maxlength="20">
     <button id="btn">查询</button>
   </div>
 
-  <div id="result">
-    <div class="hint">投票时已让观众填写姓名<br>输入姓名即可查到 <b>投了哪一轮、哪几个节目</b></div>
+  <div id="result" style="margin-top:18px">
+    <div class="hint">输入姓名即可查到 TA 投了 <b>哪一轮、哪几个节目</b><br>删除记录后，该手机可重新投票</div>
   </div>
 
-  <div class="danger">
-    <h3>清空投票数据</h3>
-    <p>彩排或测试结束后重置用。清空后所有人可重新投票，数据不可恢复，请谨慎操作。</p>
+  <!-- 2 口令解锁 -->
+  <div class="card">
+    <h2><span class="n">2</span>管理权限</h2>
+    <p class="desc">轮次开关、名单导入、清空数据属于管理操作，需先输入口令。</p>
+    <div id="lockArea">
+      <div class="lockbar">
+        <input id="keyInput" type="password" placeholder="管理口令" autocomplete="off">
+        <button class="btn" id="btnUnlock">解锁</button>
+      </div>
+      <div class="locked-tip">默认口令 <b>czxy2026</b>，可在数据库 `config` 表 `vote_admin_key` 中修改。</div>
+    </div>
+    <div id="unlockArea" style="display:none">
+      <div class="unlocked">
+        <span>🔓</span><span>已解锁管理权限，以下操作可直接执行</span>
+        <button id="btnLock">锁定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 轮次开关 -->
+  <div class="card">
+    <h2><span class="n">3</span>本轮开放哪个篇章</h2>
+    <p class="desc">同一时间只开放一个篇章。打开新的篇章，其余两轮自动变为「已结束」或「暂未开放」，观众端 20 秒内自动跟随。</p>
+    <div class="switches" id="switches"></div>
+    <div class="offbar">
+      <span class="st">当前状态：<b id="openTxt">未开放</b></span>
+      <button class="btn ghost mini" id="btnOff">全部关闭</button>
+    </div>
+  </div>
+
+  <!-- 4 名单 -->
+  <div class="card">
+    <h2><span class="n">4</span>投票名单</h2>
+    <p class="desc">每行一个姓名，可直接从 Excel 复制一列粘贴。也支持「姓名,班级」格式；重复姓名会自动跳过。名单为空时不做限制。</p>
+    <div class="roster-head">
+      <span class="chip">已导入 <b id="rosterN">0</b> 人</span>
+      <button class="btn ghost mini" id="btnShowNames">查看名单</button>
+    </div>
+    <textarea id="rosterText" placeholder="张三&#10;李四&#10;王五,24级大数据1班"></textarea>
     <div class="row">
-      <select id="rnd">
+      <button class="btn" id="btnImport">导入名单</button>
+      <button class="btn ghost" id="btnClearRoster">清空名单</button>
+    </div>
+    <div class="names" id="names"></div>
+  </div>
+
+  <!-- 5 清空投票 -->
+  <div class="card danger">
+    <h2><span class="n">5</span>清空投票数据</h2>
+    <p class="desc">彩排或测试结束后重置用。清空后所有人可重新投票，数据不可恢复。</p>
+    <div class="row">
+      <select id="rnd" style="border:1px solid rgba(206,172,108,.5);background:#fff;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;color:#3D2E1A;outline:none;cursor:pointer">
         <option value="1">清空第一轮</option>
         <option value="2">清空第二轮</option>
         <option value="3">清空第三轮</option>
         <option value="0">清空全部</option>
       </select>
-      <input id="key" placeholder="管理口令" autocomplete="off">
-      <button id="btnClear" class="ghost">清空</button>
+      <button class="btn ghost" id="btnClear">清空</button>
     </div>
   </div>
 </div>
@@ -161,57 +271,73 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const RN = {1:'第一轮', 2:'第二轮', 3:'第三轮'};
+const RN = {1:'第一篇章', 2:'第二篇章', 3:'第三篇章'};
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+let KEY = '';
+let OPEN_ROUND = 0;
+let ROSTER_N = 0;
+
+/* ---------- toast ---------- */
 let toastTimer = null;
-function toast(msg, ok){
+function toast(msg, type){
   const t = $('toast');
   t.textContent = msg;
-  t.className = 'on' + (ok ? ' ok' : '');
+  t.className = 'on' + (type ? ' ' + type : '');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>{ t.className = ''; }, 2400);
+  toastTimer = setTimeout(()=>{ t.className = ''; }, 2600);
 }
 
 function fmtTime(s){
   if (!s) return '';
-  const d = new Date(s.replace(' ', 'T') + (s.length <= 19 ? '' : ''));
+  const d = new Date(s.replace(' ', 'T'));
   if (isNaN(d)) return s;
   const p = n => String(n).padStart(2, '0');
   return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
+async function api(path, body){
+  const opt = body ? {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  } : {};
+  const res = await fetch(path, opt);
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) throw new Error(data.detail || '请求失败');
+  return data;
+}
+
+/* ---------- 姓名查询 ---------- */
 async function lookup(){
   const nm = ($('name').value || '').replace(/\s+/g, '');
   if (nm.length < 2){ toast('请填写完整的姓名'); $('name').focus(); return; }
   const btn = $('btn');
   btn.disabled = true; btn.textContent = '查询中';
   try {
-    const res = await fetch('/api/vote/admin/lookup?name=' + encodeURIComponent(nm));
-    const data = await res.json().catch(()=>({}));
-    if (!res.ok) throw new Error(data.detail || '查询失败');
-    render(data);
+    const data = await api('/api/vote/admin/lookup?name=' + encodeURIComponent(nm));
+    renderResult(data);
   } catch(e){
-    toast(e.message || '查询失败');
+    toast(e.message || '查询失败', 'bad');
   } finally {
     btn.disabled = false; btn.textContent = '查询';
   }
 }
 
-function render(data){
+function renderResult(data){
   const box = $('result');
   if (!data.count){
     box.innerHTML = `<div class="hint">没有找到「<b>${esc(data.name)}</b>」的投票记录<br>
       可能是姓名写法不同（如加了空格），或 TA 还没有投票</div>`;
     return;
   }
-  const rounds = data.rounds.map(r => RN[r]).join('、');
+  const rounds = data.rounds.map(r => RN[r] || ('第' + r + '轮')).join('、');
   box.innerHTML = `
     <div class="summary">「${esc(data.name)}」共 <b>${data.count}</b> 条投票记录 · ${esc(rounds)}</div>
     ${data.records.map(r => `
-      <div class="card">
+      <div class="rec">
         <div class="hd">
-          <span class="round r${r.round}">${RN[r.round] || ('第' + r.round + '轮')}</span>
+          <span class="round r${r.round}">${RN[r.round] || r.round}</span>
           <span class="nm">${esc(r.voter_name || data.name)}</span>
           <span class="tm">${fmtTime(r.created_at)}</span>
           <button class="del" data-id="${esc(r.id)}" data-nm="${esc(r.voter_name || data.name)}" data-rd="${RN[r.round] || r.round}">删除记录</button>
@@ -222,56 +348,197 @@ function render(data){
         <div class="meta">设备尾号 ${esc(r.device_short)} · IP ${esc(r.ip || '-')}</div>
       </div>`).join('')}
   `;
-
   box.querySelectorAll('.del').forEach(b => {
     b.onclick = () => doDelete(b.dataset.id, b.dataset.nm, b.dataset.rd);
   });
 }
 
 async function doDelete(id, nm, rd){
-  const key = prompt(`确定删除「${nm}」${rd}的投票记录？\n删除后该手机可以重新投票。\n\n请输入管理口令：`);
-  if (key === null) return;
+  if (!KEY){ toast('请先在「管理权限」里输入口令解锁', 'bad'); return; }
+  if (!confirm(`确定删除「${nm}」${rd}的投票记录？\n删除后该手机可以重新投票。`)) return;
   try {
-    const res = await fetch('/api/vote/admin/delete', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({record_id: id, key: key.trim()})
-    });
-    const data = await res.json().catch(()=>({}));
-    if (!res.ok) throw new Error(data.detail || '删除失败');
-    toast(`已删除，${nm} 可以重新投${rd}了`, true);
+    await api('/api/vote/admin/delete', {record_id: id, key: KEY});
+    toast(`已删除，${nm} 可以重新投${rd}了`, 'ok');
     lookup();
   } catch(e){
-    toast(e.message || '删除失败');
+    toast(e.message || '删除失败', 'bad');
   }
 }
 
-$('btnClear').onclick = async () => {
-  const rnd = parseInt($('rnd').value, 10);
-  const label = rnd ? RN[rnd] : '全部';
-  const key = ($('key').value || '').trim();
-  if (!key){ toast('请输入管理口令'); $('key').focus(); return; }
-  if (!confirm(`确定清空${label}的投票数据？此操作不可恢复。`)) return;
+/* ---------- 口令 ---------- */
+function setUnlocked(on){
+  $('lockArea').style.display = on ? 'none' : 'block';
+  $('unlockArea').style.display = on ? 'block' : 'none';
+}
+
+async function unlock(){
+  const k = ($('keyInput').value || '').trim();
+  if (!k){ toast('请输入管理口令'); $('keyInput').focus(); return; }
+  $('btnUnlock').disabled = true;
   try {
-    const res = await fetch('/api/vote/admin/reset', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({key, round: rnd})
-    });
-    const data = await res.json().catch(()=>({}));
-    if (!res.ok) throw new Error(data.detail || '清空失败');
-    toast(`已清空${label}的投票数据`, true);
-    lookup();
+    // 用一次无副作用的设置请求验证口令（重复设置当前轮次）
+    await api('/api/vote/admin/round', {key: k, round: OPEN_ROUND});
+    KEY = k;
+    try { sessionStorage.setItem('vote_admin_key', k); } catch(e){}
+    setUnlocked(true);
+    toast('已解锁', 'ok');
+    refreshState();
   } catch(e){
-    toast(e.message || '清空失败');
+    toast(e.message || '口令不正确', 'bad');
+  } finally {
+    $('btnUnlock').disabled = false;
+  }
+}
+
+$('btnUnlock').onclick = unlock;
+$('keyInput').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+$('btnLock').onclick = () => {
+  KEY = '';
+  try { sessionStorage.removeItem('vote_admin_key'); } catch(e){}
+  setUnlocked(false);
+  toast('已锁定');
+};
+
+/* ---------- 轮次开关 ---------- */
+const ROUND_META = [
+  {k: 1, n: '星启·初登场'},
+  {k: 2, n: '星竞·正当时'},
+  {k: 3, n: '星合·满堂彩'}
+];
+
+function renderSwitches(){
+  $('switches').innerHTML = ROUND_META.map(r => {
+    let stTxt = '未开放';
+    if (OPEN_ROUND === r.k) stTxt = '开放中 · 可投票';
+    else if (OPEN_ROUND && r.k < OPEN_ROUND) stTxt = '已结束';
+    return `
+    <div class="sw${OPEN_ROUND === r.k ? ' on' : ''}" data-k="${r.k}">
+      <div class="k">第 ${r.k} 篇章</div>
+      <div class="t">${esc(r.n)}</div>
+      <div class="s">${stTxt}</div>
+    </div>`;
+  }).join('');
+
+  $('switches').querySelectorAll('.sw').forEach(el => {
+    el.onclick = () => setRound(parseInt(el.dataset.k, 10));
+  });
+
+  $('openTxt').textContent = OPEN_ROUND ? `${RN[OPEN_ROUND]} 投票中` : '全部关闭（观众端显示投票未开始）';
+}
+
+async function setRound(k){
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  if (k !== OPEN_ROUND){
+    const nowName = k ? `${RN[k]}（${ROUND_META[k-1].n}）` : '全部关闭';
+    if (!confirm(`确认把投票切换到「${nowName}」？\n切换后其余篇章立即不可投。`)) return;
+  }
+  try {
+    const d = await api('/api/vote/admin/round', {key: KEY, round: k});
+    OPEN_ROUND = d.open_round || 0;
+    renderSwitches();
+    toast(k ? `已开放${RN[k]}投票` : '已关闭全部投票', 'ok');
+  } catch(e){
+    toast(e.message || '切换失败', 'bad');
+  }
+}
+
+$('btnOff').onclick = () => setRound(0);
+
+/* ---------- 名单 ---------- */
+async function loadRoster(show){
+  try {
+    const d = await api('/api/vote/admin/roster');
+    ROSTER_N = d.count;
+    $('rosterN').textContent = d.count;
+    if (show){
+      const el = $('names');
+      el.classList.toggle('show');
+      if (el.classList.contains('show')){
+        const items = d.items.slice(0, 300);
+        el.innerHTML = items.map(x => `<span>${esc(x.name)}${x.cls ? ' · ' + esc(x.cls) : ''}</span>`).join('')
+          + (d.count > 300 ? `<div style="margin-top:6px;color:#B39A6F">仅显示前 300 人，共 ${d.count} 人</div>` : '');
+      }
+    }
+  } catch(e){}
+}
+
+async function importRoster(){
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  const text = ($('rosterText').value || '').trim();
+  if (!text){ toast('请先粘贴名单'); return; }
+  $('btnImport').disabled = true;
+  try {
+    const d = await api('/api/vote/admin/roster/import', {key: KEY, text});
+    toast(`导入完成：新增 ${d.added} 人，跳过 ${d.skipped} 行，现共 ${d.total} 人`, 'ok');
+    ROSTER_N = d.total;
+    $('rosterN').textContent = d.total;
+    $('rosterText').value = '';
+    loadRoster(false);
+  } catch(e){
+    toast(e.message || '导入失败', 'bad');
+  } finally {
+    $('btnImport').disabled = false;
+  }
+}
+
+$('btnImport').onclick = importRoster;
+$('btnShowNames').onclick = () => loadRoster(true);
+
+$('btnClearRoster').onclick = async () => {
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  if (!confirm('确定清空整个投票名单？清空后投票不再校验姓名。')) return;
+  try {
+    await api('/api/vote/admin/roster/clear', {key: KEY, round: 0});
+    ROSTER_N = 0;
+    $('rosterN').textContent = 0;
+    $('names').classList.remove('show');
+    toast('名单已清空', 'ok');
+  } catch(e){
+    toast(e.message || '清空失败', 'bad');
   }
 };
 
+/* ---------- 清空投票 ---------- */
+$('btnClear').onclick = async () => {
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  const rnd = parseInt($('rnd').value, 10);
+  const label = rnd ? RN[rnd] : '全部';
+  if (!confirm(`确定清空${label}的投票数据？此操作不可恢复。`)) return;
+  try {
+    await api('/api/vote/admin/reset', {key: KEY, round: rnd});
+    toast(`已清空${label}的投票数据`, 'ok');
+    lookup();
+  } catch(e){
+    toast(e.message || '清空失败', 'bad');
+  }
+};
+
+/* ---------- 状态刷新 ---------- */
+async function refreshState(){
+  try {
+    const d = await api('/api/vote/admin/state');
+    OPEN_ROUND = d.open_round || 0;
+    ROSTER_N = d.roster || 0;
+    $('rosterN').textContent = ROSTER_N;
+    renderSwitches();
+  } catch(e){}
+}
+
+/* ---------- 启动 ---------- */
 $('btn').onclick = lookup;
 $('name').addEventListener('keydown', e => { if (e.key === 'Enter') lookup(); });
 
-// 支持 /vote-admin?name=张三 直接带出结果
-(function autoQuery(){
+(async function boot(){
+  await refreshState();
+  try {
+    const k = sessionStorage.getItem('vote_admin_key') || '';
+    if (k){
+      $('keyInput').value = k;
+      KEY = k;
+      setUnlocked(true);
+    }
+  } catch(e){}
+
   const q = new URLSearchParams(location.search).get('name');
   if (q){ $('name').value = q; lookup(); }
 })();

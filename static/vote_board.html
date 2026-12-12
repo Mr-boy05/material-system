@@ -264,9 +264,11 @@ function build(data){
   }
   elT.dataset.p = totalVotes; elV.dataset.p = totalVoters;
 
-  // 进行篇章：优先显示还有未投的最大轮次（简单启发式）
-  const active = data.rounds.filter(r=>r.voters > 0).pop() || data.rounds[0];
-  document.getElementById('ovRound').textContent = ROUND_LABEL[active.key] || '—';
+  // 进行篇章：以后台开关为准（open_round），关闭时显示未开始
+  const op = parseInt(data.open_round || 0, 10);
+  const rEl = document.getElementById('ovRound');
+  rEl.textContent = op ? (ROUND_LABEL[op] || '—') : '未开始';
+  rEl.style.color = op ? '' : '#9C835C';
 
   document.getElementById('upd').textContent = '更新于 ' + (data.updated_at || '').slice(11);
   first = false;
