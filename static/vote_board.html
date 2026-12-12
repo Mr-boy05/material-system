@@ -90,10 +90,10 @@ body::before{
 .col-hd .cnt{font-size:1rem;color:#9C835C}
 .col-hd .cnt b{color:#E4BE72;font-size:1.3rem}
 
-.rows{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:.34rem;min-height:0}
+.rows{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:.22rem;min-height:0}
 .row{
   display:grid;grid-template-columns:1.9rem 1fr auto;gap:.75rem;align-items:center;
-  padding:.5rem .6rem;border-radius:.55rem;position:relative;
+  padding:.28rem .55rem;border-radius:.55rem;position:relative;
   transition:background .5s, box-shadow .5s;
 }
 .row .rk{
@@ -101,9 +101,14 @@ body::before{
   font-variant-numeric:tabular-nums;
 }
 .row .mid{min-width:0}
-.row .tt{font-size:1.32rem;font-weight:700;color:#EBDCB9;letter-spacing:.06rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tt{font-size:1.22rem;font-weight:700;color:#EBDCB9;letter-spacing:.06rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .tt em{font-style:normal;color:#9C835C;font-size:1rem;font-weight:400;margin-left:.5rem}
-.row .barwrap{margin-top:.34rem;height:.62rem;border-radius:999px;background:rgba(255,255,255,.055);overflow:hidden}
+.row .pf{
+  margin-top:.06rem;font-size:.84rem;font-weight:400;color:#9E8560;letter-spacing:.02rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.row .pf i{font-style:normal;color:#7E6640;margin-right:.28rem}
+.row .barwrap{margin-top:.22rem;height:.52rem;border-radius:999px;background:rgba(255,255,255,.055);overflow:hidden}
 .row .bar{
   height:100%;border-radius:999px;width:100%;transform-origin:left center;
   background:linear-gradient(90deg,#8A6A2C,#C9962F 55%,#E9C478);
@@ -122,6 +127,7 @@ body::before{
 }
 .row.top .rk{color:#F3CE7E;font-size:1.3rem}
 .row.top .tt{color:#FFF3D6}
+.row.top .pf{color:#D9BE8C}
 .row.top .bar{background:linear-gradient(90deg,#C9962F,#F0D08A 52%,#FFF3D0);filter:drop-shadow(0 0 .4rem rgba(240,208,138,.55))}
 .row.top .vv{color:#FFE9B0}
 .row.top::before{
@@ -216,6 +222,7 @@ function build(data){
         <div class="rk">${i+1}</div>
         <div class="mid">
           <div class="tt">《${it.title}》<em>${it.ptype}</em></div>
+          ${it.performers ? `<div class="pf"><i>▸</i>${it.performers}</div>` : ''}
           <div class="barwrap"><div class="bar" style="width:${pct}%"></div></div>
         </div>
         <div class="vv" data-v="${it.votes}">${fmt(it.votes)}</div>
