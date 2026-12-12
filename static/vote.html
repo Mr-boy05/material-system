@@ -56,7 +56,7 @@ h1 img{
   background:rgba(255,255,255,.62);padding:9px 6px;text-align:center;cursor:pointer;
   transition:all .26s cubic-bezier(.34,1.28,.64,1);position:relative;
 }
-.rpill .rn{display:block;font-size:12.5px;font-weight:700;color:#9A7B47;letter-spacing:.4px}
+.rpill .rn{display:block;font-size:15px;font-weight:800;color:#9A7B47;letter-spacing:.3px}
 .rpill .rk{display:block;font-size:10px;color:#BCA785;margin-top:3px;letter-spacing:.6px}
 .rpill.on{
   background:linear-gradient(150deg,#F7E3B4,#E4BE72 55%,#CD9C3F);
@@ -379,7 +379,7 @@ function renderRounds(){
               : st === 'lock' ? ' lock' : ' lock';
     return `<div class="rpill${cls}" data-r="${r.key}">
       <span class="rn">${esc(r.name)}</span>
-      <span class="rk">${esc(r.en)}</span>
+      <span class="rk">${esc(r.theme || r.en)}</span>
     </div>`;
   }).join('');
   document.querySelectorAll('.rpill').forEach(el=>{

@@ -39,9 +39,9 @@ body::before{
   white-space:nowrap;
 }
 .hd-left h1 em{font-style:normal;color:#E0B76C}
-.hd-mid{flex:1;display:flex;justify-content:center;align-items:center;min-width:0;padding:0 1rem}
-.hd-mid img{
-  display:block;height:4.6rem;width:auto;opacity:.95;
+.hd-left .trow{display:flex;align-items:center;gap:1.9rem;min-width:0}
+.hd-logo{
+  display:block;height:3.3rem;width:auto;opacity:.95;flex-shrink:0;margin-top:.2rem;
   filter:drop-shadow(0 .25rem .7rem rgba(0,0,0,.5));
 }
 .hd-right{text-align:right;flex-shrink:0}
@@ -86,6 +86,7 @@ body::before{
 }
 .col-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.6rem;flex-shrink:0}
 .col-hd .nm{font-size:1.85rem;font-weight:800;color:#F2DDAE;letter-spacing:.22rem;font-family:"Songti SC","STSong",serif}
+.col-hd .th{font-size:1.24rem;font-weight:400;color:#C0A170;margin-left:1rem;letter-spacing:.14rem;font-family:"Songti SC","STSong",serif}
 .col-hd .en{font-size:.95rem;font-family:Georgia,serif;font-style:italic;color:#96794B;letter-spacing:.1rem}
 .col-hd .cnt{font-size:1rem;color:#9C835C}
 .col-hd .cnt b{color:#E4BE72;font-size:1.3rem}
@@ -174,10 +175,10 @@ body::before{
   <div class="hd">
     <div class="hd-left">
       <div class="sch">重庆超大城市数字化治理学院</div>
-      <h1>2026青春歌舞秀<em>现场投票</em></h1>
-    </div>
-    <div class="hd-mid">
-      <img src="/static/img/vote_title_cn_1400.png" alt="新星闪耀 · 城治有戏">
+      <div class="trow">
+        <h1>2026青春歌舞秀<em>现场投票</em></h1>
+        <img class="hd-logo" src="/static/img/vote_title_cn_1400.png" alt="新星闪耀 · 城治有戏">
+      </div>
     </div>
     <div class="hd-right">
       <div class="live"><i></i>LIVE 实时投票</div>
@@ -190,7 +191,7 @@ body::before{
   <div class="overview">
     <div class="ov"><span class="k">累计投票</span><span class="v" id="ovTotal">0</span><span class="u">票</span></div>
     <div class="ov"><span class="k">参与观众</span><span class="v" id="ovVoters">0</span><span class="u">人次</span></div>
-    <div class="ov"><span class="k">进行篇章</span><span class="v" id="ovRound" style="font-size:2rem">第一篇章</span></div>
+    <div class="ov"><span class="k">进行篇章</span><span class="v" id="ovRound" style="font-size:2rem">1~6</span></div>
   </div>
 
   <div class="cols" id="cols"></div>
@@ -201,7 +202,7 @@ body::before{
         <img src="/api/vote/qr.png" alt="扫码投票">
         <div class="txt">
           <div class="t">扫码进入投票</div>
-          <div class="s">三个篇章通用 · <b id="qrNow">当前开放 第一篇章</b></div>
+          <div class="s">三个篇章通用 · <b id="qrNow">当前开放 1~6</b></div>
         </div>
       </div>
     </div>
@@ -213,7 +214,7 @@ body::before{
 <div class="upd" id="upd"></div>
 
 <script>
-const ROUND_LABEL = {1:'第一篇章',2:'第二篇章',3:'第三篇章'};
+const ROUND_LABEL = {1:'1~6',2:'7~12',3:'13~18'};
 let PREV = {};        // 记录上一轮票数，用于增长动画和闪烁
 let first = true;
 
@@ -245,7 +246,7 @@ function build(data){
     return `<div class="col" data-key="${r.key}">
       <div class="col-hd">
         <div>
-          <div class="nm">${r.name}</div>
+          <div class="nm">${r.name}<span class="th">${r.theme || ''}</span></div>
           <div class="en">${r.en}</div>
         </div>
         <div class="cnt"><b>${fmt(r.voters)}</b> 人已投</div>

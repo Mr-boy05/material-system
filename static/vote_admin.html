@@ -271,7 +271,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const RN = {1:'第一篇章', 2:'第二篇章', 3:'第三篇章'};
+const RN = {1:'1~6', 2:'7~12', 3:'13~18'};
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let KEY = '';
@@ -401,9 +401,9 @@ $('btnLock').onclick = () => {
 
 /* ---------- 轮次开关 ---------- */
 const ROUND_META = [
-  {k: 1, n: '星启·初登场'},
-  {k: 2, n: '星竞·正当时'},
-  {k: 3, n: '星合·满堂彩'}
+  {k: 1, n: '1~6',   t: '星启·初登场'},
+  {k: 2, n: '7~12',  t: '星竞·正当时'},
+  {k: 3, n: '13~18', t: '星合·满堂彩'}
 ];
 
 function renderSwitches(){
@@ -413,8 +413,8 @@ function renderSwitches(){
     else if (OPEN_ROUND && r.k < OPEN_ROUND) stTxt = '已结束';
     return `
     <div class="sw${OPEN_ROUND === r.k ? ' on' : ''}" data-k="${r.k}">
-      <div class="k">第 ${r.k} 篇章</div>
-      <div class="t">${esc(r.n)}</div>
+      <div class="k">节目 ${r.n}</div>
+      <div class="t">${esc(r.t)}</div>
       <div class="s">${stTxt}</div>
     </div>`;
   }).join('');
@@ -429,7 +429,7 @@ function renderSwitches(){
 async function setRound(k){
   if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
   if (k !== OPEN_ROUND){
-    const nowName = k ? `${RN[k]}（${ROUND_META[k-1].n}）` : '全部关闭';
+    const nowName = k ? `${RN[k]}（${ROUND_META[k-1].t}）` : '全部关闭';
     if (!confirm(`确认把投票切换到「${nowName}」？\n切换后其余篇章立即不可投。`)) return;
   }
   try {
