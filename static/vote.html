@@ -326,7 +326,7 @@ h1 img{
 <script>
 const MAX_PICK = 4;
 let META = null, PROGS = {}, STATUS = {}, CUR = 1, PICK = new Set();
-let DEVICE = '', VOTER = '', OPEN = 0, NAME_OK = null;
+let DEVICE = '', VOTER = '', OPEN = 0, OPENS = [], NAME_OK = null;
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -364,10 +364,19 @@ function popEmoji(x, y, kind){
   try { VOTER = localStorage.getItem('vote_name') || ''; } catch(e){ VOTER = ''; }
 })();
 
+function normOpens(m){
+  let arr = m && m.open_rounds;
+  if (!Array.isArray(arr)){
+    const v = parseInt((m && m.open_round) || 0, 10) || 0;
+    arr = v ? [v] : [];
+  }
+  return arr.map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 3);
+}
+
 function roundState(k){
-  if (!OPEN) return 'none';          // 全部关闭
-  if (k === OPEN) return 'open';
-  return k < OPEN ? 'over' : 'lock';  // 前面已结束，后面暂未开放
+  if (!OPENS.length) return 'none';            // 全部关闭
+  if (OPENS.indexOf(k) >= 0) return 'open';     // 在开放集合里就能投
+  return k < Math.min.apply(null, OPENS) ? 'over' : 'lock';
 }
 
 function renderRounds(){
@@ -388,7 +397,7 @@ function renderRounds(){
       const st = roundState(k);
       if (st !== 'open'){
         toast(st === 'over' ? '这一篇章的投票已经结束啦'
-            : OPEN ? '这一篇章还没有开放，请等主持人宣布' : '投票还没开始，请稍等');
+            : OPENS.length ? '这一篇章还没有开放，请等主持人宣布' : '投票还没开始，请稍等');
         return;
       }
       CUR = k; renderRounds(); renderList();
@@ -436,10 +445,10 @@ function renderList(){
     $('list').innerHTML = `
       <div class="locked">
         <span class="ic">${st === 'over' ? '✦' : '◷'}</span>
-        <h3>${st === 'over' ? '这一篇章已经结束' : (OPEN ? '这一篇章暂未开放' : '投票尚未开始')}</h3>
+        <h3>${st === 'over' ? '这一篇章已经结束' : (OPENS.length ? '这一篇章暂未开放' : '投票尚未开始')}</h3>
         <p>${st === 'over'
             ? '结果已经实时同步到大屏<br>感谢你的支持'
-            : (OPEN ? '请先查看当前开放篇章<br>等这个篇章开始时再来投票' : '请等待主持人宣布开始<br>届时页面会自动开放')}</p>
+            : (OPENS.length ? '请先查看当前开放篇章<br>等这个篇章开始时再来投票' : '请等待主持人宣布开始<br>届时页面会自动开放')}</p>
       </div>`;
     return;
   }
@@ -587,14 +596,15 @@ async function boot(){
       fetch('/api/vote/status?device_id=' + encodeURIComponent(DEVICE)).then(r=>r.json()).catch(()=>({rounds:{}}))
     ]);
     META = m; STATUS = s.rounds || {};
-    OPEN = parseInt(m.open_round || 0, 10) || 0;
+    OPENS = normOpens(m);
+    OPEN = OPENS.length === 1 ? OPENS[0] : 0;
     PROGS = {1:[],2:[],3:[]};
     (p || []).forEach(x=>{ (PROGS[x.round] = PROGS[x.round] || []).push(x); });
 
-    // 只认当前开放的那一轮
-    CUR = OPEN || 1;
+    // 优先落在还没投过的开放篇章上（全开时逐个投）
+    CUR = OPENS.filter(k => !STATUS[k])[0] || OPENS[0] || 1;
     renderRounds(); renderList();
-    if (VOTER && OPEN) { $('nameInput').value = VOTER; checkName(); }
+    if (VOTER && OPENS.length) { $('nameInput').value = VOTER; checkName(); }
   } catch(e){
     $('list').innerHTML = '<div class="loading">加载失败，请下拉刷新重试</div>';
   }
@@ -605,10 +615,13 @@ boot();
 setInterval(async ()=>{
   try {
     const m = await fetch('/api/vote/meta').then(r=>r.json());
-    const op = parseInt(m.open_round || 0, 10) || 0;
-    if (op !== OPEN){
-      OPEN = op;
-      if (op && CUR !== op) CUR = op;
+    const arr = normOpens(m);
+    if (arr.join(',') !== OPENS.join(',')){
+      OPENS = arr;
+      OPEN = OPENS.length === 1 ? OPENS[0] : 0;
+      if (OPENS.length && OPENS.indexOf(CUR) < 0){
+        CUR = OPENS.filter(k => !STATUS[k])[0] || OPENS[0];
+      }
       renderRounds(); renderList();
     }
   } catch(e){}

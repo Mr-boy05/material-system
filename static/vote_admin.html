@@ -173,8 +173,14 @@
   .names.show{display:block}
   .names span{
     display:inline-block;background:#fff;border:1px solid rgba(206,172,108,.34);
-    border-radius:7px;padding:2px 8px;margin:0 5px 5px 0;color:#7A5C2E;
+    border-radius:7px;padding:2px 6px 2px 8px;margin:0 5px 5px 0;color:#7A5C2E;
   }
+  .names span .x{
+    margin-left:5px;border:0;background:transparent;color:#C0A175;font-size:14px;
+    line-height:1;padding:0 2px;cursor:pointer;font-weight:700;vertical-align:middle;
+  }
+  .names span .x:hover{color:#B4543A}
+  .names .more{margin-top:6px;color:#B39A6F}
 
   .danger{border:1px dashed rgba(196,140,110,.5);background:rgba(255,255,255,.72)}
   .danger h2{color:#A9563F}
@@ -245,10 +251,11 @@
   <!-- 3 轮次开关 -->
   <div class="card">
     <h2><span class="n">3</span>本轮开放哪个篇章</h2>
-    <p class="desc">同一时间只开放一个篇章。打开新的篇章，其余两轮自动变为「已结束」或「暂未开放」，观众端 20 秒内自动跟随。</p>
+    <p class="desc">平时只开一个篇章，打开新的篇章其余自动关闭；「全部开启」则三段同时可投，适合彩排联调或收尾统一放开。观众端 20 秒内自动跟随。</p>
     <div class="switches" id="switches"></div>
     <div class="offbar">
       <span class="st">当前状态：<b id="openTxt">未开放</b></span>
+      <button class="btn mini" id="btnAll">全部开启</button>
       <button class="btn ghost mini" id="btnOff">全部关闭</button>
     </div>
   </div>
@@ -256,7 +263,7 @@
   <!-- 4 名单 -->
   <div class="card">
     <h2><span class="n">4</span>投票名单</h2>
-    <p class="desc">每行一个姓名，可直接从 Excel 复制一列粘贴。也支持「姓名,班级」格式。重复按姓名判断，跟班级无关；导入前可先点「检查重复」看看哪些人重了。名单为空时不做限制。</p>
+    <p class="desc">每行一个姓名，可直接从 Excel 复制一列粘贴。也支持「姓名,班级」格式；一行写两个人（如「张三，李四」）会自动拆成两条。重复按姓名判断，跟班级无关；导入前可先点「检查重复」看看哪些人重了。导入后点姓名右边的 × 可单独删掉这个人。名单为空时不做限制。</p>
     <div class="roster-head">
       <span class="chip">已导入 <b id="rosterN">0</b> 人</span>
       <button class="btn ghost mini" id="btnShowNames">查看名单</button>
@@ -296,6 +303,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 
 let KEY = '';
 let OPEN_ROUND = 0;
+let OPENS = [];
 let ROSTER_N = 0;
 
 /* ---------- toast ---------- */
@@ -396,8 +404,9 @@ async function unlock(){
   if (!k){ toast('请输入管理口令'); $('keyInput').focus(); return; }
   $('btnUnlock').disabled = true;
   try {
-    // 用一次无副作用的设置请求验证口令（重复设置当前轮次）
-    await api('/api/vote/admin/round', {key: k, round: OPEN_ROUND});
+    // 用一次无副作用的设置请求验证口令（重复设置当前状态，全开时也保持全开）
+    await api('/api/vote/admin/round',
+      OPENS.length > 1 ? {key: k, all: true} : {key: k, round: OPEN_ROUND});
     KEY = k;
     try { sessionStorage.setItem('vote_admin_key', k); } catch(e){}
     setUnlocked(true);
@@ -427,12 +436,15 @@ const ROUND_META = [
 ];
 
 function renderSwitches(){
+  const allOpen = OPENS.length > 1;
+  const minOpen = OPENS.length ? Math.min.apply(null, OPENS) : 0;
   $('switches').innerHTML = ROUND_META.map(r => {
+    const on = OPENS.indexOf(r.k) >= 0;
     let stTxt = '未开放';
-    if (OPEN_ROUND === r.k) stTxt = '开放中 · 可投票';
-    else if (OPEN_ROUND && r.k < OPEN_ROUND) stTxt = '已结束';
+    if (on) stTxt = allOpen ? '开放中 · 全开' : '开放中 · 可投票';
+    else if (minOpen && r.k < minOpen) stTxt = '已结束';
     return `
-    <div class="sw${OPEN_ROUND === r.k ? ' on' : ''}" data-k="${r.k}">
+    <div class="sw${on ? ' on' : ''}" data-k="${r.k}">
       <div class="k">节目 ${r.n}</div>
       <div class="t">${esc(r.t)}</div>
       <div class="s">${stTxt}</div>
@@ -443,26 +455,51 @@ function renderSwitches(){
     el.onclick = () => setRound(parseInt(el.dataset.k, 10));
   });
 
-  $('openTxt').textContent = OPEN_ROUND ? `${RN[OPEN_ROUND]} 投票中` : '全部关闭（观众端显示投票未开始）';
+  $('openTxt').textContent = !OPENS.length ? '全部关闭（观众端显示投票未开始）'
+    : OPENS.length === 3 ? '三个篇章全部开放'
+    : OPENS.length > 1 ? ('同时开放 ' + OPENS.map(k => RN[k]).join('、'))
+    : `${RN[OPENS[0]]} 投票中`;
+}
+
+/* 把接口返回的开放状态落到本地并重绘 */
+function applyState(d){
+  OPENS = Array.isArray(d.open_rounds) ? d.open_rounds.slice() : (d.open_round ? [d.open_round] : []);
+  OPEN_ROUND = OPENS.length === 1 ? OPENS[0] : 0;
+  renderSwitches();
 }
 
 async function setRound(k){
   if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
-  if (k !== OPEN_ROUND){
+  const same = OPENS.length === 1 && OPENS[0] === k;
+  if (!same){
     const nowName = k ? `${RN[k]}（${ROUND_META[k-1].t}）` : '全部关闭';
     if (!confirm(`确认把投票切换到「${nowName}」？\n切换后其余篇章立即不可投。`)) return;
   }
   try {
     const d = await api('/api/vote/admin/round', {key: KEY, round: k});
-    OPEN_ROUND = d.open_round || 0;
-    renderSwitches();
+    applyState(d);
     toast(k ? `已开放${RN[k]}投票` : '已关闭全部投票', 'ok');
   } catch(e){
     toast(e.message || '切换失败', 'bad');
   }
 }
 
+/* 三个篇章一次性全开 */
+async function setAllOpen(){
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  if (OPENS.length === 3){ toast('现在是全部开放状态'); return; }
+  if (!confirm('确认把三个篇章全部开启？\n开启后观众可自由选择任意篇章，每篇章仍限投一次（最多选 4 个）。')) return;
+  try {
+    const d = await api('/api/vote/admin/round', {key: KEY, all: true});
+    applyState(d);
+    toast('三个篇章已全部开放', 'ok');
+  } catch(e){
+    toast(e.message || '操作失败', 'bad');
+  }
+}
+
 $('btnOff').onclick = () => setRound(0);
+$('btnAll').onclick = setAllOpen;
 
 /* ---------- 名单 ---------- */
 async function loadRoster(show){
@@ -475,11 +512,46 @@ async function loadRoster(show){
       el.classList.toggle('show');
       if (el.classList.contains('show')){
         const items = d.items.slice(0, 300);
-        el.innerHTML = items.map(x => `<span>${esc(x.name)}${x.cls ? ' · ' + esc(x.cls) : ''}</span>`).join('')
-          + (d.count > 300 ? `<div style="margin-top:6px;color:#B39A6F">仅显示前 300 人，共 ${d.count} 人</div>` : '');
+        el.innerHTML = items.map(x => `<span>${esc(x.name)}${x.cls ? ' · ' + esc(x.cls) : ''}`
+            + `<b class="x" data-nm="${esc(x.name)}" title="从名单删除">×</b></span>`).join('')
+          + (d.count > 300 ? `<div class="more">仅显示前 300 人，共 ${d.count} 人</div>` : '')
+          + `<div class="more">点姓名右侧的 × 可删除该人</div>`;
+        el.querySelectorAll('.x').forEach(b => {
+          b.onclick = () => delRosterName(b.dataset.nm);
+        });
       }
     }
   } catch(e){}
+}
+
+/* 从名单里删掉一个人 */
+async function delRosterName(nm){
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  if (!confirm(`确定从名单里删除「${nm}」？\n删除后该同学将无法通过姓名校验投票。`)) return;
+  try {
+    const d = await api('/api/vote/admin/roster/delete', {key: KEY, names: [nm]});
+    ROSTER_N = d.total;
+    $('rosterN').textContent = d.total;
+    toast(`已删除「${nm}」，现共 ${d.total} 人`, 'ok');
+    loadRoster(true);
+  } catch(e){
+    toast(e.message || '删除失败', 'bad');
+  }
+}
+
+/* 一行写多个姓名时拆开（「张三，李四」），带班级的不拆，与后端规则一致 */
+const CLASS_HINTS = ['班', '级', '专业', '院', '系'];
+function splitNames(line){
+  line = (line || '').trim();
+  if (!line) return [];
+  for (const sep of ['，', '、', ',']){
+    if (line.indexOf(sep) >= 0){
+      const segs = line.split(sep).map(s => s.trim()).filter(Boolean);
+      if (segs.length >= 2 && segs.every(s => s.length <= 4 && !CLASS_HINTS.some(h => s.indexOf(h) >= 0)))
+        return segs;
+    }
+  }
+  return [line];
 }
 
 /* 按行解析姓名/班级，规则与后端一致 */
@@ -551,12 +623,14 @@ function dedupeRoster(){
   if (!raw.trim()){ toast('请先粘贴名单'); return; }
   const seen = new Set(); const out = []; let dup = 0;
   for (const line of raw.split('\n')){
-    const p = parseRosterLine(line);
-    if (!p) continue;
-    if (p.nm.length < 2){ out.push(line.trim()); continue; }
-    if (seen.has(p.nm)){ dup++; continue; }
-    seen.add(p.nm);
-    out.push(p.cls ? `${p.nm},${p.cls}` : p.nm);
+    for (const one of splitNames(line)){
+      const p = parseRosterLine(one);
+      if (!p) continue;
+      if (p.nm.length < 2){ out.push(one.trim()); continue; }
+      if (seen.has(p.nm)){ dup++; continue; }
+      seen.add(p.nm);
+      out.push(p.cls ? `${p.nm},${p.cls}` : p.nm);
+    }
   }
   $('rosterText').value = out.join('\n');
   $('impRes').classList.remove('show');
@@ -625,10 +699,9 @@ $('btnClear').onclick = async () => {
 async function refreshState(){
   try {
     const d = await api('/api/vote/admin/state');
-    OPEN_ROUND = d.open_round || 0;
+    applyState(d);
     ROSTER_N = d.roster || 0;
     $('rosterN').textContent = ROSTER_N;
-    renderSwitches();
   } catch(e){}
 }
 

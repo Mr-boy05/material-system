@@ -288,14 +288,20 @@ function build(data){
   }
   elT.dataset.p = totalVotes; elV.dataset.p = totalVoters;
 
-  // 进行篇章：以后台开关为准（open_round），关闭时显示未开始
-  const op = parseInt(data.open_round || 0, 10);
+  // 进行篇章：以后台开关为准（open_rounds 数组，支持全开），关闭时显示未开始
+  let ops = Array.isArray(data.open_rounds) ? data.open_rounds.slice() : [];
+  if (!ops.length && data.open_round) ops = [data.open_round];
+  ops = ops.map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 3);
+  const opTxt = ops.length === 3 ? '全部开放'
+      : (ops.length ? ops.map(k => ROUND_LABEL[k] || '').join(' · ') : '未开始');
   const rEl = document.getElementById('ovRound');
-  rEl.textContent = op ? (ROUND_LABEL[op] || '—') : '未开始';
-  rEl.style.color = op ? '' : '#9C835C';
+  rEl.textContent = opTxt;
+  rEl.style.color = ops.length ? '' : '#9C835C';
   // 统一二维码下方的当前开放提示
   const qEl = document.getElementById('qrNow');
-  if (qEl) qEl.textContent = op ? ('当前开放 ' + (ROUND_LABEL[op] || '')) : '投票暂未开放';
+  if (qEl) qEl.textContent = ops.length
+      ? ('当前开放 ' + ops.map(k => ROUND_LABEL[k] || '').join('、'))
+      : '投票暂未开放';
 
   document.getElementById('upd').textContent = '更新于 ' + (data.updated_at || '').slice(11);
   first = false;

@@ -4885,13 +4885,24 @@ def _vote_cfg_set(conn, key, value):
     conn.commit()
 
 
+def _vote_open_rounds(conn):
+    """返回当前开放的轮次列表：[1, 2, 3] 表示全开，[] 表示全关。"""
+    raw = str(_vote_cfg_get(conn, VOTE_OPEN_CFG, "0") or "0")
+    out = []
+    for part in raw.replace("\uff0c", ",").split(","):
+        try:
+            v = int(part.strip())
+        except Exception:
+            continue
+        if v in (1, 2, 3) and v not in out:
+            out.append(v)
+    return sorted(out)
+
+
 def _vote_open_round(conn):
-    """0=全部关闭，1/2/3=当前开放的那一轮（互斥）。"""
-    try:
-        v = int(_vote_cfg_get(conn, VOTE_OPEN_CFG, "0") or 0)
-    except Exception:
-        v = 0
-    return v if v in (1, 2, 3) else 0
+    """兼容旧逻辑：只开一轮时返回该轮，全开或全关统一返回 0。"""
+    rs = _vote_open_rounds(conn)
+    return rs[0] if len(rs) == 1 else 0
 
 
 def _vote_roster_count(conn):
@@ -4933,7 +4944,8 @@ def vote_board_page():
 @app.get("/api/vote/meta")
 def vote_meta(conn=Depends(get_db)):
     return {"event": VOTE_EVENT, "rounds": VOTE_ROUNDS, "max_pick": VOTE_MAX_PICK,
-            "open_round": _vote_open_round(conn), "roster": _vote_roster_count(conn)}
+            "open_round": _vote_open_round(conn), "open_rounds": _vote_open_rounds(conn),
+            "roster": _vote_roster_count(conn)}
 
 
 @app.get("/api/vote/programs")
@@ -4958,7 +4970,8 @@ def vote_status(device_id: str = "", conn=Depends(get_db)):
         cur2 = conn.cursor()
         cur2.execute("SELECT program_id FROM vote_items WHERE record_id = ?", (r["id"],))
         out[str(r["round"])] = [x["program_id"] for x in cur2.fetchall()]
-    return {"rounds": out, "open_round": _vote_open_round(conn)}
+    return {"rounds": out, "open_round": _vote_open_round(conn),
+            "open_rounds": _vote_open_rounds(conn)}
 
 
 @app.get("/api/vote/check_name")
@@ -5002,8 +5015,7 @@ def vote_submit(payload: VoteSubmit, request: Request, conn=Depends(get_db)):
     if len(name) < 2:
         raise HTTPException(status_code=400, detail="请填写你的姓名，方便核对")
 
-    opened = _vote_open_round(conn)
-    if opened != rnd:
+    if rnd not in _vote_open_rounds(conn):
         raise HTTPException(status_code=400, detail="该篇章的投票未开放或已结束")
 
     if _vote_roster_count(conn) > 0 and not _vote_in_roster(conn, name):
@@ -5065,7 +5077,8 @@ def vote_stats(conn=Depends(get_db)):
             "items": items,
         })
     return {"event": VOTE_EVENT, "rounds": rounds,
-            "open_round": _vote_open_round(conn), "roster": _vote_roster_count(conn),
+            "open_round": _vote_open_round(conn), "open_rounds": _vote_open_rounds(conn),
+            "roster": _vote_roster_count(conn),
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
 
 
@@ -5182,6 +5195,22 @@ def vote_admin_delete(payload: VoteDelBody, conn=Depends(get_db)):
 class VoteRoundBody(BaseModel):
     key: str = ""
     round: int = 0
+    all: bool = False
+
+
+# 「张三，李四」这种一行写两个名字的，按多姓名拆开；带班级信息的行不拆
+ROSTER_CLASS_HINTS = ("班", "级", "专业", "院", "系")
+
+
+def _roster_split_names(line):
+    for sep in ("，", "、", ","):
+        if sep in line:
+            segs = [x.strip() for x in line.split(sep)]
+            segs = [x for x in segs if x]
+            if len(segs) >= 2 and all(
+                    len(x) <= 4 and not any(h in x for h in ROSTER_CLASS_HINTS) for x in segs):
+                return segs
+    return [line]
 
 
 class VoteRosterBody(BaseModel):
@@ -5194,18 +5223,24 @@ class VoteRosterBody(BaseModel):
 @app.get("/api/vote/admin/state")
 def vote_admin_state(conn=Depends(get_db)):
     """后台打开时取当前状态（免口令，只读）。"""
-    return {"open_round": _vote_open_round(conn), "roster": _vote_roster_count(conn)}
+    return {"open_round": _vote_open_round(conn), "open_rounds": _vote_open_rounds(conn),
+            "roster": _vote_roster_count(conn)}
 
 
 @app.post("/api/vote/admin/round")
 def vote_admin_round(payload: VoteRoundBody, conn=Depends(get_db)):
-    """设置当前开放轮次：1/2/3 互斥，0 全关。"""
+    """设置开放轮次：1/2/3 单开（其余自动关闭），0 全关，all=True 三个篇章全开。"""
     _require_vote_admin(payload.key, conn)
-    rnd = int(payload.round or 0)
-    if rnd not in (0, 1, 2, 3):
-        raise HTTPException(status_code=400, detail="轮次不存在")
-    _vote_cfg_set(conn, VOTE_OPEN_CFG, rnd)
-    return {"ok": True, "open_round": rnd}
+    if payload.all:
+        _vote_cfg_set(conn, VOTE_OPEN_CFG, "1,2,3")
+        rs = [1, 2, 3]
+    else:
+        rnd = int(payload.round or 0)
+        if rnd not in (0, 1, 2, 3):
+            raise HTTPException(status_code=400, detail="轮次不存在")
+        _vote_cfg_set(conn, VOTE_OPEN_CFG, rnd)
+        rs = [rnd] if rnd else []
+    return {"ok": True, "open_round": (rs[0] if len(rs) == 1 else 0), "open_rounds": rs}
 
 
 @app.get("/api/vote/admin/roster")
@@ -5237,35 +5272,36 @@ def vote_admin_roster_import(payload: VoteRosterBody, conn=Depends(get_db)):
     dup_same, dup_in_text, invalid = [], [], []
 
     for raw in text.split("\n"):
-        line = raw.strip()
-        if not line:
+        base = raw.strip()
+        if not base:
             continue
-        for sep in ("\t", ",", "，", " ", "、"):
-            if sep in line:
-                parts = [p.strip() for p in line.split(sep, 1)]
-                break
-        else:
-            parts = [line, ""]
-        nm = "".join(parts[0].split())[:20]
-        cls = (parts[1] if len(parts) > 1 else "").strip()[:40]
-        if len(nm) < 2 or nm in ("姓名", "名字", "学生姓名"):
-            invalid.append(line[:24])
-            continue
-        # 去重只看姓名，不看班级
-        if nm in exist:
-            if nm not in seen:
-                dup_same.append(nm)
+        for line in _roster_split_names(base):
+            for sep in ("\t", ",", "，", " ", "、"):
+                if sep in line:
+                    parts = [p.strip() for p in line.split(sep, 1)]
+                    break
             else:
+                parts = [line, ""]
+            nm = "".join(parts[0].split())[:20]
+            cls = (parts[1] if len(parts) > 1 else "").strip()[:40]
+            if len(nm) < 2 or nm in ("姓名", "名字", "学生姓名"):
+                invalid.append(line[:24])
+                continue
+            # 去重只看姓名，不看班级
+            if nm in exist:
+                if nm not in seen:
+                    dup_same.append(nm)
+                else:
+                    dup_in_text.append(nm)
+                seen.add(nm)
+                if mode == "update" and cls:
+                    upd_map[nm] = cls
+                continue
+            if nm in seen:
                 dup_in_text.append(nm)
+                continue
             seen.add(nm)
-            if mode == "update" and cls:
-                upd_map[nm] = cls
-            continue
-        if nm in seen:
-            dup_in_text.append(nm)
-            continue
-        seen.add(nm)
-        plan.append(("add", nm, cls))
+            plan.append(("add", nm, cls))
 
     cnt_add = len(plan)
     cnt_upd = len(upd_map)
@@ -5292,6 +5328,32 @@ def vote_admin_roster_import(payload: VoteRosterBody, conn=Depends(get_db)):
     conn.commit()
     result["total"] = _vote_roster_count(conn)
     return result
+
+
+class VoteRosterDelBody(BaseModel):
+    key: str = ""
+    names: List[str] = []
+
+
+@app.post("/api/vote/admin/roster/delete")
+def vote_admin_roster_delete(payload: VoteRosterDelBody, conn=Depends(get_db)):
+    """从名单里删除指定姓名（支持一次删多个）。"""
+    _require_vote_admin(payload.key, conn)
+    names = []
+    for raw in (payload.names or []):
+        nm = "".join(str(raw or "").split())[:20]
+        if nm and nm not in names:
+            names.append(nm)
+    if not names:
+        raise HTTPException(status_code=400, detail="请指定要删除的姓名")
+    cur = conn.cursor()
+    removed = 0
+    for nm in names:
+        cur.execute("DELETE FROM vote_roster WHERE name = ?", (nm,))
+        removed += cur.rowcount or 0
+    conn.commit()
+    return {"ok": True, "removed": removed, "names": names,
+            "total": _vote_roster_count(conn)}
 
 
 @app.post("/api/vote/admin/roster/clear")
