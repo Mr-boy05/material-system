@@ -139,6 +139,22 @@
 
   /* 名单 */
   .roster-head{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+  .opt{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:#7A5C2E;cursor:pointer}
+  .opt input{width:16px;height:16px;accent-color:#B8892F;cursor:pointer}
+  .impres{margin-top:12px;font-size:13px;line-height:1.75;color:#5C4327;display:none}
+  .impres.show{display:block}
+  .impres .ln{margin:3px 0}
+  .impres .good{color:#2E7D4F}
+  .impres .warn{color:#B26A00}
+  .impres .bad{color:#B3261E}
+  .impres b{font-weight:700}
+  .impres .box{margin-top:8px;padding:9px 11px;border-radius:9px;background:#FBF6EA;border:1px solid rgba(206,172,108,.42)}
+  .impres .box.warnbox{background:#FFF7E6;border-color:rgba(214,150,30,.5)}
+  .impres .nm2{display:inline-block;margin:2px 6px 2px 0;padding:1px 7px;border-radius:6px;background:#fff;border:1px solid rgba(0,0,0,.08)}
+  .impres .cf{display:block;margin:6px 0;padding-left:2px}
+  .impres .cf i{font-style:normal;color:#8A6A3A;display:block;line-height:1.65}
+  .impres .cf i b{color:#5C4327}
+  .danger-mini{color:#A0472F;border-color:rgba(160,71,47,.35)}
   .chip{font-size:12.5px;background:#FBF5E9;border:1px solid rgba(206,172,108,.4);
     color:#7A5C2E;border-radius:9px;padding:5px 11px}
   .chip b{color:#B0813A;font-size:14px}
@@ -173,6 +189,7 @@
   #toast.on{opacity:1;transform:translate(-50%,0)}
   #toast.ok{background:rgba(74,124,72,.95)}
   #toast.bad{background:rgba(160,70,52,.95)}
+  #toast.warn{background:rgba(178,106,0,.95)}
 
   @media(max-width:480px){
     body{padding:20px 13px 50px}
@@ -239,16 +256,19 @@
   <!-- 4 名单 -->
   <div class="card">
     <h2><span class="n">4</span>投票名单</h2>
-    <p class="desc">每行一个姓名，可直接从 Excel 复制一列粘贴。也支持「姓名,班级」格式；重复姓名会自动跳过。名单为空时不做限制。</p>
+    <p class="desc">每行一个姓名，可直接从 Excel 复制一列粘贴。也支持「姓名,班级」格式。重复按姓名判断，跟班级无关；导入前可先点「检查重复」看看哪些人重了。名单为空时不做限制。</p>
     <div class="roster-head">
       <span class="chip">已导入 <b id="rosterN">0</b> 人</span>
       <button class="btn ghost mini" id="btnShowNames">查看名单</button>
+      <button class="btn ghost mini danger-mini" id="btnClearRoster">清空名单</button>
     </div>
     <textarea id="rosterText" placeholder="张三&#10;李四&#10;王五,24级大数据1班"></textarea>
     <div class="row">
+      <button class="btn ghost" id="btnCheck">检查重复</button>
+      <button class="btn ghost" id="btnDedupe">一键去重</button>
       <button class="btn" id="btnImport">导入名单</button>
-      <button class="btn ghost" id="btnClearRoster">清空名单</button>
     </div>
+    <div class="impres" id="impRes"></div>
     <div class="names" id="names"></div>
   </div>
 
@@ -462,14 +482,100 @@ async function loadRoster(show){
   } catch(e){}
 }
 
+/* 按行解析姓名/班级，规则与后端一致 */
+function parseRosterLine(line){
+  line = (line || '').trim();
+  if (!line) return null;
+  let parts = [line, ''];
+  for (const sep of ['\t', ',', '，', ' ', '、']){
+    const i = line.indexOf(sep);
+    if (i >= 0){ parts = [line.slice(0, i).trim(), line.slice(i + 1).trim()]; break; }
+  }
+  const nm = parts[0].replace(/\s/g, '').slice(0, 20);
+  const cls = (parts[1] || '').trim().slice(0, 40);
+  return {nm, cls};
+}
+
+
+/* 渲染预检/导入结果明细 */
+function renderImpRes(d, isDry){
+  const box = $('impRes');
+  const L = [];
+  L.push(`<div class="ln"><b>${isDry ? '预检结果' : '导入结果'}</b>　`
+    + `<span class="good">新增 ${d.added} 人</span>`
+    + (d.updated ? `　<span class="good">更新班级 ${d.updated} 人</span>` : '')
+    + `　<span class="warn">跳过 ${d.skipped} 行</span>`
+    + `　现共 <b>${d.total}</b> 人</div>`);
+
+  if (d.dup_same && d.dup_same.length){
+    L.push(`<div class="box"><div class="ln"><b>已在名单中（同名，${d.dup_same.length} 人）</b></div>`
+      + d.dup_same.map(n=>`<span class="nm2">${esc(n)}</span>`).join('') + `</div>`);
+  }
+  if (d.dup_in_text && d.dup_in_text.length){
+    L.push(`<div class="box"><div class="ln"><b>本次粘贴内容里重复（${d.dup_in_text.length} 个）</b>　保留第一次出现的那行</div>`
+      + d.dup_in_text.map(n=>`<span class="nm2">${esc(n)}</span>`).join('') + `</div>`);
+  }
+  if (d.invalid && d.invalid.length){
+    L.push(`<div class="box"><div class="ln bad"><b>无效行（${d.invalid.length} 行）</b>　姓名少于 2 字或为表头，已忽略</div>`
+      + d.invalid.map(n=>`<span class="nm2">${esc(n)}</span>`).join('') + `</div>`);
+  }
+  if (isDry){
+    L.push(`<div class="ln" style="margin-top:8px;color:#8A6A3A">确认没问题就点「导入名单」。</div>`);
+  }
+  box.innerHTML = L.join('');
+  box.classList.add('show');
+}
+
+/* 检查重复（只预检不写库） */
+async function checkRoster(){
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  const text = ($('rosterText').value || '').trim();
+  if (!text){ toast('请先粘贴名单'); return; }
+  $('btnCheck').disabled = true;
+  try {
+    const d = await api('/api/vote/admin/roster/import',
+      {key: KEY, text, dry_run: true});
+    renderImpRes(d, true);
+    if (!d.skipped) toast(`没有重复，可直接导入 ${d.added} 人`, 'ok');
+    else toast(`发现 ${d.skipped} 行重复或无效，请看下方明细`, 'warn');
+  } catch(e){
+    toast(e.message || '检查失败', 'bad');
+  } finally {
+    $('btnCheck').disabled = false;
+  }
+}
+
+/* 一键去重：作用于粘贴框内容，保留每个姓名的第一行 */
+function dedupeRoster(){
+  const raw = $('rosterText').value || '';
+  if (!raw.trim()){ toast('请先粘贴名单'); return; }
+  const seen = new Set(); const out = []; let dup = 0;
+  for (const line of raw.split('\n')){
+    const p = parseRosterLine(line);
+    if (!p) continue;
+    if (p.nm.length < 2){ out.push(line.trim()); continue; }
+    if (seen.has(p.nm)){ dup++; continue; }
+    seen.add(p.nm);
+    out.push(p.cls ? `${p.nm},${p.cls}` : p.nm);
+  }
+  $('rosterText').value = out.join('\n');
+  $('impRes').classList.remove('show');
+  if (dup) toast(`已去掉 ${dup} 行重复，框内剩 ${out.length} 人`, 'ok');
+  else toast(`框内没有重复，共 ${out.length} 人`, 'warn');
+}
+
 async function importRoster(){
   if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
   const text = ($('rosterText').value || '').trim();
   if (!text){ toast('请先粘贴名单'); return; }
   $('btnImport').disabled = true;
   try {
-    const d = await api('/api/vote/admin/roster/import', {key: KEY, text});
-    toast(`导入完成：新增 ${d.added} 人，跳过 ${d.skipped} 行，现共 ${d.total} 人`, 'ok');
+    const d = await api('/api/vote/admin/roster/import',
+      {key: KEY, text});
+    renderImpRes(d, false);
+    toast(`导入完成：新增 ${d.added} 人`
+      + (d.updated ? `，更新 ${d.updated} 人` : '')
+      + `，跳过 ${d.skipped} 行，现共 ${d.total} 人`, 'ok');
     ROSTER_N = d.total;
     $('rosterN').textContent = d.total;
     $('rosterText').value = '';
@@ -482,6 +588,8 @@ async function importRoster(){
 }
 
 $('btnImport').onclick = importRoster;
+$('btnCheck').onclick = checkRoster;
+$('btnDedupe').onclick = dedupeRoster;
 $('btnShowNames').onclick = () => loadRoster(true);
 
 $('btnClearRoster').onclick = async () => {

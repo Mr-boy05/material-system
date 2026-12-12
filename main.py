@@ -5187,6 +5187,8 @@ class VoteRoundBody(BaseModel):
 class VoteRosterBody(BaseModel):
     key: str = ""
     text: str = ""
+    mode: str = "skip"      # skip=同名跳过 / update=用新班级覆盖
+    dry_run: bool = False   # 只预检不写库
 
 
 @app.get("/api/vote/admin/state")
@@ -5216,16 +5218,26 @@ def vote_admin_roster(conn=Depends(get_db)):
 
 @app.post("/api/vote/admin/roster/import")
 def vote_admin_roster_import(payload: VoteRosterBody, conn=Depends(get_db)):
-    """粘贴名单导入：每行一个「姓名」或「姓名,班级」「姓名 班级」。"""
+    """粘贴名单导入：每行一个「姓名」或「姓名,班级」「姓名 班级」。
+
+    dry_run=True 时只做预检，返回会新增多少、哪些重复，不写库。
+    重复只看姓名：名字相同即算重复，与班级无关。
+    mode=skip 同名跳过；mode=update 同名时把班级更新为本次填写的值。
+    """
     _require_vote_admin(payload.key, conn)
     text = (payload.text or "").replace("\r", "")
-    added, skipped = 0, 0
-    seen = set()
+    mode = (payload.mode or "skip").lower()
     cur = conn.cursor()
-    cur.execute("SELECT name FROM vote_roster")
-    exist = {r["name"] for r in cur.fetchall()}
-    for line in text.split("\n"):
-        line = line.strip()
+    cur.execute("SELECT name, cls FROM vote_roster")
+    exist = {r["name"]: (r["cls"] or "") for r in cur.fetchall()}
+
+    plan = []
+    seen = set()
+    upd_map = {}
+    dup_same, dup_in_text, invalid = [], [], []
+
+    for raw in text.split("\n"):
+        line = raw.strip()
         if not line:
             continue
         for sep in ("\t", ",", "，", " ", "、"):
@@ -5237,16 +5249,49 @@ def vote_admin_roster_import(payload: VoteRosterBody, conn=Depends(get_db)):
         nm = "".join(parts[0].split())[:20]
         cls = (parts[1] if len(parts) > 1 else "").strip()[:40]
         if len(nm) < 2 or nm in ("姓名", "名字", "学生姓名"):
-            skipped += 1
+            invalid.append(line[:24])
             continue
-        if nm in exist or nm in seen:
-            skipped += 1
+        # 去重只看姓名，不看班级
+        if nm in exist:
+            if nm not in seen:
+                dup_same.append(nm)
+            else:
+                dup_in_text.append(nm)
+            seen.add(nm)
+            if mode == "update" and cls:
+                upd_map[nm] = cls
+            continue
+        if nm in seen:
+            dup_in_text.append(nm)
             continue
         seen.add(nm)
-        conn.execute("INSERT INTO vote_roster (name, cls) VALUES (?, ?)", (nm, cls))
-        added += 1
+        plan.append(("add", nm, cls))
+
+    cnt_add = len(plan)
+    cnt_upd = len(upd_map)
+    skipped = len(dup_same) + len(dup_in_text) + len(invalid)
+
+    result = {
+        "ok": True,
+        "dry_run": bool(payload.dry_run),
+        "added": cnt_add,
+        "updated": cnt_upd,
+        "skipped": skipped,
+        "dup_same": dup_same[:80],
+        "dup_in_text": dup_in_text[:80],
+        "invalid": invalid[:20],
+        "total": _vote_roster_count(conn),
+    }
+    if payload.dry_run:
+        return result
+
+    for _, nm, cls in plan:
+        conn.execute("INSERT OR IGNORE INTO vote_roster (name, cls) VALUES (?, ?)", (nm, cls))
+    for nm, cls in upd_map.items():
+        conn.execute("UPDATE vote_roster SET cls = ? WHERE name = ?", (cls, nm))
     conn.commit()
-    return {"ok": True, "added": added, "skipped": skipped, "total": _vote_roster_count(conn)}
+    result["total"] = _vote_roster_count(conn)
+    return result
 
 
 @app.post("/api/vote/admin/roster/clear")
