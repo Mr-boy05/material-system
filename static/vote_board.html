@@ -95,7 +95,7 @@ body::before{
 .row{
   display:grid;grid-template-columns:2.15rem 1fr auto;gap:.75rem;align-items:center;
   padding:.28rem .55rem;border-radius:.55rem;position:relative;
-  transition:background .5s, box-shadow .5s;
+  transition:background .5s, box-shadow .5s, transform .62s cubic-bezier(.22,.9,.24,1);
 }
 .row .rk{
   font-size:1.15rem;font-weight:800;color:#7E6640;text-align:center;
@@ -138,13 +138,8 @@ body::before{
 .row.flash{animation:flash .9s ease-out}
 @keyframes flash{0%{background:rgba(240,208,138,.42)}100%{background:transparent}}
 
-/* ---------- 篇章结束：最终排名依次落位 ---------- */
-@keyframes landIn{
-  0%{opacity:0;transform:translateY(1.15rem) scale(.985)}
-  55%{opacity:1}
-  100%{opacity:1;transform:none}
-}
-.row.land{animation:landIn .62s cubic-bezier(.2,.85,.25,1) both;animation-delay:var(--d,0ms)}
+/* ---------- 名次变动：平滑上移 / 下沉 ---------- */
+
 .row.champ{
   background:linear-gradient(90deg,rgba(232,186,96,.26),rgba(232,186,96,.04));
   box-shadow:inset 0 0 0 1px rgba(240,208,138,.6), 0 0 2.6rem rgba(232,186,96,.26);
@@ -252,8 +247,7 @@ body::before{
 const ROUND_LABEL = {1:'1~6',2:'7~12',3:'13~18'};
 let PREV = {};        // 记录上一轮票数，用于增长动画和闪烁
 let first = true;
-const LANDED = new Set();   // 已经播过「最终排名落位」动画的篇章
-const REPLAY = /[?&]replay=1/.test(location.search);   // 彩排：打开链接即重播一次落位动画
+const OLDTOP = {};
 
 function fmt(n){ return (n||0).toLocaleString('zh-CN'); }
 
@@ -272,27 +266,21 @@ function build(data){
   ops = ops.map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 3);
   const anyVotes = data.rounds.some(r => r.total_votes > 0);
 
+  // 重建前记录每一行当前纵坐标，用于换位时的平滑过渡
+  cols.querySelectorAll('.row').forEach(row=>{ OLDTOP[row.dataset.pid] = row.getBoundingClientRect().top; });
+
   cols.innerHTML = data.rounds.map(r=>{
     const maxV = Math.max(1, ...r.items.map(x=>x.votes));
     // 该篇章已结束：不在开放集合里，且已经有人投过
     const done = ops.indexOf(r.key) < 0 && r.total_votes > 0;
-    if (!done) LANDED.delete(r.key);          // 重新开放的可再次落位
-    let play = false;
-    if (done){
-      if (first && !REPLAY) LANDED.add(r.key); // 平时刚打开大屏，已结束的直接按最终排名展示
-      else if (!LANDED.has(r.key)){ play = true; LANDED.add(r.key); }
-    }
-    // 已结束按票数落位；投票进行中按节目号，避免票数变化时行不停跳动
-    const list = r.items.slice().sort(done
-      ? (a, b) => (b.votes - a.votes) || (a.seq - b.seq)
-      : (a, b) => (a.seq - b.seq));
+    // 全程按票数从高到低排，同票按节目号；全部 0 票时自然回到 1~18 原顺序
+    const list = r.items.slice().sort((a, b) => (b.votes - a.votes) || (a.seq - b.seq));
 
     const rows = list.map((it, i)=>{
       const pct = Math.max(3, Math.round(it.votes / maxV * 100));
       const cls = 'row'
-        + (done && i === 0 ? ' champ' : '')
-        + (play ? ' land' : '');
-      const st = play ? ` style="--d:${i * 70}ms"` : '';
+        + (it.votes > 0 && i === 0 ? ' champ' : '');
+      const st = '';
       return `<div class="${cls}" data-pid="${it.id}"${st}>
         <div class="rk">${it.seq}</div>
         <div class="mid">
@@ -314,6 +302,29 @@ function build(data){
       <div class="rows">${rows}</div>
     </div>`;
   }).join('');
+
+  // FLIP：让换位的行从旧位置平滑滑到新位置（首屏不播）
+  const MOVES = [];
+  if (!first){
+    cols.querySelectorAll('.row').forEach(row=>{
+      const old = OLDTOP[row.dataset.pid];
+      if (old === undefined) return;
+      const dy = Math.round((old - row.getBoundingClientRect().top) * 10) / 10;
+      if (Math.abs(dy) > 1) MOVES.push([row, dy]);
+    });
+    MOVES.forEach(([row, dy])=>{
+      row.style.transition = 'none';
+      row.style.transform = 'translateY(' + dy + 'px)';
+    });
+    if (MOVES.length){
+      setTimeout(()=>{
+        MOVES.forEach(([row])=>{
+          row.style.transition = '';
+          row.style.transform = '';
+        });
+      }, 40);
+    }
+  }
 
   cols.querySelectorAll('.col').forEach(col=>{
     col.querySelectorAll('.row').forEach((row, i)=>{
