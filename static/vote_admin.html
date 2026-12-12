@@ -110,6 +110,9 @@
     border:1px dashed rgba(196,155,86,.45);border-radius:11px;padding:11px 14px;line-height:1.7;
   }
 
+
+  .desc.tip{border-left:2px solid rgba(214,178,96,.6);padding-left:.6rem;opacity:.9;margin-top:.2rem}
+
   /* 轮次开关 */
   .switches{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:14px}
   .sw{
@@ -252,6 +255,7 @@
   <div class="card">
     <h2><span class="n">3</span>本轮开放哪个篇章</h2>
     <p class="desc">平时只开一个篇章，打开新的篇章其余自动关闭；「全部开启」则三段同时可投，适合彩排联调或收尾统一放开。观众端 20 秒内自动跟随。</p>
+    <p class="desc tip">篇章一旦关闭（且已有票），大屏这一栏会自动按票数从高到低落位，并播放排名动画；重新打开再关闭可再播一次。</p>
     <div class="switches" id="switches"></div>
     <div class="offbar">
       <span class="st">当前状态：<b id="openTxt">未开放</b></span>
