@@ -50,9 +50,9 @@ body::before{
 .hd-right{grid-column:2;grid-row:1 / span 2;display:flex;align-items:flex-start;gap:1.4rem;flex-shrink:0}
 /* 时间·地点·后台链接：挪到标题下方、右上角二维码左侧，横向一行右对齐 */
 .hd-sub{
-  grid-column:1;grid-row:2;justify-self:end;align-self:start;
-  display:flex;align-items:center;justify-content:flex-end;gap:1.6rem;
-  margin-top:.55rem;padding-right:.2rem;
+  grid-column:1;grid-row:2;justify-self:start;align-self:start;
+  display:flex;align-items:center;justify-content:flex-start;gap:1.6rem;
+  margin-top:.62rem;padding-left:.1rem;
 }
 .hd-sub .clock{
   font-size:1.95rem;font-weight:700;color:#EBD6A9;letter-spacing:.12rem;
@@ -189,12 +189,10 @@ body::before{
 .row .pf i{font-style:normal;color:#7E6640;margin-right:.28rem}
 .row .barwrap{margin-top:.22rem;height:.52rem;border-radius:999px;background:rgba(255,255,255,.055);overflow:hidden}
 .row .bar{
-  height:100%;border-radius:999px;width:100%;transform-origin:left center;
+  height:100%;border-radius:999px;width:0;
   background:linear-gradient(90deg,#8A6A2C,#C9962F 55%,#E9C478);
-  transform:scaleX(0);
-  animation:grow 1.05s cubic-bezier(.22,1,.36,1) forwards;
+  transition:width .7s cubic-bezier(.22,1,.36,1);
 }
-@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .row .vv{
   font-size:1.55rem;font-weight:800;color:#E4BE72;font-variant-numeric:tabular-nums;
   text-align:right;min-width:3.4rem;letter-spacing:.02rem;
@@ -328,7 +326,9 @@ body::before{
 const ROUND_LABEL = {1:'1~6',2:'7~12',3:'13~18'};
 let PREV = {};        // 记录上一轮票数，用于增长动画和闪烁
 let first = true;
+let LASTSIG = '';     // 上一次渲染的数据指纹，用于跳过无意义的整块重画
 const OLDTOP = {};
+const OLDPCT = {};    // 每个节目上一条票数条的长度，用于宽度过渡
 const ROUND_THEME = {1:'第一篇章 · 星启·初登场', 2:'第二篇章 · 星竞·正当时', 3:'第三篇章 · 星合·满堂彩'};
 let CD = {end:'', label:''};      // 后台设置的倒计时 { end:"2026-12-15 19:00", label:"距离投票截止" }
 
@@ -398,6 +398,13 @@ function build(data){
   CD = data.countdown || {end:'', label:''};
   cdRender();
 
+  // 指纹：开放篇章 / 倒计时节点 / 每栏人数与每节目票数。一模一样就不重建 DOM，免得每 3 秒整块重画
+  const SIG = ops.join(',') + '|' + ((data.countdown && data.countdown.end) || '') + '|'
+    + data.rounds.map(r => r.key + ':' + r.total_votes + ':' + r.voters + ':' + r.items.map(i => i.id + '.' + i.votes).join(',')).join(';');
+  document.getElementById('upd').textContent = '更新于 ' + (data.updated_at || '').slice(11);
+  if (SIG === LASTSIG) return;
+  LASTSIG = SIG;
+
   // 折叠规则：没轮到的篇章折成窄条；已轮到的最后一篇横着长出去（三篇都露出时恢复等宽）
   const folded = data.rounds.filter(r => r.key > reveal).map(r => r.key);
   let focusKey = 0;
@@ -444,7 +451,7 @@ function build(data){
         <div class="mid">
           <div class="tt">《${it.title}》<em>${it.ptype}</em></div>
           ${it.performers ? `<div class="pf"><i>▸</i>${it.performers}</div>` : ''}
-          <div class="barwrap"><div class="bar" style="width:${pct}%"></div></div>
+          <div class="barwrap"><div class="bar" data-pct="${pct}" style="width:${OLDPCT[it.id] !== undefined ? OLDPCT[it.id] : 0}%"></div></div>
         </div>
         <div class="vv" data-v="${it.votes}">${fmt(it.votes)}</div>
       </div>`;
@@ -491,6 +498,18 @@ function build(data){
       });
     }
   }
+
+  // 票数条：先按旧长度出现，再滑到新长度；新面孔从 0 长出来
+  const BARS = Array.prototype.slice.call(cols.querySelectorAll('.bar'));
+  BARS.forEach(b=>{
+    const pid = b.closest('.row').dataset.pid;
+    if (b.dataset.pct !== undefined) OLDPCT[pid] = parseInt(b.dataset.pct, 10) || 0;
+  });
+  requestAnimationFrame(()=>{
+    BARS.forEach(b=>{
+      if (b.dataset.pct !== undefined) b.style.width = b.dataset.pct + '%';
+    });
+  });
 
   // FLIP：让换位的行从旧位置平滑滑到新位置（首屏不播）
   const MOVES = [];
