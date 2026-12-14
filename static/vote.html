@@ -306,7 +306,7 @@ h1 img{
   <div class="namechk" id="namechk"></div>
   <div class="tip" id="tip">
     <span class="ic">✦</span>
-    <div>三个篇章各投一次，<b>每轮最多选 4 个节目</b>，投出即生效，同一轮不能重复投。</div>
+    <div>三个篇章各投一次，<b>一个名字每轮只能投一次</b>，每轮最多选 4 个节目，投出即生效。</div>
   </div>
 
   <main class="list" id="list"><div class="loading">正在载入节目单…</div></main>
@@ -326,7 +326,7 @@ h1 img{
 <script>
 const MAX_PICK = 4;
 let META = null, PROGS = {}, STATUS = {}, CUR = 1, PICK = new Set();
-let DEVICE = '', VOTER = '', OPEN = 0, OPENS = [], NAME_OK = null;
+let DEVICE = '', VOTER = '', OPEN = 0, OPENS = [], NAME_OK = null, NAME_TAKEN = false;
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -401,6 +401,7 @@ function renderRounds(){
         return;
       }
       CUR = k; renderRounds(); renderList();
+      checkName(true);
       window.scrollTo({top:0,behavior:'smooth'});
     };
   });
@@ -411,6 +412,7 @@ function checkName(force){
   const nm = ($('nameInput').value || '').replace(/\s+/g, '');
   const box = $('namebox'), tip = $('namechk');
   NAME_OK = null;
+  NAME_TAKEN = false;
   if (nm.length < 2){
     box.classList.remove('good','err');
     tip.classList.remove('show','ok','bad');
@@ -419,14 +421,15 @@ function checkName(force){
   clearTimeout(chkTimer);
   const run = async ()=>{
     try {
-      const r = await fetch('/api/vote/check_name?name=' + encodeURIComponent(nm));
+      const r = await fetch('/api/vote/check_name?name=' + encodeURIComponent(nm) + '&round=' + CUR);
       const d = await r.json();
       if (($('nameInput').value || '').replace(/\s+/g,'') !== nm) return;
-      NAME_OK = !!d.ok;
-      box.classList.toggle('good', !!d.ok);
-      box.classList.toggle('err', !d.ok);
-      tip.textContent = (d.ok ? '✓ ' : '✗ ') + d.msg;
-      tip.className = 'namechk show ' + (d.ok ? 'ok' : 'bad');
+      NAME_TAKEN = !!d.voted;
+      NAME_OK = (!!d.ok) && !NAME_TAKEN;
+      box.classList.toggle('good', NAME_OK);
+      box.classList.toggle('err', !NAME_OK);
+      tip.textContent = (NAME_OK ? '✓ ' : '✗ ') + d.msg;
+      tip.className = 'namechk show ' + (NAME_OK ? 'ok' : 'bad');
     } catch(e){}
   };
   if (force) run(); else chkTimer = setTimeout(run, 550);
@@ -552,6 +555,11 @@ async function submit(){
   }
   if (NAME_OK === false){
     toast('名单里没有找到「' + nm + '」，请核对姓名');
+    $('nameInput').focus();
+    return;
+  }
+  if (NAME_TAKEN){
+    toast('「' + nm + '」本章已经投过票了，一个名字每轮只能投一次');
     $('nameInput').focus();
     return;
   }

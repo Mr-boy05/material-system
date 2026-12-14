@@ -725,6 +725,12 @@ def init_db():
         )
     """)
     c.execute("CREATE INDEX IF NOT EXISTS idx_vote_items_round ON vote_items(round, program_id)")
+    # 同一个姓名在每一轮只能有一条记录（多台手机填同一个名字也拦）
+    try:
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_vote_round_name "
+                  "ON vote_records(round, voter_name) WHERE voter_name <> ''")
+    except sqlite3.IntegrityError:
+        print("[vote] 已存在同轮同名记录，跳过唯一索引（接口层仍会拦）")
     c.execute("""
         CREATE TABLE IF NOT EXISTS vote_roster (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -4927,6 +4933,40 @@ def _vote_in_roster(conn, name):
     return cur.fetchone() is not None
 
 
+def _vote_norm_name(raw):
+    """姓名归一化：全角转半角、去所有空白与常见分隔符，最长 20 字。
+
+    用于「一个名字每轮只投一次」的比对，避免「张 三」「张三 」「張三」式绕过。
+    """
+    out = []
+    for ch in ("" if raw is None else str(raw)):
+        o = ord(ch)
+        if o == 0x3000:
+            continue
+        if 0xFF01 <= o <= 0xFF5E:
+            ch = chr(o - 0xFEE0)
+        if ch.isspace():
+            continue
+        if ch in "·•・.。、,，;；:：\'\"\u201c\u201d\u2018\u2019()（）[]【】-_/":
+            continue
+        out.append(ch)
+    return "".join(out)[:20]
+
+
+def _vote_name_taken(conn, rnd, name, device_id):
+    """返回 None 表示没投过；否则返回 ('self'|'other', 该记录 device_id)。"""
+    cur = conn.cursor()
+    cur.execute("SELECT id, device_id FROM vote_records WHERE round = ? AND voter_name = ?", (rnd, name))
+    row = cur.fetchone()
+    if row:
+        return ("self" if (row["device_id"] or "") == (device_id or "") else "other")
+    cur.execute("SELECT id, device_id FROM vote_records WHERE round = ? AND lower(voter_name) = ?", (rnd, name.lower()))
+    row = cur.fetchone()
+    if row:
+        return ("self" if (row["device_id"] or "") == (device_id or "") else "other")
+    return None
+
+
 class VoteSubmit(BaseModel):
     round: int
     program_ids: List[int] = []
@@ -4986,16 +5026,25 @@ def vote_status(device_id: str = "", conn=Depends(get_db)):
 
 
 @app.get("/api/vote/check_name")
-def vote_check_name(name: str = "", conn=Depends(get_db)):
-    nm = "".join((name or "").split())[:20]
+def vote_check_name(name: str = "", round: int = 0, conn=Depends(get_db)):
+    nm = _vote_norm_name(name)
     total = _vote_roster_count(conn)
     if len(nm) < 2:
-        return {"ok": False, "msg": "请填写完整姓名", "roster": total}
+        return {"ok": False, "msg": "请填写完整姓名", "roster": total, "voted": False}
+    rnd = int(round or 0)
+    voted = bool(rnd in (1, 2, 3) and _vote_name_taken(conn, rnd, nm, "-"))
+    base = {"roster": total, "voted": voted, "round": rnd, "name": nm}
+    if voted:
+        base.update({"ok": False, "msg": "「%s」本章已经投过票了，一个名字每轮只能投一次" % nm})
+        return base
     if total == 0:
-        return {"ok": True, "msg": "名单未导入，可直接投票", "roster": 0}
+        base.update({"ok": True, "msg": "名单未导入，可直接投票"})
+        return base
     if _vote_in_roster(conn, nm):
-        return {"ok": True, "msg": "核对通过", "roster": total}
-    return {"ok": False, "msg": "名单里没有找到，请核对姓名", "roster": total}
+        base.update({"ok": True, "msg": "核对通过"})
+        return base
+    base.update({"ok": False, "msg": "名单里没有找到，请核对姓名"})
+    return base
 
 
 @app.post("/api/vote/submit")
@@ -5021,8 +5070,7 @@ def vote_submit(payload: VoteSubmit, request: Request, conn=Depends(get_db)):
     if not dev:
         raise HTTPException(status_code=400, detail="设备标识缺失，请刷新页面重试")
 
-    name = (payload.voter_name or "").strip()
-    name = "".join(name.split())[:20]
+    name = _vote_norm_name(payload.voter_name)
     if len(name) < 2:
         raise HTTPException(status_code=400, detail="请填写你的姓名，方便核对")
 
@@ -5043,6 +5091,15 @@ def vote_submit(payload: VoteSubmit, request: Request, conn=Depends(get_db)):
     if cur.fetchone():
         raise HTTPException(status_code=400, detail="本轮你已经投过票啦")
 
+    # 一个名字每轮只能投一次：换手机、换网络、清缓存都不行
+    taken = _vote_name_taken(conn, rnd, name, dev)
+    if taken == "self":
+        raise HTTPException(status_code=400, detail="本轮你已经投过票啦")
+    if taken == "other":
+        raise HTTPException(
+            status_code=400,
+            detail="「%s」本轮已经投过票了：一个名字每轮只能投一次（换手机也一样）；如确有重名，请联系现场工作人员" % name)
+
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     rid = str(uuid.uuid4())
     try:
@@ -5055,7 +5112,7 @@ def vote_submit(payload: VoteSubmit, request: Request, conn=Depends(get_db)):
         conn.commit()
     except sqlite3.IntegrityError:
         conn.rollback()
-        raise HTTPException(status_code=400, detail="本轮你已经投过票啦")
+        raise HTTPException(status_code=400, detail="本轮你已经投过票啦（一台手机、一个名字，每轮只能投一次）")
     return {"ok": True, "round": rnd, "program_ids": ids}
 
 
