@@ -44,7 +44,8 @@ body::before{
   display:block;height:3.3rem;width:auto;opacity:.95;flex-shrink:0;margin-top:.2rem;
   filter:drop-shadow(0 .25rem .7rem rgba(0,0,0,.5));
 }
-.hd-right{text-align:right;flex-shrink:0}
+.hd-right{display:flex;align-items:flex-start;gap:1.4rem;flex-shrink:0}
+.hd-meta{text-align:right}
 .live{
   display:inline-flex;align-items:center;gap:.55rem;font-size:1.2rem;letter-spacing:.22rem;
   color:#8FA96B;border:1px solid rgba(143,169,107,.4);border-radius:999px;
@@ -52,7 +53,7 @@ body::before{
 }
 .live i{width:.6rem;height:.6rem;border-radius:50%;background:#9EC077;animation:blink 1.4s infinite}
 @keyframes blink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(158,192,119,.6)}50%{opacity:.35;box-shadow:0 0 0 .5rem rgba(158,192,119,0)}}
-.hd-right .clock{font-size:2.5rem;font-weight:700;color:#EBD6A9;margin-top:.85rem;letter-spacing:.14rem;font-variant-numeric:tabular-nums}
+.hd-right .clock{font-size:2.1rem;font-weight:700;color:#EBD6A9;margin-top:.85rem;letter-spacing:.14rem;font-variant-numeric:tabular-nums}
 .hd-right .where{font-size:1.05rem;color:#9C835C;letter-spacing:.16rem;margin-top:.35rem}
 .admin-link{
   display:inline-block;margin-top:.62rem;font-size:.95rem;letter-spacing:.14rem;
@@ -60,6 +61,20 @@ body::before{
   border:1px solid rgba(201,165,94,.16);border-radius:999px;padding:.26rem .92rem;transition:.2s;
 }
 .admin-link:hover{color:#E8CE97;border-color:rgba(201,165,94,.55);background:rgba(201,165,94,.08)}
+
+/* ---------- 右上角二维码 ---------- */
+.qrside{
+  width:15.4rem;padding:.75rem .8rem .9rem;border-radius:.9rem;text-align:center;
+  border:1px solid rgba(206,172,108,.5);
+  background:linear-gradient(160deg,rgba(255,246,225,.17),rgba(255,246,225,.05));
+  box-shadow:0 0 2.8rem rgba(214,166,74,.2);
+}
+.qrside .cap{font-size:.86rem;letter-spacing:.36rem;color:#C9A55E;margin-bottom:.5rem;padding-left:.36rem}
+.qrside img{width:9.4rem;height:9.4rem;display:block;margin:0 auto;border-radius:.4rem;background:#fff;padding:.2rem}
+.qrside .l1{font-size:1.1rem;font-weight:800;color:#F3DCA9;letter-spacing:.1rem;margin-top:.55rem;white-space:nowrap}
+.qrside .l2{font-size:.94rem;font-weight:700;color:#E9D3A4;letter-spacing:.02rem;margin-top:.16rem;white-space:nowrap}
+.qrside .l3{font-size:.78rem;color:#A58B60;margin-top:.28rem;letter-spacing:.03rem;line-height:1.5}
+.qrside .l3 b{color:#E9C478}
 
 /* ---------- 总览 ---------- */
 .overview{display:flex;gap:1.6rem;margin:1rem 0 1.1rem;flex-shrink:0}
@@ -71,6 +86,28 @@ body::before{
 .ov .k{font-size:1.15rem;color:#A8895A;letter-spacing:.16rem}
 .ov .v{font-size:2.35rem;font-weight:800;color:#F0D79B;font-variant-numeric:tabular-nums;letter-spacing:.05rem}
 .ov .u{font-size:1rem;color:#8C7350}
+
+/* ---------- 倒计时 ---------- */
+.ov.ovcd{position:relative}
+.ov.ovcd .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:11rem}
+.ov.ovcd .v{font-size:2.1rem;letter-spacing:.02rem;white-space:nowrap}
+.ovcd.over{border-color:rgba(214,120,80,.42)}
+.ovcd.over .v{color:#E2865F;animation:cdblink 1.5s ease-in-out infinite}
+@keyframes cdblink{0%,100%{opacity:1}50%{opacity:.38}}
+
+/* ---------- 未开启篇章遮罩 ---------- */
+.col.locked .rows{filter:blur(8px) saturate(.5);opacity:.2}
+.col.locked .cnt .lk{color:#8C7350;letter-spacing:.16rem}
+.veil{
+  position:absolute;inset:4.3rem .8rem .8rem;display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:.5rem;
+  text-align:center;pointer-events:none;
+}
+.col.locked .veil{display:flex}
+.veil .ic{font-size:1.5rem;color:rgba(233,211,164,.5);letter-spacing:.5rem;margin-bottom:.2rem}
+.veil .t1{font-size:1.85rem;font-weight:800;color:#EAD5A5;letter-spacing:.5rem;text-shadow:0 0 1.6rem rgba(214,166,74,.4)}
+.veil .t2{font-size:1.02rem;color:#B39A6E;letter-spacing:.16rem}
+.veil .t3{font-size:.84rem;color:#7E6642;letter-spacing:.1rem;margin-top:.15rem}
 
 /* ---------- 三栏 ---------- */
 .cols{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6rem;min-height:0}
@@ -167,7 +204,8 @@ body::before{
 }
 
 /* ---------- 底部二维码 ---------- */
-.ft{display:flex;align-items:center;justify-content:space-between;gap:2rem;margin-top:1rem;flex-shrink:0}
+.ft{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1.4rem;margin-top:.75rem;flex-shrink:0}
+.upd2{text-align:right;font-size:.8rem;color:#6E5A3C;letter-spacing:.08rem;white-space:nowrap}
 .qrs{display:flex;gap:1.4rem}
 .qr{
   display:flex;align-items:center;gap:.9rem;padding:.55rem .9rem .55rem .55rem;
@@ -188,7 +226,7 @@ body::before{
 .qrbig .s{font-size:.98rem;color:#A58B60;margin-top:.34rem;letter-spacing:.06rem}
 .qrbig .s b{color:#E9C478;font-weight:700}
 .hint{
-  flex:1;text-align:right;font-size:1.35rem;color:#B49A6E;letter-spacing:.2rem;
+  text-align:center;font-size:1.2rem;color:#B49A6E;letter-spacing:.2rem;
 }
 .hint b{color:#E9C478;font-weight:700}
 .marquee{
@@ -196,7 +234,7 @@ body::before{
 }
 .marquee div{display:inline-block;white-space:nowrap;font-size:1rem;color:#8C7350;letter-spacing:.22rem;animation:mv 34s linear infinite}
 @keyframes mv{0%{transform:translateX(60%)}100%{transform:translateX(-100%)}}
-.upd{position:absolute;right:3rem;bottom:5.4rem;font-size:.85rem;color:#6E5A3C;letter-spacing:.1rem}
+
 </style>
 </head>
 <body>
@@ -210,10 +248,19 @@ body::before{
       </div>
     </div>
     <div class="hd-right">
-      <div class="live"><i></i>LIVE 实时投票</div>
-      <div class="clock" id="clock">--:--</div>
-      <div class="where">2026.12.15 &nbsp;·&nbsp; B校区1115</div>
-      <a class="admin-link" href="/vote-admin" target="_blank">⚙ 管理后台</a>
+      <div class="hd-meta">
+        <div class="live"><i></i>LIVE 实时投票</div>
+        <div class="clock" id="clock">--:--</div>
+        <div class="where">2026.12.15 &nbsp;·&nbsp; B校区1115</div>
+        <a class="admin-link" href="/vote-admin" target="_blank">⚙ 管理后台</a>
+      </div>
+      <div class="qrside">
+        <div class="cap">扫码投票</div>
+        <img src="/api/vote/qr.png" alt="扫码进入投票页">
+        <div class="l1">动动手指扫一扫</div>
+        <div class="l2">为 TA 爆灯助力 pick!</div>
+        <div class="l3"><b id="qrNow">当前开放 1~6</b></div>
+      </div>
     </div>
   </div>
 
@@ -221,22 +268,15 @@ body::before{
     <div class="ov"><span class="k">累计投票</span><span class="v" id="ovTotal">0</span><span class="u">票</span></div>
     <div class="ov"><span class="k">参与观众</span><span class="v" id="ovVoters">0</span><span class="u">人次</span></div>
     <div class="ov"><span class="k">进行篇章</span><span class="v" id="ovRound" style="font-size:2rem">1~6</span></div>
+    <div class="ov ovcd" id="cdBox"><span class="k" id="cdLabel">投票状态</span><span class="v" id="cdVal">实时进行</span></div>
   </div>
 
   <div class="cols" id="cols"></div>
 
   <div class="ft">
-    <div class="qrs">
-      <div class="qrbig">
-        <img src="/api/vote/qr.png" alt="扫码投票">
-        <div class="txt">
-          <div class="t">动动手指扫一扫</div>
-          <div class="t2">为 TA 爆灯助力 pick!</div>
-          <div class="s">三个篇章通用 · <b id="qrNow">当前开放 1~6</b></div>
-        </div>
-      </div>
-    </div>
+    <span></span>
     <div class="hint">每个篇章限投一次 &nbsp;·&nbsp; 每轮最多选 <b>4 个</b> &nbsp;·&nbsp; 结果实时更新</div>
+    <span class="upd2" id="upd"></span>
   </div>
 
   <div class="marquee"><div>✦ 每个篇章均可投一次 · 每轮最多选 4 个节目 · 投票结果实时更新 ✦ 感谢每一位观众的热情参与 ✦ 新星闪耀 · 城治有戏 ✦</div></div>
@@ -248,6 +288,51 @@ const ROUND_LABEL = {1:'1~6',2:'7~12',3:'13~18'};
 let PREV = {};        // 记录上一轮票数，用于增长动画和闪烁
 let first = true;
 const OLDTOP = {};
+const ROUND_THEME = {1:'第一篇章 · 星启·初登场', 2:'第二篇章 · 星竞·正当时', 3:'第三篇章 · 星合·满堂彩'};
+let CD = {end:'', label:''};      // 后台设置的倒计时 { end:"2026-12-15 19:00", label:"距离投票截止" }
+
+function cdParse(str){
+  if (!str) return 0;
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(str);
+  if (!m) return 0;
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], 0).getTime();
+}
+
+function cdRender(){
+  const labelEl = document.getElementById('cdLabel');
+  const valEl = document.getElementById('cdVal');
+  const box = document.getElementById('cdBox');
+  if (!labelEl || !valEl || !box) return;
+  if (!CD.end){
+    labelEl.textContent = '投票状态';
+    valEl.textContent = '实时进行';
+    valEl.style.fontSize = '1.7rem';
+    box.classList.remove('over');
+    return;
+  }
+  const left = cdParse(CD.end) - Date.now();
+  if (!isFinite(left) || left <= 0){
+    labelEl.textContent = CD.label || '距离投票截止';
+    valEl.textContent = '已截止';
+    valEl.style.fontSize = '1.7rem';
+    box.classList.add('over');
+    return;
+  }
+  box.classList.remove('over');
+  const total = Math.floor(left / 1000);
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const mi = Math.floor((total % 3600) / 60);
+  const se = total % 60;
+  const p = n => String(n).padStart(2, '0');
+  labelEl.textContent = CD.label || '距离投票截止';
+  valEl.style.fontSize = d > 0 ? '1.55rem' : '2.1rem';
+  valEl.textContent = d > 0
+    ? (d + '天 ' + p(h) + ':' + p(mi) + ':' + p(se))
+    : (p(h) + ':' + p(mi) + ':' + p(se));
+}
+
+setInterval(cdRender, 1000);
 
 function fmt(n){ return (n||0).toLocaleString('zh-CN'); }
 
@@ -265,6 +350,12 @@ function build(data){
   if (!ops.length && data.open_round) ops = [data.open_round];
   ops = ops.map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 3);
   const anyVotes = data.rounds.some(r => r.total_votes > 0);
+  // 揭晓进度：只展示已开启过的篇章，之后的篇章模糊遮罩
+  let reveal = 3;
+  if (!ops.length) reveal = anyVotes ? 3 : 1;
+  else if (ops.length < 3) reveal = Math.max.apply(null, ops);
+  CD = data.countdown || {end:'', label:''};
+  cdRender();
 
   // 重建前记录每一行当前纵坐标，用于换位时的平滑过渡
   cols.querySelectorAll('.row').forEach(row=>{ OLDTOP[row.dataset.pid] = row.getBoundingClientRect().top; });
@@ -276,10 +367,11 @@ function build(data){
     // 全程按票数从高到低排，同票按节目号；全部 0 票时自然回到 1~18 原顺序
     const list = r.items.slice().sort((a, b) => (b.votes - a.votes) || (a.seq - b.seq));
 
+    const locked = r.key > reveal;
     const rows = list.map((it, i)=>{
       const pct = Math.max(3, Math.round(it.votes / maxV * 100));
       const cls = 'row'
-        + (it.votes > 0 && i === 0 ? ' champ' : '');
+        + (!locked && it.votes > 0 && i === 0 ? ' champ' : '');
       const st = '';
       return `<div class="${cls}" data-pid="${it.id}"${st}>
         <div class="rk">${it.seq}</div>
@@ -291,15 +383,27 @@ function build(data){
         <div class="vv" data-v="${it.votes}">${fmt(it.votes)}</div>
       </div>`;
     }).join('');
-    return `<div class="col${done ? ' done' : ''}" data-key="${r.key}">
+    const head = locked
+      ? '<div class="cnt lk">待揭晓</div>'
+      : `<div class="cnt">${done ? '<span class="rank-tag">最终排名</span>' : ''}<b>${fmt(r.voters)}</b> 人已投</div>`;
+    const veil = locked
+      ? `<div class="veil">
+          <div class="ic">✦ ✦ ✦</div>
+          <div class="t1">敬请期待</div>
+          <div class="t2">${ROUND_THEME[r.key] || ''}</div>
+          <div class="t3">节目 ${r.name} · 即将开场</div>
+        </div>`
+      : '';
+    return `<div class="col${done && !locked ? ' done' : ''}${locked ? ' locked' : ''}" data-key="${r.key}">
       <div class="col-hd">
         <div>
           <div class="nm">${r.name}<span class="th">${r.theme || ''}</span></div>
           <div class="en">${r.en}</div>
         </div>
-        <div class="cnt">${done ? '<span class="rank-tag">最终排名</span>' : ''}<b>${fmt(r.voters)}</b> 人已投</div>
+        ${head}
       </div>
       <div class="rows">${rows}</div>
+      ${veil}
     </div>`;
   }).join('');
 

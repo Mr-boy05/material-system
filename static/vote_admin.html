@@ -168,6 +168,12 @@
   }
   textarea:focus{border-color:#C79A45;box-shadow:0 0 0 3px rgba(199,154,69,.12)}
   .row{display:flex;gap:9px;margin-top:11px;flex-wrap:wrap;align-items:center}
+  .fin{
+    border:1px solid rgba(206,172,108,.5);border-radius:10px;padding:10px 12px;
+    font-size:13.5px;font-family:inherit;color:#3D2E1A;background:#FFFDF9;outline:none;
+  }
+  .fin:focus{border-color:#C79A45;box-shadow:0 0 0 3px rgba(199,154,69,.12)}
+  .fin.grow{flex:1;min-width:190px}
   .names{
     margin-top:11px;font-size:12.5px;color:#8C7550;line-height:1.9;
     max-height:120px;overflow:auto;background:#FCF8F0;border-radius:10px;padding:10px 12px;
@@ -264,9 +270,24 @@
     </div>
   </div>
 
-  <!-- 4 名单 -->
+  <!-- 4 倒计时 -->
   <div class="card">
-    <h2><span class="n">4</span>投票名单</h2>
+    <h2><span class="n">4</span>大屏投票倒计时</h2>
+    <p class="desc">设一个截止时间，大屏会实时显示还剩多久，到点显示「已截止」。留空则显示「实时进行」。适合给每个篇章卡一个演唱倒计时，或在整场结束前做统一收尾。</p>
+    <div class="row">
+      <input class="fin" type="datetime-local" id="cdEnd">
+      <input class="fin grow" type="text" id="cdLabel" maxlength="24" placeholder="倒计时文案，如：距离本章投票截止">
+    </div>
+    <div class="row">
+      <button class="btn" id="btnCdSave">保存倒计时</button>
+      <button class="btn ghost" id="btnCdClear">清除倒计时</button>
+    </div>
+    <div class="impres" id="cdRes"></div>
+  </div>
+
+  <!-- 5 名单 -->
+  <div class="card">
+    <h2><span class="n">5</span>投票名单</h2>
     <p class="desc">每行一个姓名，可直接从 Excel 复制一列粘贴。也支持「姓名,班级」格式；一行写两个人（如「张三，李四」）会自动拆成两条。重复按姓名判断，跟班级无关；导入前可先点「检查重复」看看哪些人重了。导入后点姓名右边的 × 可单独删掉这个人。名单为空时不做限制。</p>
     <div class="roster-head">
       <span class="chip">已导入 <b id="rosterN">0</b> 人</span>
@@ -285,7 +306,7 @@
 
   <!-- 5 清空投票 -->
   <div class="card danger">
-    <h2><span class="n">5</span>清空投票数据</h2>
+    <h2><span class="n">6</span>清空投票数据</h2>
     <p class="desc">彩排或测试结束后重置用。清空后所有人可重新投票，数据不可恢复。</p>
     <div class="row">
       <select id="rnd" style="border:1px solid rgba(206,172,108,.5);background:#fff;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;color:#3D2E1A;outline:none;cursor:pointer">
@@ -309,6 +330,7 @@ let KEY = '';
 let OPEN_ROUND = 0;
 let OPENS = [];
 let ROSTER_N = 0;
+let CD_END = '', CD_LABEL = '';
 
 /* ---------- toast ---------- */
 let toastTimer = null;
@@ -465,11 +487,38 @@ function renderSwitches(){
     : `${RN[OPENS[0]]} 投票中`;
 }
 
+/* 倒计时设置 */
+function applyCD(d){
+  const cd = (d && d.countdown) ? d.countdown : {};
+  CD_END = cd.end || '';
+  CD_LABEL = cd.label || '';
+  if ($('cdEnd')) $('cdEnd').value = CD_END ? CD_END.replace(' ', 'T') : '';
+  if ($('cdLabel')) $('cdLabel').value = CD_LABEL;
+  if ($('cdRes')){
+    $('cdRes').textContent = CD_END
+      ? ('当前：' + CD_END + ' 截止 ｜ 大屏文案「' + (CD_LABEL || '距离投票截止') + '」')
+      : '当前未设置截止时间，大屏显示「实时进行」';
+    $('cdRes').classList.add('show');
+  }
+}
+
+async function saveCD(end, label, tip){
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  try {
+    const d = await api('/api/vote/admin/countdown', {key: KEY, end, label});
+    applyCD(d);
+    toast(tip, 'ok');
+  } catch(e){
+    toast(e.message || '保存失败', 'bad');
+  }
+}
+
 /* 把接口返回的开放状态落到本地并重绘 */
 function applyState(d){
   OPENS = Array.isArray(d.open_rounds) ? d.open_rounds.slice() : (d.open_round ? [d.open_round] : []);
   OPEN_ROUND = OPENS.length === 1 ? OPENS[0] : 0;
   renderSwitches();
+  applyCD(d);
 }
 
 async function setRound(k){
@@ -504,6 +553,19 @@ async function setAllOpen(){
 
 $('btnOff').onclick = () => setRound(0);
 $('btnAll').onclick = setAllOpen;
+
+$('btnCdSave').onclick = () => {
+  const end = ($('cdEnd').value || '').replace('T', ' ');
+  const label = ($('cdLabel').value || '').trim();
+  if (!end){ toast('请先选择截止时间'); return; }
+  saveCD(end, label, '倒计时已保存，大屏 3 秒内更新');
+};
+
+$('btnCdClear').onclick = () => {
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  if (!confirm('确认清除大屏倒计时？清除后大屏显示「实时进行」。')) return;
+  saveCD('', '', '已清除倒计时');
+};
 
 /* ---------- 名单 ---------- */
 async function loadRoster(show){

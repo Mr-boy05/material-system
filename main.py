@@ -4869,6 +4869,9 @@ VOTE_ROUNDS = [
 ]
 VOTE_MAX_PICK = 4
 VOTE_OPEN_CFG = "vote_open_round"
+VOTE_CD_CFG = "vote_countdown_end"
+VOTE_CD_LABEL_CFG = "vote_countdown_label"
+VOTE_CD_DEFAULT_LABEL = "距离投票截止"
 
 
 def _vote_cfg_get(conn, key, default=""):
@@ -4903,6 +4906,13 @@ def _vote_open_round(conn):
     """兼容旧逻辑：只开一轮时返回该轮，全开或全关统一返回 0。"""
     rs = _vote_open_rounds(conn)
     return rs[0] if len(rs) == 1 else 0
+
+
+def _vote_countdown(conn):
+    """大屏倒计时：结束时间 "YYYY-MM-DD HH:MM"（留空=不显示倒计时）与自定义文案。"""
+    end = str(_vote_cfg_get(conn, VOTE_CD_CFG, "") or "").strip()
+    label = str(_vote_cfg_get(conn, VOTE_CD_LABEL_CFG, "") or "").strip() or VOTE_CD_DEFAULT_LABEL
+    return {"end": end, "label": label}
 
 
 def _vote_roster_count(conn):
@@ -4945,7 +4955,8 @@ def vote_board_page():
 def vote_meta(conn=Depends(get_db)):
     return {"event": VOTE_EVENT, "rounds": VOTE_ROUNDS, "max_pick": VOTE_MAX_PICK,
             "open_round": _vote_open_round(conn), "open_rounds": _vote_open_rounds(conn),
-            "roster": _vote_roster_count(conn)}
+            "roster": _vote_roster_count(conn),
+            "countdown": _vote_countdown(conn)}
 
 
 @app.get("/api/vote/programs")
@@ -5079,6 +5090,7 @@ def vote_stats(conn=Depends(get_db)):
     return {"event": VOTE_EVENT, "rounds": rounds,
             "open_round": _vote_open_round(conn), "open_rounds": _vote_open_rounds(conn),
             "roster": _vote_roster_count(conn),
+            "countdown": _vote_countdown(conn),
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
 
 
@@ -5224,7 +5236,8 @@ class VoteRosterBody(BaseModel):
 def vote_admin_state(conn=Depends(get_db)):
     """后台打开时取当前状态（免口令，只读）。"""
     return {"open_round": _vote_open_round(conn), "open_rounds": _vote_open_rounds(conn),
-            "roster": _vote_roster_count(conn)}
+            "roster": _vote_roster_count(conn),
+            "countdown": _vote_countdown(conn)}
 
 
 @app.post("/api/vote/admin/round")
@@ -5241,6 +5254,28 @@ def vote_admin_round(payload: VoteRoundBody, conn=Depends(get_db)):
         _vote_cfg_set(conn, VOTE_OPEN_CFG, rnd)
         rs = [rnd] if rnd else []
     return {"ok": True, "open_round": (rs[0] if len(rs) == 1 else 0), "open_rounds": rs}
+
+
+class VoteCountdownBody(BaseModel):
+    key: str = ""
+    end: str = ""       # "2026-12-15 19:00"，留空表示清除倒计时
+    label: str = ""     # 大屏文案，如「距离本章投票截止」
+
+
+@app.post("/api/vote/admin/countdown")
+def vote_admin_countdown(payload: VoteCountdownBody, conn=Depends(get_db)):
+    """设置/清除大屏倒计时。"""
+    _require_vote_admin(payload.key, conn)
+    end = (payload.end or "").strip().replace("T", " ")[:16]
+    label = "".join((payload.label or "").split())[:24]
+    if end:
+        try:
+            datetime.strptime(end, "%Y-%m-%d %H:%M")
+        except Exception:
+            raise HTTPException(status_code=400, detail="时间格式应为 2026-12-15 19:00")
+    _vote_cfg_set(conn, VOTE_CD_CFG, end)
+    _vote_cfg_set(conn, VOTE_CD_LABEL_CFG, label)
+    return {"ok": True, "countdown": _vote_countdown(conn)}
 
 
 @app.get("/api/vote/admin/roster")
