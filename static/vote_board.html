@@ -193,6 +193,34 @@ body::before{
   background:linear-gradient(90deg,#8A6A2C,#C9962F 55%,#E9C478);
   transition:width .7s cubic-bezier(.22,1,.36,1);
 }
+/* —— 正在投票的栏目：一点点实时感，全部走 transform / opacity，不碰布局 —— */
+.col.voting{border-color:rgba(206,172,108,.38)}
+.col.voting .col-hd .cnt::before{
+  content:'';display:inline-block;width:.44rem;height:.44rem;border-radius:50%;
+  background:#6FD08A;box-shadow:0 0 9px rgba(111,208,138,.85);
+  margin-right:.42rem;vertical-align:.06rem;
+  animation:beat 1.9s ease-in-out infinite;
+}
+@keyframes beat{
+  0%,100%{opacity:.24;transform:scale(.78)}
+  50%{opacity:1;transform:scale(1.16)}
+}
+.col.voting .bar.hot{position:relative;overflow:hidden}
+.col.voting .bar.hot::after{
+  content:'';position:absolute;top:0;left:0;width:46%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,246,220,.6),transparent);
+  transform:translateX(-120%);
+  animation:sweep 2.7s ease-in-out infinite;
+}
+@keyframes sweep{
+  0%{transform:translateX(-120%)}
+  58%,100%{transform:translateX(300%)}
+}
+.col.voting .row.champ{animation:champGlow 3.2s ease-in-out infinite}
+@keyframes champGlow{
+  0%,100%{box-shadow:inset 0 0 0 1px rgba(233,196,120,.24)}
+  50%{box-shadow:inset 0 0 0 1px rgba(233,196,120,.62),0 0 22px rgba(233,196,120,.16)}
+}
 .row .vv{
   font-size:1.55rem;font-weight:800;color:#E4BE72;font-variant-numeric:tabular-nums;
   text-align:right;min-width:3.4rem;letter-spacing:.02rem;
@@ -441,6 +469,7 @@ function build(data){
     const list = r.items.slice().sort((a, b) => (b.votes - a.votes) || (a.seq - b.seq));
 
     const locked = r.key > reveal;
+    const isLive = !locked && ops.indexOf(r.key) >= 0;
     const rows = list.map((it, i)=>{
       const pct = Math.max(3, Math.round(it.votes / maxV * 100));
       const cls = 'row'
@@ -451,7 +480,7 @@ function build(data){
         <div class="mid">
           <div class="tt">《${it.title}》<em>${it.ptype}</em></div>
           ${it.performers ? `<div class="pf"><i>▸</i>${it.performers}</div>` : ''}
-          <div class="barwrap"><div class="bar" data-pct="${pct}" style="width:${OLDPCT[it.id] !== undefined ? OLDPCT[it.id] : 0}%"></div></div>
+          <div class="barwrap"><div class="bar${it.votes > 0 ? ' hot' : ''}" data-pct="${pct}" style="width:${OLDPCT[it.id] !== undefined ? OLDPCT[it.id] : 0}%"></div></div>
         </div>
         <div class="vv" data-v="${it.votes}">${fmt(it.votes)}</div>
       </div>`;
@@ -467,7 +496,7 @@ function build(data){
           <div class="t3">节目 ${r.name} · 即将开场</div>
         </div>`
       : '';
-    return `<div class="col${done && !locked ? ' done' : ''}${locked ? ' locked' : ''}${isFocus ? ' focus' : ''}" data-key="${r.key}">
+    return `<div class="col${done && !locked ? ' done' : ''}${locked ? ' locked' : ''}${isFocus ? ' focus' : ''}${isLive ? ' voting' : ''}" data-key="${r.key}">
       <div class="col-hd">
         <div>
           <div class="nm">${r.name}<span class="th">${r.theme || ''}</span></div>

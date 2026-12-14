@@ -1,3 +1,21 @@
+## [3.37.0] - 2026-12-14 大屏「正在投票」的栏目加实时动效（扫光 / 绿点 / 榜首呼吸），仍然不抽搐
+
+### 本次改动（只动 static/vote_board.html，纯前端，不用重启服务）
+- 新增栏目状态类 `.col.voting`。**注意不能叫 `.live`**：页面顶部「● LIVE 实时投票」徽章早就占了 `.live`（`display:inline-flex;align-items:center`），撞名会让整个栏目变成 inline-flex + 内容居中，节目行宽度塌成 348px、栏内大片留白。
+- 「N 人已投」前面加一颗呼吸绿点：`@keyframes beat` 1.9s，opacity .24↔1、scale .78↔1.16。
+- 有票的票数条加扫光：`::after` 铺 46% 宽的白色渐变（`rgba(255,246,220,.6)`），`@keyframes sweep` 2.7s 循环，translateX -120%→300%。
+- 榜首行金边呼吸：`@keyframes champGlow` 3.2s，`box-shadow:inset` 金边 .24↔.62 + 22px 外发光。
+- 全部只走 `transform` / `opacity` / `box-shadow`，不触发重排；数据指纹 `SIG` 没变化就不重绘 DOM，所以不会重现 3.36.0 之前每 3 秒抽一下的毛病。
+
+### 验证
+- 空闲 5 秒（跨 2 次 3 秒轮询）：`.col` / `.row` / `.bar` 节点引用全部没变（没重建）。
+- 同一页面间隔 0.6 秒采样：扫光 `transform: matrix(...)`、榜首 `box-shadow`、绿点 `opacity` 三个值都在变 → 动效在实时跑。
+- 全文 `col.live` 残留 0 处。
+
+### 撤回方式
+- 3.36.0 是存档点：commit `779b0c0`，tag `v3.36.0-stable`（已推送到 origin）。
+- 撤回用 `git revert <3.37.0 的提交>`（生成反向提交，不需要 force push）。
+
 ## [3.36.0] - 2026-12-14 时间块左对齐到「2026」下方；修掉大屏每 3 秒抽搐
 
 ### 改动：LIVE / 时钟 / 日期地点 / 管理后台 挪到左边
