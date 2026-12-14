@@ -26,8 +26,11 @@ body::before{
 .app{height:100vh;display:flex;flex-direction:column;padding:2.2rem 3rem 1.6rem;position:relative;z-index:2}
 
 /* ---------- 头部 ---------- */
-.hd{display:flex;align-items:center;justify-content:space-between;gap:2.2rem;flex-shrink:0}
-.hd-left{flex-shrink:0}
+.hd{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+  column-gap:2.2rem;align-items:start;flex-shrink:0;
+}
+.hd-left{grid-column:1;grid-row:1;min-width:0}
 .hd-left .sch{
   font-size:1.28rem;letter-spacing:.3rem;color:#C9A55E;font-weight:600;margin-bottom:.62rem;
   display:flex;align-items:center;gap:.8rem;
@@ -44,8 +47,19 @@ body::before{
   display:block;height:3.3rem;width:auto;opacity:.95;flex-shrink:0;margin-top:.2rem;
   filter:drop-shadow(0 .25rem .7rem rgba(0,0,0,.5));
 }
-.hd-right{display:flex;align-items:flex-start;gap:1.4rem;flex-shrink:0}
-.hd-meta{text-align:right}
+.hd-right{grid-column:2;grid-row:1 / span 2;display:flex;align-items:flex-start;gap:1.4rem;flex-shrink:0}
+/* 时间·地点·后台链接：挪到标题下方、右上角二维码左侧，横向一行右对齐 */
+.hd-sub{
+  grid-column:1;grid-row:2;justify-self:end;align-self:start;
+  display:flex;align-items:center;justify-content:flex-end;gap:1.6rem;
+  margin-top:.55rem;padding-right:.2rem;
+}
+.hd-sub .clock{
+  font-size:1.95rem;font-weight:700;color:#EBD6A9;letter-spacing:.12rem;
+  font-variant-numeric:tabular-nums;margin:0;
+}
+.hd-sub .where{font-size:1.02rem;color:#9C835C;letter-spacing:.16rem;margin:0}
+.hd-sub .admin-link{margin-top:0}
 .live{
   display:inline-flex;align-items:center;gap:.55rem;font-size:1.2rem;letter-spacing:.22rem;
   color:#8FA96B;border:1px solid rgba(143,169,107,.4);border-radius:999px;
@@ -110,12 +124,41 @@ body::before{
 .veil .t3{font-size:.84rem;color:#7E6642;letter-spacing:.1rem;margin-top:.15rem}
 
 /* ---------- 三栏 ---------- */
-.cols{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6rem;min-height:0}
+.cols{flex:1;display:flex;gap:1.6rem;min-height:0;align-items:stretch}
 .col{
+  flex:1 1 0;min-width:0;
   display:flex;flex-direction:column;min-height:0;
   border:1px solid rgba(206,172,108,.24);border-radius:1rem;
   background:linear-gradient(175deg,rgba(255,240,205,.055),rgba(255,240,205,.012));
   padding:1.2rem 1.4rem 1rem;position:relative;overflow:hidden;
+  transition:flex-grow .82s cubic-bezier(.2,.9,.24,1),
+             flex-basis .82s cubic-bezier(.2,.9,.24,1),
+             padding .5s ease, border-color .5s ease, opacity .45s ease;
+}
+/* 当前这一篇章：横着长出去 */
+.col.focus{flex-grow:2.15}
+/* 还没轮到的篇章：折成一条窄边，只留篇章名和「敬请期待」 */
+.col.folded{
+  flex:0 0 5.6rem;flex-grow:0;padding:1.05rem .34rem .9rem;
+  border-style:dashed;border-color:rgba(206,172,108,.32);
+  background:linear-gradient(180deg,rgba(255,240,205,.05),rgba(255,240,205,.006));
+}
+.col.folded .col-hd,.col.folded .rows,.col.folded .veil{display:none}
+.foldbox{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.85rem;
+  animation:foldIn .5s ease both;
+}
+@keyframes foldIn{from{opacity:0}to{opacity:1}}
+.foldbox .fn{font-size:.8rem;letter-spacing:.05rem;color:#8C7350;white-space:nowrap;flex-shrink:0;margin-bottom:.3rem}
+.foldbox .ft,.foldbox .fh{
+  flex-shrink:0;width:1.3rem;text-align:center;
+  word-break:break-all;overflow-wrap:anywhere;line-height:1.38;
+}
+.foldbox .ft{font-size:1.02rem;color:#C9A55E}
+.foldbox .fh{font-size:.9rem;color:#7E6642}
+.foldbox .fh::before{
+  content:'';display:block;width:1px;height:.75rem;
+  background:rgba(206,172,108,.4);margin:0 auto .55rem;
 }
 .col::after{
   content:"";position:absolute;left:0;right:0;top:0;height:3px;
@@ -248,12 +291,6 @@ body::before{
       </div>
     </div>
     <div class="hd-right">
-      <div class="hd-meta">
-        <div class="live"><i></i>LIVE 实时投票</div>
-        <div class="clock" id="clock">--:--</div>
-        <div class="where">2026.12.15 &nbsp;·&nbsp; B校区1115</div>
-        <a class="admin-link" href="/vote-admin" target="_blank">⚙ 管理后台</a>
-      </div>
       <div class="qrside">
         <div class="cap">扫码投票</div>
         <img src="/api/vote/qr.png" alt="扫码进入投票页">
@@ -261,6 +298,12 @@ body::before{
         <div class="l2">为 TA 爆灯助力 pick!</div>
         <div class="l3"><b id="qrNow">当前开放 1~6</b></div>
       </div>
+    </div>
+    <div class="hd-sub">
+      <div class="live"><i></i>LIVE 实时投票</div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="where">2026.12.15 &nbsp;·&nbsp; B校区1115</div>
+      <a class="admin-link" href="/vote-admin" target="_blank">⚙ 管理后台</a>
     </div>
   </div>
 
@@ -357,10 +400,35 @@ function build(data){
   CD = data.countdown || {end:'', label:''};
   cdRender();
 
-  // 重建前记录每一行当前纵坐标，用于换位时的平滑过渡
+  // 折叠规则：没轮到的篇章折成窄条；已轮到的最后一篇横着长出去（三篇都露出时恢复等宽）
+  const folded = data.rounds.filter(r => r.key > reveal).map(r => r.key);
+  let focusKey = 0;
+  if (folded.length){
+    const shown = data.rounds.filter(r => r.key <= reveal).map(r => r.key);
+    focusKey = shown.length ? Math.max.apply(null, shown) : 0;
+  }
+
+  // 重建前记录：每行的纵坐标（换位动画）、每栏的当前宽度（宽度联动动画起点）
   cols.querySelectorAll('.row').forEach(row=>{ OLDTOP[row.dataset.pid] = row.getBoundingClientRect().top; });
+  const OLDW = {};
+  if (!first){
+    cols.querySelectorAll('.col').forEach(c=>{
+      OLDW[c.dataset.key] = Math.round(c.getBoundingClientRect().width * 10) / 10;
+    });
+  }
 
   cols.innerHTML = data.rounds.map(r=>{
+    const isFolded = folded.indexOf(r.key) >= 0;
+    if (isFolded){
+      return `<div class="col folded" data-key="${r.key}">
+        <div class="foldbox">
+          <div class="fn">${r.name}</div>
+          <div class="ft">${r.theme || ''}</div>
+          <div class="fh">敬请期待</div>
+        </div>
+      </div>`;
+    }
+    const isFocus = r.key === focusKey;
     const maxV = Math.max(1, ...r.items.map(x=>x.votes));
     // 该篇章已结束：不在开放集合里，且已经有人投过
     const done = ops.indexOf(r.key) < 0 && r.total_votes > 0;
@@ -394,7 +462,7 @@ function build(data){
           <div class="t3">节目 ${r.name} · 即将开场</div>
         </div>`
       : '';
-    return `<div class="col${done && !locked ? ' done' : ''}${locked ? ' locked' : ''}" data-key="${r.key}">
+    return `<div class="col${done && !locked ? ' done' : ''}${locked ? ' locked' : ''}${isFocus ? ' focus' : ''}" data-key="${r.key}">
       <div class="col-hd">
         <div>
           <div class="nm">${r.name}<span class="th">${r.theme || ''}</span></div>
@@ -406,6 +474,25 @@ function build(data){
       ${veil}
     </div>`;
   }).join('');
+
+  // FLIP（列）：每栏先钉在旧宽度，再放回目标宽度，宽度变化就会一路滑过去
+  if (!first){
+    let pinned = false;
+    cols.querySelectorAll('.col').forEach(c=>{
+      const w = OLDW[c.dataset.key];
+      if (!w) return;
+      c.style.transition = 'none';
+      c.style.flex = '0 0 ' + w + 'px';
+      pinned = true;
+    });
+    if (pinned){
+      void cols.offsetWidth;
+      cols.querySelectorAll('.col').forEach(c=>{
+        c.style.transition = '';
+        c.style.flex = '';
+      });
+    }
+  }
 
   // FLIP：让换位的行从旧位置平滑滑到新位置（首屏不播）
   const MOVES = [];
@@ -501,7 +588,7 @@ async function load(){
     build(await res.json());
   } catch(e){
     if (first){
-      document.getElementById('cols').innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#8C7350;font-size:1.2rem;padding-top:6rem">正在连接投票数据…</div>';
+      document.getElementById('cols').innerHTML = '<div style="flex:1;text-align:center;color:#8C7350;font-size:1.2rem;padding-top:6rem">正在连接投票数据…</div>';
     }
   }
 }
