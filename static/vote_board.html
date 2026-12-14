@@ -358,7 +358,7 @@ let LASTSIG = '';     // 上一次渲染的数据指纹，用于跳过无意义�
 const OLDTOP = {};
 const OLDPCT = {};    // 每个节目上一条票数条的长度，用于宽度过渡
 const ROUND_THEME = {1:'第一篇章 · 星启·初登场', 2:'第二篇章 · 星竞·正当时', 3:'第三篇章 · 星合·满堂彩'};
-let CD = {end:'', label:''};      // 后台设置的倒计时 { end:"2026-12-15 19:00", label:"距离投票截止" }
+let CD = {end:'', label:''};      // 后台设置的倒计时 { end:"2026-12-15 19:00", label:"距离 pick 截止" }
 
 function cdParse(str){
   if (!str) return 0;
@@ -381,7 +381,7 @@ function cdRender(){
   }
   const left = cdParse(CD.end) - Date.now();
   if (!isFinite(left) || left <= 0){
-    labelEl.textContent = CD.label || '距离投票截止';
+    labelEl.textContent = CD.label || '距离 pick 截止';
     valEl.textContent = '已截止';
     valEl.style.fontSize = '1.7rem';
     box.classList.add('over');
@@ -394,7 +394,7 @@ function cdRender(){
   const mi = Math.floor((total % 3600) / 60);
   const se = total % 60;
   const p = n => String(n).padStart(2, '0');
-  labelEl.textContent = CD.label || '距离投票截止';
+  labelEl.textContent = CD.label || '距离 pick 截止';
   valEl.style.fontSize = d > 0 ? '1.55rem' : '2.1rem';
   valEl.textContent = d > 0
     ? (d + '天 ' + p(h) + ':' + p(mi) + ':' + p(se))

@@ -4879,7 +4879,8 @@ VOTE_CD_CFG = "vote_countdown_end"          # 旧版：绝对截止时间（已�
 VOTE_CD_START_CFG = "vote_countdown_start"  # 本次倒计时开始的服务器时间
 VOTE_CD_MIN_CFG = "vote_countdown_min"      # 倒计时时长（分钟）
 VOTE_CD_LABEL_CFG = "vote_countdown_label"
-VOTE_CD_DEFAULT_LABEL = "距离投票截止"
+VOTE_CD_DEFAULT_LABEL = "距离 pick 截止"
+VOTE_CD_OLD_LABEL = "距离投票截止"   # 旧默认文案，读到时自动换成新默认
 
 
 def _vote_cfg_get(conn, key, default=""):
@@ -4923,6 +4924,8 @@ def _vote_countdown(conn):
     倒计时只做展示，不影响投票开关。
     """
     label = str(_vote_cfg_get(conn, VOTE_CD_LABEL_CFG, "") or "").strip() or VOTE_CD_DEFAULT_LABEL
+    if label == VOTE_CD_OLD_LABEL:      # 库里存着旧默认文案也直接换掉
+        label = VOTE_CD_DEFAULT_LABEL
     try:
         minutes = int(float(str(_vote_cfg_get(conn, VOTE_CD_MIN_CFG, "0") or "0").strip() or 0))
     except Exception:

@@ -1,3 +1,11 @@
+## [3.37.1] - 2026-12-14 大屏倒计时文案固定为「距离 pick 截止」
+
+- `main.py`：`VOTE_CD_DEFAULT_LABEL` 由「距离投票截止」改成「距离 pick 截止」；新增 `VOTE_CD_OLD_LABEL`，`_vote_countdown()` 读到配置里还是旧默认文案时自动换成新默认（服务器库里存着旧值也照样生效，不用手动清）。
+- `static/vote_board.html`：两处 `CD.label || '距离投票截止'` 兜底文案同步改成「距离 pick 截止」。
+- `static/vote_admin.html`：后台倒计时卡预览文案同步。
+- 后台「文案」留空即固定显示这句；要临时换词仍然可以在后台填，会覆盖。
+- 改动含 `main.py`，线上要 `systemctl restart material-system`。
+
 ## [3.37.0] - 2026-12-14 大屏「正在投票」的栏目加实时动效（扫光 / 绿点 / 榜首呼吸），仍然不抽搐
 
 ### 本次改动（只动 static/vote_board.html，纯前端，不用重启服务）
