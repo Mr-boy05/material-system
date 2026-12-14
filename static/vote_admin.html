@@ -260,7 +260,7 @@
   <!-- 3 轮次开关 -->
   <div class="card">
     <h2><span class="n">3</span>本轮开放哪个篇章</h2>
-    <p class="desc">平时只开一个篇章，打开新的篇章其余自动关闭；「全部开启」则三段同时可投，适合彩排联调或收尾统一放开。观众端 20 秒内自动跟随。</p>
+    <p class="desc">三个篇章各自独立开关：点一下卡片就开/关这一篇章，<b>不影响另外两篇</b>，想同时开几段都行。观众端 20 秒内自动跟随。</p>
     <p class="desc tip">篇章一旦关闭（且已有票），大屏这一栏会自动按票数从高到低落位，并播放排名动画；重新打开再关闭可再播一次。</p>
     <div class="switches" id="switches"></div>
     <div class="offbar">
@@ -273,15 +273,23 @@
   <!-- 4 倒计时 -->
   <div class="card">
     <h2><span class="n">4</span>大屏投票倒计时</h2>
-    <p class="desc">设一个截止时间，大屏会实时显示还剩多久，到点显示「已截止」。留空则显示「实时进行」。适合给每个篇章卡一个演唱倒计时，或在整场结束前做统一收尾。
-      <br><b style="color:#a8763c">到点只会在大屏显示「已截止」，不会自动关闭投票；真要关票，请点上面第 3 张卡片里的「全部关闭」或单轮关闭。</b></p>
+    <p class="desc">不用填日期，只填「几分钟」，点开始就按现在这个时刻往后倒数。大屏实时显示还剩多久，到点变成「已截止」并闪烁。
+      <br><b style="color:#a8763c">到点只是提示，<u>不会自动关闭投票</u>；要关票请到上面第 3 张卡片手动关。</b></p>
     <div class="row">
-      <input class="fin" type="datetime-local" id="cdEnd">
-      <input class="fin grow" type="text" id="cdLabel" maxlength="24" placeholder="倒计时文案，如：距离本章投票截止">
+      <input class="fin" type="number" id="cdMin" min="1" max="180" step="1" placeholder="分钟" style="width:110px;text-align:center">
+      <span style="font-size:13.5px;color:#7A6547">分钟</span>
+      <input class="fin grow" type="text" id="cdLabel" maxlength="24" placeholder="大屏文案，如：本篇章投票剩余">
+    </div>
+    <div class="row" id="cdQuick">
+      <button class="btn ghost mini" data-cd="1">1 分钟</button>
+      <button class="btn ghost mini" data-cd="2">2 分钟</button>
+      <button class="btn ghost mini" data-cd="3">3 分钟</button>
+      <button class="btn ghost mini" data-cd="5">5 分钟</button>
+      <button class="btn ghost mini" data-cd="10">10 分钟</button>
     </div>
     <div class="row">
-      <button class="btn" id="btnCdSave">保存倒计时</button>
-      <button class="btn ghost" id="btnCdClear">清除倒计时</button>
+      <button class="btn" id="btnCdSave">开始倒计时</button>
+      <button class="btn ghost" id="btnCdClear">停止 / 清除</button>
     </div>
     <div class="impres" id="cdRes"></div>
   </div>
@@ -331,7 +339,8 @@ let KEY = '';
 let OPEN_ROUND = 0;
 let OPENS = [];
 let ROSTER_N = 0;
-let CD_END = '', CD_LABEL = '';
+let CD_END = '', CD_LABEL = '', CD_MIN = 0;
+let cdTicker = null;
 
 /* ---------- toast ---------- */
 let toastTimer = null;
@@ -463,13 +472,9 @@ const ROUND_META = [
 ];
 
 function renderSwitches(){
-  const allOpen = OPENS.length > 1;
-  const minOpen = OPENS.length ? Math.min.apply(null, OPENS) : 0;
   $('switches').innerHTML = ROUND_META.map(r => {
     const on = OPENS.indexOf(r.k) >= 0;
-    let stTxt = '未开放';
-    if (on) stTxt = allOpen ? '开放中 · 全开' : '开放中 · 可投票';
-    else if (minOpen && r.k < minOpen) stTxt = '已结束';
+    const stTxt = on ? '开放中 · 点一下关闭' : '已关闭 · 点一下开启';
     return `
     <div class="sw${on ? ' on' : ''}" data-k="${r.k}">
       <div class="k">节目 ${r.n}</div>
@@ -479,7 +484,7 @@ function renderSwitches(){
   }).join('');
 
   $('switches').querySelectorAll('.sw').forEach(el => {
-    el.onclick = () => setRound(parseInt(el.dataset.k, 10));
+    el.onclick = () => toggleRound(parseInt(el.dataset.k, 10));
   });
 
   $('openTxt').textContent = !OPENS.length ? '全部关闭（观众端显示投票未开始）'
@@ -489,24 +494,52 @@ function renderSwitches(){
 }
 
 /* 倒计时设置 */
+function cdLeftSec(){
+  if (!CD_END) return 0;
+  const t = new Date(CD_END.replace(' ', 'T')).getTime();
+  if (isNaN(t)) return 0;
+  return Math.round((t - Date.now()) / 1000);
+}
+
+function cdLeftTxt(sec){
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
+  const p = n => String(n).padStart(2, '0');
+  return (h ? h + ':' : '') + p(m) + ':' + p(x);
+}
+
+function cdPaint(){
+  if (!$('cdRes')) return;
+  const label = CD_LABEL || '距离投票截止';
+  if (!CD_END){
+    $('cdRes').textContent = '当前没有倒计时，大屏第 4 卡显示「实时进行」';
+  } else {
+    const left = cdLeftSec();
+    $('cdRes').textContent = left > 0
+      ? `倒计时进行中：还剩 ${cdLeftTxt(left)}（共 ${CD_MIN} 分钟）｜大屏文案「${label}」`
+      : `倒计时已结束（${CD_MIN} 分钟走完）｜投票仍在开放，需要手动关闭｜大屏文案「${label}」`;
+  }
+  $('cdRes').classList.add('show');
+}
+
 function applyCD(d){
   const cd = (d && d.countdown) ? d.countdown : {};
   CD_END = cd.end || '';
   CD_LABEL = cd.label || '';
-  if ($('cdEnd')) $('cdEnd').value = CD_END ? CD_END.replace(' ', 'T') : '';
+  CD_MIN = cd.minutes || 0;
   if ($('cdLabel')) $('cdLabel').value = CD_LABEL;
-  if ($('cdRes')){
-    $('cdRes').textContent = CD_END
-      ? ('当前：' + CD_END + ' 截止 ｜ 大屏文案「' + (CD_LABEL || '距离投票截止') + '」')
-      : '当前未设置截止时间，大屏显示「实时进行」';
-    $('cdRes').classList.add('show');
+  if ($('cdMin') && CD_MIN) $('cdMin').value = CD_MIN;
+  cdPaint();
+  if (cdTicker){ clearInterval(cdTicker); cdTicker = null; }
+  if (CD_END && cdLeftSec() > 0){
+    cdTicker = setInterval(cdPaint, 1000);
   }
 }
 
-async function saveCD(end, label, tip){
+async function saveCD(minutes, label, tip){
   if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
   try {
-    const d = await api('/api/vote/admin/countdown', {key: KEY, end, label});
+    const d = await api('/api/vote/admin/countdown', {key: KEY, minutes, label});
     applyCD(d);
     toast(tip, 'ok');
   } catch(e){
@@ -520,6 +553,24 @@ function applyState(d){
   OPEN_ROUND = OPENS.length === 1 ? OPENS[0] : 0;
   renderSwitches();
   applyCD(d);
+}
+
+/* 单个篇章单独开/关，不动其他篇章 */
+async function toggleRound(k){
+  if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
+  const on = OPENS.indexOf(k) >= 0;
+  const name = `${RN[k]}（${ROUND_META[k-1].t}）`;
+  const msg = on
+    ? `确认关闭「${name}」的投票？\n关闭后这一篇章立即不能再投，另外两篇不受影响。`
+    : `确认开启「${name}」的投票？\n观众马上就能投这一篇章，另外两篇保持原样。`;
+  if (!confirm(msg)) return;
+  try {
+    const d = await api('/api/vote/admin/round', {key: KEY, round: k, on: !on});
+    applyState(d);
+    toast(on ? `已关闭 ${RN[k]}` : `已开启 ${RN[k]}`, on ? 'bad' : 'ok');
+  } catch(e){
+    toast(e.message || '操作失败', 'bad');
+  }
 }
 
 async function setRound(k){
@@ -556,17 +607,29 @@ $('btnOff').onclick = () => setRound(0);
 $('btnAll').onclick = setAllOpen;
 
 $('btnCdSave').onclick = () => {
-  const end = ($('cdEnd').value || '').replace('T', ' ');
+  const m = parseInt(($('cdMin').value || '').trim(), 10);
   const label = ($('cdLabel').value || '').trim();
-  if (!end){ toast('请先选择截止时间'); return; }
-  saveCD(end, label, '倒计时已保存，大屏 3 秒内更新');
+  if (!m || m < 1){ toast('请填写倒计时分钟数（1~180）'); return; }
+  if (m > 180){ toast('最长 180 分钟'); return; }
+  if (CD_END && cdLeftSec() > 0 && !confirm('现在已经在倒计时中，确认重新开始？')) return;
+  saveCD(m, label, `倒计时已开始：${m} 分钟，大屏 3 秒内更新`);
 };
 
 $('btnCdClear').onclick = () => {
   if (!KEY){ toast('请先解锁管理权限', 'bad'); return; }
-  if (!confirm('确认清除大屏倒计时？清除后大屏显示「实时进行」。')) return;
-  saveCD('', '', '已清除倒计时');
+  if (!CD_END){ toast('当前没有倒计时'); return; }
+  if (!confirm('确认停止倒计时？停止后大屏显示「实时进行」，投票不受影响。')) return;
+  saveCD(0, ($('cdLabel').value || '').trim(), '已停止倒计时');
 };
+
+$('cdQuick').querySelectorAll('button').forEach(b => {
+  b.onclick = () => {
+    const m = parseInt(b.dataset.cd, 10);
+    $('cdMin').value = m;
+    const label = ($('cdLabel').value || '').trim();
+    saveCD(m, label, `倒计时已开始：${m} 分钟`);
+  };
+});
 
 /* ---------- 名单 ---------- */
 async function loadRoster(show){

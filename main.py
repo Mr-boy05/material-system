@@ -4875,7 +4875,9 @@ VOTE_ROUNDS = [
 ]
 VOTE_MAX_PICK = 4
 VOTE_OPEN_CFG = "vote_open_round"
-VOTE_CD_CFG = "vote_countdown_end"
+VOTE_CD_CFG = "vote_countdown_end"          # 旧版：绝对截止时间（已停用，仅保留清理）
+VOTE_CD_START_CFG = "vote_countdown_start"  # 本次倒计时开始的服务器时间
+VOTE_CD_MIN_CFG = "vote_countdown_min"      # 倒计时时长（分钟）
 VOTE_CD_LABEL_CFG = "vote_countdown_label"
 VOTE_CD_DEFAULT_LABEL = "距离投票截止"
 
@@ -4915,10 +4917,27 @@ def _vote_open_round(conn):
 
 
 def _vote_countdown(conn):
-    """大屏倒计时：结束时间 "YYYY-MM-DD HH:MM"（留空=不显示倒计时）与自定义文案。"""
-    end = str(_vote_cfg_get(conn, VOTE_CD_CFG, "") or "").strip()
+    """大屏倒计时：后台只填「几分钟」，从这里按「开始时间 + 分钟数」算出结束时刻。
+
+    返回 end（绝对结束时间，空串表示不显示倒计时）、minutes、left（剩余秒，可为负）、label。
+    倒计时只做展示，不影响投票开关。
+    """
     label = str(_vote_cfg_get(conn, VOTE_CD_LABEL_CFG, "") or "").strip() or VOTE_CD_DEFAULT_LABEL
-    return {"end": end, "label": label}
+    try:
+        minutes = int(float(str(_vote_cfg_get(conn, VOTE_CD_MIN_CFG, "0") or "0").strip() or 0))
+    except Exception:
+        minutes = 0
+    start = str(_vote_cfg_get(conn, VOTE_CD_START_CFG, "") or "").strip()
+    end, left = "", 0
+    if minutes > 0 and start:
+        try:
+            st = datetime.strptime(start[:19], "%Y-%m-%d %H:%M:%S")
+            ed = st + timedelta(minutes=minutes)
+            end = ed.strftime("%Y-%m-%d %H:%M:%S")
+            left = int((ed - datetime.now()).total_seconds())
+        except Exception:
+            end, left = "", 0
+    return {"end": end, "start": start, "minutes": minutes, "left": left, "label": label}
 
 
 def _vote_roster_count(conn):
@@ -5265,6 +5284,7 @@ class VoteRoundBody(BaseModel):
     key: str = ""
     round: int = 0
     all: bool = False
+    on: Optional[bool] = None   # 传了就是「单独把这一轮开/关」，不动其他轮
 
 
 # 「张三，李四」这种一行写两个名字的，按多姓名拆开；带班级信息的行不拆
@@ -5304,6 +5324,18 @@ def vote_admin_round(payload: VoteRoundBody, conn=Depends(get_db)):
     if payload.all:
         _vote_cfg_set(conn, VOTE_OPEN_CFG, "1,2,3")
         rs = [1, 2, 3]
+    elif payload.on is not None:
+        # 三轮各自独立：只增删这一轮，其余保持原样
+        rnd = int(payload.round or 0)
+        if rnd not in (1, 2, 3):
+            raise HTTPException(status_code=400, detail="轮次不存在")
+        cur_set = set(_vote_open_rounds(conn))
+        if payload.on:
+            cur_set.add(rnd)
+        else:
+            cur_set.discard(rnd)
+        rs = sorted(cur_set)
+        _vote_cfg_set(conn, VOTE_OPEN_CFG, ",".join(str(x) for x in rs) if rs else "0")
     else:
         rnd = int(payload.round or 0)
         if rnd not in (0, 1, 2, 3):
@@ -5315,23 +5347,29 @@ def vote_admin_round(payload: VoteRoundBody, conn=Depends(get_db)):
 
 class VoteCountdownBody(BaseModel):
     key: str = ""
-    end: str = ""       # "2026-12-15 19:00"，留空表示清除倒计时
+    minutes: int = 0    # 倒计时几分钟，从「现在」开始算；0 或 clear=True 表示清除
     label: str = ""     # 大屏文案，如「距离本章投票截止」
+    clear: bool = False
 
 
 @app.post("/api/vote/admin/countdown")
 def vote_admin_countdown(payload: VoteCountdownBody, conn=Depends(get_db)):
-    """设置/清除大屏倒计时。"""
+    """开始/清除大屏倒计时：只填分钟数，服务端按当前时间算出结束时刻。"""
     _require_vote_admin(payload.key, conn)
-    end = (payload.end or "").strip().replace("T", " ")[:16]
     label = "".join((payload.label or "").split())[:24]
-    if end:
-        try:
-            datetime.strptime(end, "%Y-%m-%d %H:%M")
-        except Exception:
-            raise HTTPException(status_code=400, detail="时间格式应为 2026-12-15 19:00")
-    _vote_cfg_set(conn, VOTE_CD_CFG, end)
+    m = int(payload.minutes or 0)
+    if m > 180:
+        raise HTTPException(status_code=400, detail="倒计时最长 180 分钟")
     _vote_cfg_set(conn, VOTE_CD_LABEL_CFG, label)
+    if payload.clear or m <= 0:
+        _vote_cfg_set(conn, VOTE_CD_START_CFG, "")
+        _vote_cfg_set(conn, VOTE_CD_MIN_CFG, "0")
+        _vote_cfg_set(conn, VOTE_CD_CFG, "")
+        return {"ok": True, "countdown": _vote_countdown(conn)}
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    _vote_cfg_set(conn, VOTE_CD_START_CFG, now_str)
+    _vote_cfg_set(conn, VOTE_CD_MIN_CFG, str(m))
+    _vote_cfg_set(conn, VOTE_CD_CFG, "")
     return {"ok": True, "countdown": _vote_countdown(conn)}
 
 
