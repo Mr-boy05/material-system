@@ -1,0 +1,35 @@
+<view class="page">
+
+  <view class="hero">
+    <view class="h-top">
+      <text class="h-ver">v{{cur}}</text>
+      <text class="h-badge">当前版本</text>
+    </view>
+    <view class="h-date">{{curDate}} 发布</view>
+    <view class="h-tip">功能改动都在这里，点开就能查</view>
+  </view>
+
+  <view class="empty" wx:if="{{loading}}">加载中…</view>
+  <view class="empty" wx:if="{{!loading && !shown.length}}">暂时没有日志记录</view>
+
+  <view class="ver" wx:for="{{shown}}" wx:key="version">
+    <view class="v-head">
+      <text class="v-no">v{{item.version}}</text>
+      <text class="v-now" wx:if="{{item.version === cur}}">当前</text>
+      <text class="v-date">{{item.date}}</text>
+    </view>
+
+    <block wx:for="{{item.secs}}" wx:for-item="sec" wx:key="t">
+      <view class="sec" wx:if="{{sec.t}}">{{sec.t}}</view>
+      <view class="li" wx:for="{{sec.items}}" wx:for-item="one" wx:key="*this">
+        <text class="li-dot"></text>
+        <text class="li-t">{{one}}</text>
+      </view>
+    </block>
+  </view>
+
+  <view class="more" wx:if="{{shown.length < list.length}}" bindtap="more">展开更早的版本</view>
+
+  <view class="foot">志记助手 · 超大城市数字化治理学院</view>
+
+</view>

@@ -44,6 +44,13 @@
         <view class="q-d">实时数据看板</view>
       </view>
     </view>
+    <view class="q-btn q-mgr" bindtap="goManage" wx:if="{{isAdmin}}">
+      <text class="q-ico">🛠️</text>
+      <view class="q-txt">
+        <view class="q-t">班级管理</view>
+        <view class="q-d">状态 · 名册 · 应到</view>
+      </view>
+    </view>
     <view class="q-btn q-warn" bindtap="goHistory">
       <text class="q-ico">🗂️</text>
       <view class="q-txt">
@@ -55,7 +62,7 @@
       <text class="q-ico">📤</text>
       <view class="q-txt">
         <view class="q-t">分享</view>
-        <view class="q-d">发给同学</view>
+        <view class="q-d">发给身边人</view>
       </view>
     </button>
   </view>

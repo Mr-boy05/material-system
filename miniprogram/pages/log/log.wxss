@@ -1,0 +1,137 @@
+.page {
+  padding: 0 0 40rpx;
+}
+
+/* 顶部当前版本 */
+.hero {
+  margin: 24rpx;
+  padding: 34rpx 30rpx 30rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%);
+  color: #fff;
+  box-shadow: 0 12rpx 30rpx rgba(25, 118, 210, 0.28);
+}
+
+.h-top {
+  display: flex;
+  align-items: center;
+}
+
+.h-ver {
+  font-size: 52rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+}
+
+.h-badge {
+  margin-left: 14rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 20rpx;
+}
+
+.h-date {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  opacity: 0.86;
+}
+
+.h-tip {
+  margin-top: 18rpx;
+  font-size: 22rpx;
+  opacity: 0.8;
+}
+
+/* 版本卡 */
+.ver {
+  margin: 24rpx;
+  padding: 26rpx 26rpx 10rpx;
+  border-radius: 24rpx;
+  background: var(--card);
+  border: 1rpx solid var(--card-bd);
+  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.08);
+}
+
+.v-head {
+  display: flex;
+  align-items: center;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.v-no {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--brand-deep);
+}
+
+.v-now {
+  margin-left: 12rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 20rpx;
+}
+
+.v-date {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: var(--t3);
+}
+
+.sec {
+  margin-top: 20rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--t1);
+}
+
+.li {
+  display: flex;
+  align-items: flex-start;
+  padding: 10rpx 0;
+}
+
+.li-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--brand);
+  opacity: 0.6;
+  margin: 14rpx 14rpx 0 4rpx;
+  flex: 0 0 auto;
+}
+
+.li-t {
+  flex: 1;
+  font-size: 25rpx;
+  line-height: 1.62;
+  color: var(--t2);
+}
+
+/* 其它 */
+.empty {
+  margin: 40rpx 24rpx;
+  text-align: center;
+  color: var(--t3);
+  font-size: 26rpx;
+}
+
+.more {
+  margin: 10rpx 24rpx 0;
+  padding: 22rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--brand);
+  border-radius: 20rpx;
+  background: var(--brand-soft);
+}
+
+.foot {
+  margin: 40rpx 0 10rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--t3);
+}

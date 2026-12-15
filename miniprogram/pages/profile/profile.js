@@ -31,6 +31,10 @@ Page({
     }).catch(() => {})
   },
 
+  openLog() {
+    wx.navigateTo({ url: '/pages/log/log' })
+  },
+
   onLogout() {
     wx.showModal({
       title: '退出登录',

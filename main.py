@@ -124,8 +124,8 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.21.0"
-VERSION_DATE = "2026-12-04"
+VERSION = "3.40.0"
+VERSION_DATE = "2026-12-15"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
 def load_env():
@@ -970,9 +970,13 @@ def get_version():
             content = f.read()
         # 简单解析，返回所有版本
         import re
-        versions = re.findall(r'## \[([^\]]+)\] - ([^\n]+)\n(.*?)(?=\n## \[|\Z)', content, re.DOTALL)
-        for v, date, body in versions:
-            changelog.append({"version": v, "date": date.strip(), "content": body.strip()})
+        versions = re.findall(r'## \[([^\]]+)\]\s*([^\n]*)\n(.*?)(?=\n## \[|\Z)', content, re.DOTALL)
+        for v, tail, body in versions:
+            tail = (tail or '').strip()
+            if tail.startswith('-'):
+                tail = tail[1:].strip()
+            date = tail[:33].strip()
+            changelog.append({"version": v, "date": date, "content": body.strip()})
     except Exception:
         pass
     return {

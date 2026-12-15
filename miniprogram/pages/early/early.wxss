@@ -73,6 +73,7 @@
 .q-dark { background: linear-gradient(135deg, #263238, #455a64); color: #fff; }
 .q-share { background: linear-gradient(135deg, #00897b, #26a69a); color: #fff; margin: 0; line-height: 1.2; }
 .q-warn { background: linear-gradient(135deg, #b23c17, #ef6c00); color: #fff; }
+.q-mgr { background: linear-gradient(135deg, #4527a0, #5e35b1); color: #fff; flex: 1 1 100%; min-width: 100%; }
 .q-share text { font-size: inherit; }
 .q-ico { font-size: 34rpx; margin-right: 12rpx; }
 .q-txt { flex: 1; }

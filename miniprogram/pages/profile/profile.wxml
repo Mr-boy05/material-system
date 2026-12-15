@@ -43,12 +43,12 @@
   </view>
 
   <view class="card">
-    <view class="row-line">
+    <view class="row-line row-link" bindtap="openLog">
       <text class="label">系统版本</text>
-      <text class="value">v{{version}}</text>
+      <text class="value link">v{{version}} · 看日志 ›</text>
     </view>
     <button class="row-line row-share" open-type="share">
-      <text class="label">分享给同学</text>
+      <text class="label">分享给身边人</text>
       <text class="value link">转发小程序 ›</text>
     </button>
   </view>

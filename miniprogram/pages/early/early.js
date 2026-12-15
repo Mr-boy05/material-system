@@ -279,6 +279,10 @@ Page({
     })
   },
 
+  goManage() {
+    wx.navigateTo({ url: '/pages/early-manage/early-manage' })
+  },
+
   goHistory() {
     wx.navigateTo({ url: '/pages/early-history/early-history' })
   },

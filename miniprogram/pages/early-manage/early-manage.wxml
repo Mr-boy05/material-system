@@ -1,0 +1,137 @@
+<view class="page">
+
+  <!-- 日期 + 汇总 -->
+  <view class="top">
+    <view class="top-l">
+      <view class="top-d">{{date}}</view>
+      <view class="top-s">已报 {{reported}} / {{total}} 班</view>
+    </view>
+    <picker mode="date" value="{{date}}" end="{{maxDate}}" bindchange="onDate">
+      <view class="top-pick">换一天 ▾</view>
+    </picker>
+  </view>
+
+  <view class="e-search">
+    <text class="es-ico">🔍</text>
+    <input class="es-in" value="{{keyword}}" bindinput="onSearch" confirm-type="search"
+           placeholder="搜班级 / 年级 / 专业" placeholder-class="ph" />
+    <text class="es-clear" wx:if="{{keyword}}" bindtap="clearSearch">✕</text>
+  </view>
+
+  <view class="empty" wx:if="{{loading}}">加载中…</view>
+  <view class="empty" wx:if="{{!loading && !groups.length}}">没有匹配的班级</view>
+
+  <!-- 按年级分组 -->
+  <view class="grp" wx:for="{{groups}}" wx:key="grade">
+    <view class="grp-t">{{item.grade}}<text class="grp-n">{{item.list.length}} 个班</text></view>
+
+    <view class="cc" wx:for="{{item.list}}" wx:key="class_id" data-cid="{{item.class_id}}" bindtap="open">
+      <view class="cc-l">
+        <view class="cc-n">
+          <text>{{item.class_name}}</text>
+          <text class="bg {{item.badgeCls}}" wx:if="{{item.badge}}">{{item.badge}}</text>
+        </view>
+        <view class="cc-s">{{item.major || '未填专业'}} · 应到 {{item.headcount}} 人<text wx:if="{{item.rate !== null && item.rate !== undefined && item.reported}}"> · 出勤 {{item.rate}}%</text></view>
+      </view>
+      <view class="cc-r">管理 ›</view>
+    </view>
+  </view>
+
+  <view class="foot">仅管理员可修改；学委请在「今日上报」提交本班数据</view>
+</view>
+
+<!-- 管理弹窗 -->
+<view class="mask" wx:if="{{show}}" bindtap="close"></view>
+<view class="sheet" wx:if="{{show}}">
+  <view class="sh-head">
+    <text class="sh-title">{{cname}}</text>
+    <text class="sh-x" bindtap="close">✕</text>
+  </view>
+
+  <scroll-view class="sh-body" scroll-y>
+
+    <view class="row2">
+      <view class="fld">
+        <text class="lb">日期</text>
+        <picker mode="date" value="{{date}}" end="{{maxDate}}" bindchange="onDate">
+          <view class="inbox">{{date}} ▾</view>
+        </picker>
+      </view>
+      <view class="fld">
+        <text class="lb">实到 / 应到</text>
+        <view class="inbox in-line">
+          <input class="in-num" type="number" value="{{actual}}" bindinput="onActual" />
+          <text class="in-sub">/ {{should}} 人</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="fld">
+      <text class="lb">上报状态</text>
+      <picker range="{{stLabels}}" value="{{stIdx}}" bindchange="onStatus">
+        <view class="inbox">{{stLabels[stIdx]}} ▾</view>
+      </picker>
+    </view>
+
+    <view class="fld">
+      <text class="lb">备注</text>
+      <input class="inbox" value="{{note}}" bindinput="onNote" placeholder="选填，如：运动会延后上报" placeholder-class="ph" />
+    </view>
+
+    <!-- 人员考勤 -->
+    <view class="sec">
+      <text class="sec-t">人员考勤<text class="sec-n">{{badCount}} 人异常</text></text>
+      <text class="sec-btn" bindtap="allNormal">全部正常</text>
+    </view>
+
+    <view class="empty sm" wx:if="{{!students.length}}">该班还没有名册</view>
+    <view class="stu" wx:for="{{students}}" wx:key="id">
+      <view class="stu-l">
+        <text class="stu-n">{{item.name}}</text>
+        <text class="stu-no" wx:if="{{item.no}}">{{item.no}}</text>
+      </view>
+      <picker range="{{stuOpts}}" value="{{item.idx}}" data-i="{{index}}" bindchange="onStu">
+        <view class="stu-p {{item.state === '正常' ? '' : 'bad'}}">{{item.state}} ▾</view>
+      </picker>
+    </view>
+
+    <!-- 班级信息 -->
+    <view class="sec">
+      <text class="sec-t">班级信息</text>
+      <text class="sec-btn" bindtap="toggleEdit">{{editOpen ? '收起' : '编辑'}}</text>
+    </view>
+
+    <block wx:if="{{editOpen}}">
+      <view class="fld">
+        <text class="lb">班级名称</text>
+        <input class="inbox" value="{{form.class_name}}" data-f="class_name" bindinput="onForm" />
+      </view>
+      <view class="row2">
+        <view class="fld">
+          <text class="lb">年级</text>
+          <input class="inbox" value="{{form.grade}}" data-f="grade" bindinput="onForm" placeholder="如 24级" placeholder-class="ph" />
+        </view>
+        <view class="fld">
+          <text class="lb">应到人数</text>
+          <input class="inbox" type="number" value="{{form.headcount}}" data-f="headcount" bindinput="onForm" />
+        </view>
+      </view>
+      <view class="fld">
+        <text class="lb">专业</text>
+        <input class="inbox" value="{{form.major}}" data-f="major" bindinput="onForm" />
+      </view>
+      <view class="fld">
+        <text class="lb">辅导员</text>
+        <input class="inbox" value="{{form.counselor}}" data-f="counselor" bindinput="onForm" placeholder="选填" placeholder-class="ph" />
+      </view>
+      <view class="save-info {{infoSaving ? 'dis' : ''}}" bindtap="saveInfo">{{infoSaving ? '保存中…' : '保存班级信息'}}</view>
+    </block>
+
+    <view class="sh-gap"></view>
+  </scroll-view>
+
+  <view class="sh-foot">
+    <view class="ft-del" bindtap="revoke">撤销上报</view>
+    <view class="ft-ok {{saving ? 'dis' : ''}}" bindtap="save">{{saving ? '保存中…' : '保存'}}</view>
+  </view>
+</view>

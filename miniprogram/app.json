@@ -16,7 +16,9 @@
     "pages/early/early",
     "pages/early-report/early-report",
     "pages/early-board/early-board",
-    "pages/early-history/early-history"
+    "pages/early-history/early-history",
+    "pages/early-manage/early-manage",
+    "pages/log/log"
   ],
   "window": {
     "navigationBarTitleText": "志记助手",

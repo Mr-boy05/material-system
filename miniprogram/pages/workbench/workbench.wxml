@@ -73,7 +73,7 @@
     </view>
     <button class="quick quick-share" open-type="share">
       <text class="quick-icon">📤</text>
-      <text>分享给同学</text>
+      <text>分享给身边人</text>
     </button>
   </view>
 
