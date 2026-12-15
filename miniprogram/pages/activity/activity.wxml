@@ -1,7 +1,7 @@
 <view class="page">
 
   <!-- 切换 -->
-  <view class="seg-wrap">
+  <view class="seg-wrap gls-bar">
     <view class="seg">
       <view class="seg-item {{tab === 'plans' ? 'seg-on' : ''}}" bindtap="onTab" data-tab="plans">活动规划</view>
       <view class="seg-item {{tab === 'records' ? 'seg-on' : ''}}" bindtap="onTab" data-tab="records">活动记录</view>
@@ -10,7 +10,7 @@
 
   <!-- ============ 规划 ============ -->
   <block wx:if="{{tab === 'plans'}}">
-    <scroll-view scroll-x class="chips">
+    <scroll-view scroll-x class="chips chips-under">
       <view class="chip {{dept === item ? 'chip-on' : ''}}" wx:for="{{depts}}" wx:key="*this"
             bindtap="onDept" data-dept="{{item}}">{{item}}</view>
     </scroll-view>

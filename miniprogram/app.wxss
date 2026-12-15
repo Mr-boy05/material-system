@@ -28,6 +28,20 @@ page {
   --teal: #26a69a;
   --gold: #fbc02d;
 
+  /* 液态玻璃材质（参考 qianen6/glass-mp，MIT） */
+  --glass-bg: rgba(243, 249, 255, 0.46);
+  --glass-bd: rgba(255, 255, 255, 0.92);
+  --glass-hi: rgba(255, 255, 255, 0.98);
+  --glass-hi-2: rgba(255, 255, 255, 0.52);
+  --glass-in: rgba(255, 255, 255, 0.22);
+  --glass-shade: rgba(16, 52, 92, 0.10);
+  --glass-glare: rgba(255, 255, 255, 0.36);
+  --glass-bottom: rgba(255, 255, 255, 0.18);
+  --bar-bg: rgba(255, 255, 255, 0.62);
+  --fab-bg: linear-gradient(160deg, rgba(30, 136, 229, 0.46), rgba(21, 101, 192, 0.24));
+  --fab-bd: rgba(255, 255, 255, 0.80);
+  --fab-fg: #0d47a1;
+
   background: linear-gradient(180deg, #e8f1fb 0%, #f3f6fb 32%, #f5f7fa 100%);
   color: var(--t1);
   font-size: 28rpx;
@@ -121,6 +135,18 @@ page {
     --warn: #ffb74d;
     --teal: #4dd0b1;
     --gold: #ffd54f;
+    --glass-bg: rgba(30, 44, 64, 0.36);
+    --glass-bd: rgba(255, 255, 255, 0.18);
+    --glass-hi: rgba(255, 255, 255, 0.52);
+    --glass-hi-2: rgba(255, 255, 255, 0.20);
+    --glass-in: rgba(255, 255, 255, 0.07);
+    --glass-shade: rgba(0, 0, 0, 0.32);
+    --glass-glare: rgba(255, 255, 255, 0.20);
+    --glass-bottom: rgba(255, 255, 255, 0.10);
+    --bar-bg: rgba(10, 18, 32, 0.84);
+    --fab-bg: linear-gradient(160deg, rgba(90, 169, 255, 0.30), rgba(48, 96, 160, 0.16));
+    --fab-bd: rgba(255, 255, 255, 0.24);
+    --fab-fg: #cfe6ff;
 
     background: linear-gradient(180deg, #0a1220 0%, #0d1626 32%, #0a111c 100%);
     color: var(--t1);
@@ -246,4 +272,70 @@ page {
   font-size: 22rpx;
   color: var(--t3);
   text-align: center;
+}
+
+/* ================= 液态玻璃材质（参考 qianen6/glass-mp，MIT） =================
+   小程序读不到 DOM 背景做折射，改用 轻模糊 + 高饱和 + 方向性镜片边 + 内发光
+   + 底部反光带 + 跟手高光 仿出质感；--hx/--hy 由页面触摸事件写入。 */
+.gls {
+  position: relative;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(3px) saturate(180%) brightness(1.04);
+  backdrop-filter: blur(3px) saturate(180%) brightness(1.04);
+  border: 1rpx solid var(--glass-bd);
+  box-shadow:
+    inset 3rpx 3rpx 1rpx -1rpx var(--glass-hi),
+    inset -3rpx -3rpx 1rpx -1rpx var(--glass-hi-2),
+    inset 0 0 16rpx var(--glass-in),
+    inset -8rpx -12rpx 24rpx -12rpx var(--glass-shade),
+    0 18rpx 44rpx -16rpx rgba(16, 52, 92, 0.32),
+    0 2rpx 6rpx rgba(16, 52, 92, 0.07);
+  overflow: hidden;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+/* 跟手的镜面高光 */
+.gls::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(120% 90% at var(--hx, 28%) var(--hy, 8%), var(--glass-glare), rgba(255, 255, 255, 0) 52%);
+  transition: opacity 0.3s ease;
+}
+
+/* 底部反光带：玻璃下缘的透镜感 */
+.gls::after {
+  content: "";
+  position: absolute;
+  left: 8%; right: 8%; bottom: 0; height: 42%;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(60% 100% at 50% 100%, var(--glass-bottom), rgba(255, 255, 255, 0) 100%);
+}
+
+/* 内容抬到高光层之上 */
+.gls view,
+.gls text,
+.gls input,
+.gls image {
+  position: relative;
+  z-index: 1;
+}
+
+/* 按下时像果冻一样被压扁 */
+.gls-press {
+  transform: scale(1.03, 0.95);
+  transition-duration: 0.15s;
+}
+/* 吸顶磨砂条：筛选/切换浮在内容之上 */
+.gls-bar {
+  position: sticky;
+  top: 0;
+  z-index: 700;
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: blur(24rpx) saturate(170%);
+  backdrop-filter: blur(24rpx) saturate(170%);
+  box-shadow: 0 18rpx 30rpx -26rpx rgba(16, 52, 92, 0.55);
 }

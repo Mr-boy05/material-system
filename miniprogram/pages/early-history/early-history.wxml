@@ -26,7 +26,8 @@
     </view>
   </view>
 
-  <!-- 搜索 -->
+  <!-- 搜索 + 类型：一起吸顶 -->
+  <view class="gls-bar">
   <view class="e-search">
     <text class="es-ico">🔍</text>
     <input class="es-in" value="{{keyword}}" bindinput="onSearch" confirm-type="search"
@@ -34,12 +35,12 @@
     <text class="es-clear" wx:if="{{keyword}}" bindtap="clearSearch">✕</text>
   </view>
 
-  <!-- 类型 -->
   <view class="chips">
     <view class="chip {{tf === '' ? 'on' : ''}}" data-t="" bindtap="onType">全部</view>
     <view class="chip c-ab {{tf === '缺勤' ? 'on' : ''}}" data-t="缺勤" bindtap="onType">缺勤</view>
     <view class="chip c-lv {{tf === '请假' ? 'on' : ''}}" data-t="请假" bindtap="onType">请假</view>
     <view class="chip c-lt {{tf === '迟到' ? 'on' : ''}}" data-t="迟到" bindtap="onType">迟到</view>
+  </view>
   </view>
 
   <view class="hint" wx:if="{{onlyAb}}">默认只列出有异常的班级，搜索班级名可查该班全部留档</view>

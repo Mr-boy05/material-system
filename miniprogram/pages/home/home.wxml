@@ -1,25 +1,28 @@
-<view class="search-bar">
-  <view class="search-box">
-    <text class="search-icon">🔍</text>
-    <input class="search-input" placeholder="搜索物资名称 / 编号 / 规格" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" />
+<view class="topbar">
+  <view class="search-bar">
+    <view class="search-box gls" id="glSearch" data-gl="searchHl" style="{{searchHl}}"
+          bindtouchstart="glassStart" bindtouchmove="glassMove" bindtouchend="glassEnd" bindtouchcancel="glassEnd">
+      <text class="search-icon">🔍</text>
+      <input class="search-input" placeholder="搜索物资名称 / 编号 / 规格" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" />
+    </view>
+    <view class="scan-btn" bindtap="onCabinets"><text class="scan-tx">板块</text></view>
+    <view class="scan-btn" bindtap="onScan"><text class="scan-tx">扫码</text></view>
   </view>
-  <view class="scan-btn" bindtap="onCabinets">板块</view>
-  <view class="scan-btn" bindtap="onScan">扫码</view>
+
+  <scroll-view class="chips" scroll-x="true" enhanced show-scrollbar="{{false}}">
+    <view class="chip {{roomFilter === '' ? 'chip-on' : ''}}" data-room="" bindtap="onRoomTap">全部物资室</view>
+    <view wx:for="{{rooms}}" wx:key="*this" class="chip {{roomFilter === item ? 'chip-on' : ''}}" data-room="{{item}}" bindtap="onRoomTap">{{item}}</view>
+  </scroll-view>
+
+  <scroll-view wx:if="{{filteredCabinets.length}}" class="chips chips-2" scroll-x="true" enhanced show-scrollbar="{{false}}">
+    <view class="chip chip-cab {{cabinetFilter === '' ? 'chip-on' : ''}}" data-id="" bindtap="onCabinetTap">全部柜子</view>
+    <view wx:for="{{filteredCabinets}}" wx:key="id"
+          class="chip chip-cab {{cabinetFilter === item.id ? 'chip-on' : ''}}"
+          data-id="{{item.id}}" bindtap="onCabinetTap">
+      {{item.label}}{{item.category ? '·' + item.category : ''}}
+    </view>
+  </scroll-view>
 </view>
-
-<scroll-view class="chips" scroll-x="true" enhanced show-scrollbar="{{false}}">
-  <view class="chip {{roomFilter === '' ? 'chip-on' : ''}}" data-room="" bindtap="onRoomTap">全部物资室</view>
-  <view wx:for="{{rooms}}" wx:key="*this" class="chip {{roomFilter === item ? 'chip-on' : ''}}" data-room="{{item}}" bindtap="onRoomTap">{{item}}</view>
-</scroll-view>
-
-<scroll-view wx:if="{{filteredCabinets.length}}" class="chips" scroll-x="true" enhanced show-scrollbar="{{false}}">
-  <view class="chip chip-cab {{cabinetFilter === '' ? 'chip-on' : ''}}" data-id="" bindtap="onCabinetTap">全部柜子</view>
-  <view wx:for="{{filteredCabinets}}" wx:key="id"
-        class="chip chip-cab {{cabinetFilter === item.id ? 'chip-on' : ''}}"
-        data-id="{{item.id}}" bindtap="onCabinetTap">
-    {{item.label}}{{item.category ? '·' + item.category : ''}}
-  </view>
-</scroll-view>
 
 <view wx:if="{{loading}}" class="empty">加载中…</view>
 <view wx:elif="{{list.length === 0}}" class="empty">没有找到匹配的物资</view>
@@ -38,7 +41,9 @@
   </view>
 </view>
 
-<view class="fab fab-tab" wx:if="{{isAdmin}}" bindtap="openAdd">＋</view>
+<view class="fab fab-tab gls" wx:if="{{isAdmin}}" id="glFab" data-gl="fabHl" style="{{fabHl}}"
+      bindtouchstart="glassStart" bindtouchmove="glassMove" bindtouchend="glassEnd" bindtouchcancel="glassEnd"
+      bindtap="openAdd">＋</view>
 
 <tabbar active="home" />
 

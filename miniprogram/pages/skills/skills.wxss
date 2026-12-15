@@ -11,11 +11,17 @@
   display: inline-block;
   font-size: 23rpx;
   color: var(--t2);
-  background: var(--card);
-  border: 1rpx solid var(--card-bd);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(12rpx) saturate(170%);
+  backdrop-filter: blur(12rpx) saturate(170%);
+  border: 1rpx solid var(--glass-bd);
   border-radius: 20rpx;
   padding: 10rpx 24rpx;
   margin-right: 14rpx;
+  box-shadow:
+    inset 2rpx 2rpx 1rpx -1rpx var(--glass-hi),
+    inset -2rpx -2rpx 1rpx -1rpx var(--glass-hi-2),
+    0 8rpx 18rpx -12rpx rgba(16, 52, 92, 0.38);
 }
 
 .chip-on {
@@ -180,12 +186,20 @@
   width: 104rpx;
   height: 104rpx;
   border-radius: 52rpx;
-  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
-  color: #fff;
+  background: var(--fab-bg);
+  -webkit-backdrop-filter: blur(16rpx) saturate(180%) brightness(1.05);
+  backdrop-filter: blur(16rpx) saturate(180%) brightness(1.05);
+  border: 1rpx solid var(--fab-bd);
+  color: var(--fab-fg);
   font-size: 52rpx;
   line-height: 100rpx;
   text-align: center;
-  box-shadow: 0 10rpx 28rpx rgba(21, 101, 192, 0.36);
+  box-shadow:
+    inset 3rpx 3rpx 1rpx -1rpx var(--glass-hi),
+    inset -3rpx -3rpx 1rpx -1rpx var(--glass-hi-2),
+    inset 0 0 18rpx var(--glass-in),
+    0 16rpx 40rpx -14rpx rgba(16, 52, 92, 0.42),
+    0 2rpx 6rpx rgba(16, 52, 92, 0.10);
   z-index: 900;
 }
 

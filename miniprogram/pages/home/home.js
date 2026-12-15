@@ -35,10 +35,47 @@ Page({
       image: ''
     },
     imgPreview: '',
-    uploading: false
+    uploading: false,
+
+    /* 液态玻璃跟手高光 */
+    searchHl: '',
+    fabHl: ''
   },
 
   noop() {},
+
+  /* ---- 跟手高光：--hx/--hy 直接写进元素的 style ---- */
+  glassStart(e) {
+    const key = e.currentTarget.dataset.gl
+    const id = e.currentTarget.id
+    if (!key || !id) return
+    this.createSelectorQuery().select('#' + id).boundingClientRect(r => {
+      if (!r) return
+      this._glRect = this._glRect || {}
+      this._glRect[key] = r
+      this.glassMove(e)
+    }).exec()
+  },
+
+  glassMove(e) {
+    const key = e.currentTarget.dataset.gl
+    const r = this._glRect && this._glRect[key]
+    const t = e.touches && e.touches[0]
+    if (!r || !t || !key) return
+    const now = Date.now()
+    this._glTick = this._glTick || {}
+    if (this._glTick[key] && now - this._glTick[key] < 50) return
+    this._glTick[key] = now
+    const x = Math.max(0, Math.min(100, ((t.clientX - r.left) / r.width) * 100))
+    const y = Math.max(0, Math.min(100, ((t.clientY - r.top) / r.height) * 100))
+    this.setData({ [key]: `--hx:${x.toFixed(0)}%;--hy:${y.toFixed(0)}%;` })
+  },
+
+  glassEnd(e) {
+    const key = e.currentTarget.dataset.gl
+    if (this._glRect && key) this._glRect[key] = null
+    if (key) this.setData({ [key]: '' })
+  },
 
   onShow() {
     if (!wx.getStorageSync('token')) {

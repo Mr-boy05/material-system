@@ -1,9 +1,11 @@
 <view class="page">
 
-  <scroll-view scroll-x class="chips">
-    <view class="chip {{cat === item ? 'chip-on' : ''}}" wx:for="{{cats}}" wx:key="*this"
-          bindtap="onCat" data-cat="{{item}}">{{item}}</view>
-  </scroll-view>
+  <view class="gls-bar">
+    <scroll-view scroll-x class="chips">
+      <view class="chip {{cat === item ? 'chip-on' : ''}}" wx:for="{{cats}}" wx:key="*this"
+            bindtap="onCat" data-cat="{{item}}">{{item}}</view>
+    </scroll-view>
+  </view>
 
   <view class="count" wx:if="{{!loading}}">共 {{files.length}} 份文档</view>
 

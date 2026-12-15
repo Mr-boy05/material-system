@@ -1,5 +1,6 @@
 .page {
   padding-bottom: 30rpx;
+  overflow-x: hidden;
 }
 
 /* 顶部 */
@@ -151,7 +152,11 @@
 
 .sheet {
   position: fixed;
-  left: 0; right: 0; bottom: 0;
+  left: 0;
+  bottom: 0;
+  /* 宽度锁定视口，避免 right:0 与边框/滚动容器叠加后整体右溢 */
+  width: 100vw;
+  box-sizing: border-box;
   max-height: 88vh;
   display: flex;
   flex-direction: column;
@@ -278,6 +283,7 @@
   display: flex;
   align-items: center;
   padding: 14rpx 4rpx;
+  box-sizing: border-box;
   border-bottom: 1rpx solid var(--line);
 }
 
@@ -298,6 +304,11 @@
 }
 
 .stu-p {
+  flex: none;
+  white-space: nowrap;
+  min-width: 104rpx;
+  box-sizing: border-box;
+  text-align: center;
   padding: 8rpx 18rpx;
   border-radius: 999rpx;
   background: var(--field);
@@ -375,4 +386,15 @@
 
 .ph {
   color: var(--t3);
+}
+
+/* picker 作为弹性项时不参与压缩，右侧点击区完整 */
+.stu picker {
+  flex: 0 0 auto;
+  margin-left: 12rpx;
+}
+
+.sh-head .sh-x {
+  flex: none;
+  padding: 6rpx 12rpx;
 }
