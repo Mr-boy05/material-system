@@ -201,6 +201,77 @@ select option{background:#14171c;color:#fff}
   .top h1{font-size:14.5px}
   .top .who{width:100%;margin-left:48px;margin-top:-6px}
 }
+/* ===== 早自习 · 小数据大屏 ===== */
+.bd-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.bd-date{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:9px 13px;flex:1;min-width:210px}
+.bd-date label{font-size:12px;color:var(--muted);white-space:nowrap}
+.bd-date input{width:auto;flex:1;border:none;background:transparent;padding:0;font-size:13px;color:#fff}
+.bd-date input:focus{background:transparent}
+.bd-dl{font-size:12px;padding:10px 15px;border-radius:12px;white-space:nowrap;
+  background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.28);color:#ffcf7a}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:14px 15px;--glow:rgba(255,255,255,.2)}
+.kpi::after{content:'';position:absolute;right:-34px;top:-34px;width:96px;height:96px;border-radius:50%;
+  background:var(--glow);filter:blur(22px);opacity:.55;pointer-events:none}
+.kpi-top{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-bottom:9px}
+.kpi-ico{font-size:12px;line-height:1}
+.kpi-num{font-size:27px;font-weight:800;letter-spacing:-.9px;line-height:1.05;color:#fff;
+  font-variant-numeric:tabular-nums}
+.kpi-num small{font-size:12px;font-weight:500;color:var(--muted);margin-left:3px;letter-spacing:0}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5}
+.kpi-bar{height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+.kpi-bar i{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#22c55e,#22d3ee);transition:width .7s cubic-bezier(.22,1,.36,1)}
+.kpi.k-green{--glow:rgba(34,197,94,.5)} .kpi.k-green .kpi-num{color:#6ee7a0}
+.kpi.k-blue{--glow:rgba(59,130,246,.5)} .kpi.k-blue .kpi-num{color:#93bbff}
+.kpi.k-cyan{--glow:rgba(34,211,238,.5)} .kpi.k-cyan .kpi-num{color:#7fe6f6}
+.kpi.k-amber{--glow:rgba(245,158,11,.5)} .kpi.k-amber .kpi-num{color:#ffc555}
+
+.bd-dist-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.dist-bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.06);gap:2px}
+.dist-bar i{display:block;height:100%;transition:width .7s cubic-bezier(.22,1,.36,1)}
+.dist-legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}
+.dist-legend span{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted)}
+.dist-legend i{width:8px;height:8px;border-radius:3px;flex-shrink:0}
+.dist-legend b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+
+.bd-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.bd-list-head h2{margin-bottom:0}
+.bd-row{display:flex;align-items:center;gap:14px;padding:13px 8px;border-radius:12px;
+  border-bottom:1px solid rgba(255,255,255,.05);transition:background .18s}
+.bd-row:last-child{border-bottom:none}
+.bd-row.clickable{cursor:pointer}
+.bd-row.clickable:hover{background:rgba(255,255,255,.045)}
+.bd-row.clickable:hover .bd-go{opacity:1;transform:translateX(0)}
+.bd-rank{width:26px;flex-shrink:0;text-align:center;font-size:12px;color:var(--muted);
+  font-variant-numeric:tabular-nums}
+.bd-rank.top{color:#ffd479;font-weight:700}
+.bd-main{flex:1;min-width:0}
+.bd-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.bd-sub{font-size:11.5px;color:var(--muted)}
+.bd-go{font-size:11px;color:var(--muted);opacity:0;transform:translateX(-4px);
+  transition:.18s;white-space:nowrap;flex-shrink:0}
+.bd-ring{width:58px;height:58px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;
+  justify-content:center;position:relative;
+  background:conic-gradient(var(--rc) calc(var(--p) * 1%), rgba(255,255,255,.07) 0)}
+.bd-ring::before{content:'';position:absolute;inset:5px;border-radius:50%;background:#0b0e12}
+.bd-ring span{position:relative;font-size:12.5px;font-weight:700;letter-spacing:-.3px;color:#fff}
+.bd-ring span small{font-size:9px;font-weight:500;color:var(--muted);margin-left:1px}
+.bd-ring.none{background:rgba(255,255,255,.07)}
+.bd-ring.none span{font-size:10.5px;color:var(--muted);font-weight:500}
+.badge.mk{color:#7fe6f6;border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.1)}
+.cm-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:12px;color:var(--muted);margin:14px 0 4px;letter-spacing:.4px}
+.cm-foot{display:flex;gap:8px;margin-top:16px}
+.cm-foot .btn{flex:1;text-align:center}
+.modal-box.wide{max-width:640px}
+.cm-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+@media (max-width:720px){
+  .kpi-row{grid-template-columns:1fr 1fr}
+  .cm-meta{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -252,17 +323,31 @@ select option{background:#14171c;color:#fff}
 
   <!-- 数据大屏 -->
   <div class="panel on" id="p-board">
-    <div class="card">
-      <div class="row">
-        <div class="field"><label>统计日期</label><input type="date" id="boardDate"></div>
-        <div class="field" style="display:flex;align-items:flex-end">
-          <button class="btn" id="btnRefreshBoard" style="width:100%">刷新</button>
-        </div>
+    <div class="bd-bar">
+      <div class="bd-date">
+        <label>统计日期</label>
+        <input type="date" id="boardDate">
       </div>
+      <div class="bd-dl" id="boardDeadline">截止 08:00</div>
+      <button class="btn sm" id="btnRefreshBoard">刷新</button>
     </div>
-    <div class="stats" id="boardStats"></div>
+
+    <div class="kpi-row" id="boardStats"></div>
+
     <div class="card">
-      <h2>各班出勤</h2>
+      <div class="bd-dist-head">
+        <h2 style="margin:0">上报进度</h2>
+        <span class="hint" id="bdDistTxt"></span>
+      </div>
+      <div class="dist-bar" id="bdDistBar"></div>
+      <div class="dist-legend" id="bdDistLegend"></div>
+    </div>
+
+    <div class="card">
+      <div class="bd-list-head">
+        <h2>各班出勤 <span class="hint" id="bdSortHint"></span></h2>
+        <button class="btn sm ghost" id="bdSortBtn">按出勤率排序</button>
+      </div>
       <div id="boardList"><div class="empty">加载中…</div></div>
     </div>
   </div>
@@ -299,6 +384,20 @@ select option{background:#14171c;color:#fff}
         <button class="btn sm" id="btnPlanTpl">下载模板</button>
         <button class="btn sm primary" id="btnPlanPick">导入 Excel</button>
         <input type="file" id="planFile" accept=".xlsx" style="display:none">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⏰ 上报规则</h2>
+      <p class="hint">当天超过截止时间的上报记为 <b style="color:#ffcf7a">迟报</b>；补报往日日期的记为 <b style="color:#7fe6f6">补报</b>。仅影响标记，不阻止上报。</p>
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <div class="field" style="max-width:220px">
+          <label>每日上报截止时间</label>
+          <input type="time" id="dlTime" value="08:00">
+        </div>
+        <div class="field" style="flex:0 0 auto">
+          <button class="btn sm primary" id="btnSaveDl">保存截止时间</button>
+        </div>
       </div>
     </div>
 
@@ -356,6 +455,46 @@ select option{background:#14171c;color:#fff}
       <div id="adminList" class="cls-grid"><div class="empty">加载中…</div></div>
     </div>
 
+  </div>
+</div>
+
+<div class="modal" id="clsModal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3 id="cmTitle">班级管理</h3>
+      <div class="modal-x" onclick="closeClsMgr()">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="cm-meta">
+        <div class="field"><label>上报状态</label>
+          <select id="cmStatus">
+            <option value="normal">已上报 · 正常</option>
+            <option value="late">已上报 · 迟报</option>
+            <option value="makeup">已上报 · 补报</option>
+            <option value="auto">已上报 · 按截止时间自动判定</option>
+            <option value="none">未上报（清除该日记录）</option>
+          </select>
+        </div>
+        <div class="field"><label>实到 / 应到</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="number" id="cmActual" min="0" style="width:100px">
+            <span class="hint">/ <b id="cmShould">0</b> 人</span>
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px"><label>备注</label>
+        <input type="text" id="cmNote" placeholder="选填，如：运动会延后上报">
+      </div>
+
+      <div class="cm-sec"><span>人员考勤</span>
+        <button class="btn sm ghost" id="cmAllNormal">全部正常</button>
+      </div>
+      <div id="cmStu"><div class="empty">加载中…</div></div>
+    </div>
+    <div class="cm-foot">
+      <button class="btn danger" id="cmClear">撤销上报</button>
+      <button class="btn primary" id="cmSave">保存</button>
+    </div>
   </div>
 </div>
 
@@ -494,6 +633,7 @@ async function init(){
   if (first && ROLE!=='class_admin') $('repClass').value = first.id;
 
   if (ROLE==='admin' || ROLE==='class_admin') await loadReport();
+  await loadDeadline();
   await loadBoard();
 }
 
@@ -527,7 +667,7 @@ async function loadReport(){
       $('repNote').value = '';
     }
     renderStudents();
-    $('repTip').textContent = data.report ? ('已上报 · ' + (data.report.submitter_name||'') + (data.report.is_late?'（补报）':'')) : '今日尚未上报';
+    $('repTip').textContent = data.report ? ('已上报 · ' + (data.report.submitter_name||'') + (data.report.is_makeup?'（补报）':(data.report.is_late?'（迟报）':''))) : '今日尚未上报';
   } catch(e) { toast(e.message); }
 }
 
@@ -591,47 +731,252 @@ $('btnSave').onclick = async ()=>{
   finally{ btn.disabled=false; btn.textContent='保存上报'; }
 };
 
-/* ---------- 大屏 ---------- */
+/* ---------- 小数据大屏 ---------- */
+let BD_SORT = 'rate';
+let BD_LAST = [];
+
+function ringColor(r){
+  if (r < 0) return 'rgba(255,255,255,.18)';
+  if (r >= 98) return '#22c55e';
+  if (r >= 90) return '#22d3ee';
+  if (r >= 80) return '#f59e0b';
+  return '#ef4444';
+}
+
+function bdSortList(list){
+  const arr = list.slice();
+  if (BD_SORT === 'abn'){
+    arr.sort((a,b)=> (b.abnormal||[]).length - (a.abnormal||[]).length);
+  } else if (BD_SORT === 'rate'){
+    arr.sort((a,b)=>{
+      const ra = a.reported ? (a.rate==null?-1:a.rate) : -1;
+      const rb = b.reported ? (b.rate==null?-1:b.rate) : -1;
+      return rb - ra;
+    });
+  }
+  return arr;
+}
+
 async function loadBoard(){
   const date = ($('boardDate') && $('boardDate').value) || today();
   try{
     const d = await api(`/api/early/summary?date=${encodeURIComponent(date)}`);
     const list = d.classes || [];
-    const totalShould = list.reduce((a,b)=>a+(b.should||0),0);
-    const reported = list.filter(x=>x.reported);
-    const totalActual = reported.reduce((a,b)=>a+(b.actual||0),0);
-    const reportedShould = reported.reduce((a,b)=>a+(b.should||0),0);
-    const rate = reportedShould ? (totalActual*100/reportedShould).toFixed(1) : '—';
+    BD_LAST = list;
+
+    const total = list.length;
+    const rep = list.filter(x=>x.reported);
+    const lateN = rep.filter(x=>x.is_late).length;
+    const mkN = rep.filter(x=>x.is_makeup).length;
+    const normalN = rep.length - lateN - mkN;
+    const shouldSum = rep.reduce((a,b)=>a+(b.should||0),0);
+    const actualSum = rep.reduce((a,b)=>a+(b.actual||0),0);
+    const abnN = list.reduce((a,b)=>a+((b.abnormal||[]).length),0);
+    const rate = shouldSum ? (actualSum*100/shouldSum) : 0;
+    const rateTxt = shouldSum ? rate.toFixed(1) : '—';
+
     $('boardStats').innerHTML = `
-      <div class="stat blue"><div class="k">应到 · 已报${reported.length}班</div><div class="v">${reportedShould}<small> 人</small></div></div>
-      <div class="stat green"><div class="k">实到人数</div><div class="v">${reported.length?totalActual:'—'}<small> 人</small></div></div>
-      <div class="stat amber"><div class="k">出勤率</div><div class="v">${rate}${rate==='—'?'':'%'}</div></div>
-      <div class="stat red"><div class="k">未上报</div><div class="v">${list.length-reported.length}<small> 个班</small></div></div>`;
+      <div class="kpi k-green">
+        <div class="kpi-top"><span class="kpi-ico">✅</span>已上报</div>
+        <div class="kpi-num">${rep.length}<small>/ ${total}</small></div>
+        <div class="kpi-sub">迟报 ${lateN} · 补报 ${mkN}</div>
+      </div>
+      <div class="kpi k-blue">
+        <div class="kpi-top"><span class="kpi-ico">👥</span>实到人数</div>
+        <div class="kpi-num">${actualSum}<small>/ ${shouldSum}</small></div>
+        <div class="kpi-sub">已报班级应到合计</div>
+      </div>
+      <div class="kpi k-cyan">
+        <div class="kpi-top"><span class="kpi-ico">📈</span>出勤率</div>
+        <div class="kpi-num">${rateTxt}<small>%</small></div>
+        <div class="kpi-bar"><i style="width:${Math.min(100,rate)}%"></i></div>
+      </div>
+      <div class="kpi k-amber">
+        <div class="kpi-top"><span class="kpi-ico">⚠️</span>异常人数</div>
+        <div class="kpi-num">${abnN}<small>人</small></div>
+        <div class="kpi-sub">未上报 ${total-rep.length} 个班</div>
+      </div>`;
+
+    // 上报进度分布
+    const segs = [
+      {k:'正常上报', n:normalN, c:'linear-gradient(90deg,#10b981,#22c55e)'},
+      {k:'迟报', n:lateN, c:'linear-gradient(90deg,#f59e0b,#fbbf24)'},
+      {k:'补报', n:mkN, c:'linear-gradient(90deg,#0891b2,#22d3ee)'},
+      {k:'未上报', n:total-rep.length, c:'rgba(255,255,255,.14)'}
+    ];
+    $('bdDistBar').innerHTML = total
+      ? segs.filter(x=>x.n>0).map(x=>`<i style="width:${(x.n*100/total).toFixed(2)}%;background:${x.c}"></i>`).join('')
+      : '';
+    $('bdDistLegend').innerHTML = segs.map(x=>
+      `<span><i style="background:${x.c}"></i>${x.k} <b>${x.n}</b></span>`).join('');
+    $('bdDistTxt').textContent = total ? `共 ${total} 个班 · 已报 ${(rep.length*100/total).toFixed(0)}%` : '';
+
     if (!list.length){ $('boardList').innerHTML='<div class="empty">暂无班级数据</div>'; return; }
-    $('boardList').innerHTML = list.map((c,i)=>{
+
+    const canManage = ROLE === 'admin';
+    const sorted = bdSortList(list);
+    $('bdSortHint').textContent = BD_SORT==='rate' ? '· 按出勤率从高到低'
+      : (BD_SORT==='abn' ? '· 按异常人数从多到少' : '· 按班级顺序');
+
+    $('boardList').innerHTML = sorted.map((c,i)=>{
       const ab = c.abnormal || [];
       const gm = { '缺勤': [], '请假': [], '迟到': [] };
       ab.forEach(a=>{ const k = (a.type==='缺勤'||a.type==='迟到') ? a.type : '请假'; gm[k].push(a.name); });
       const abTxt = ['缺勤','请假','迟到'].filter(k=>gm[k].length)
         .map(k=>`<b>${k}</b>${gm[k].map(esc).join('、')}`).join('　');
+      const rv = c.reported ? (c.rate==null?-1:c.rate) : -1;
+      let badge = '<span class="badge no">未报</span>';
+      if (c.reported){
+        if (c.is_makeup) badge = '<span class="badge mk">补报</span>';
+        else if (c.is_late) badge = '<span class="badge late">迟报</span>';
+        else badge = '<span class="badge ok">已报</span>';
+      }
       return `
-      <div class="list-item">
-        <div style="width:24px;color:var(--muted);font-size:12px">${i+1}</div>
-        <div class="li-main">
-          <div class="li-title">${esc(c.class_name)}
-            ${c.reported?`<span class="badge ${c.is_late?'late':'ok'}">${c.is_late?'补报':'已报'}</span>`:'<span class="badge no">未报</span>'}
-          </div>
-          <div class="li-sub">${c.reported?`实到 ${c.actual} / 应到 ${c.should}　出勤率 ${c.rate==null?'—':c.rate+'%'}`:`应到 ${c.headcount} 人`}
-            ${c.week_absent?`　本周异常 ${c.week_absent} 人次`:''}</div>
+      <div class="bd-row${canManage?' clickable':''}"${canManage?` data-cid="${esc(c.class_id)}"` : ''}>
+        <div class="bd-rank${i<3?' top':''}">${i+1}</div>
+        <div class="bd-main">
+          <div class="bd-title">${esc(c.class_name)} ${badge}</div>
+          <div class="bd-sub">${c.reported?`实到 ${c.actual} / 应到 ${c.should}${c.submit_time?'　'+esc(String(c.submit_time).slice(11,16)):''}`:`应到 ${c.headcount||0} 人`}${
+            c.week_absent?`　本周异常 ${c.week_absent} 人次`:''}</div>
           ${abTxt?`<div class="li-ab">异常：${abTxt}</div>`:''}
-          ${c.reported?`<div class="bar"><i style="width:${Math.min(100,c.rate||0)}%"></i></div>`:''}
         </div>
+        ${c.reported
+          ? `<div class="bd-ring" style="--rc:${ringColor(rv)};--p:${Math.max(0,Math.min(100,rv))}"><span>${rv<0?'—':rv}<small>%</small></span></div>`
+          : `<div class="bd-ring none"><span>未报</span></div>`}
+        ${canManage?'<div class="bd-go">管理 ›</div>':''}
       </div>`;
     }).join('');
+
+    if (canManage){
+      $('boardList').querySelectorAll('.bd-row.clickable').forEach(el=>{
+        el.onclick = ()=> openClsMgr(el.dataset.cid, $('boardDate').value || today());
+      });
+    }
   }catch(e){ $('boardList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
+
 $('btnRefreshBoard').onclick = loadBoard;
 $('boardDate').onchange = loadBoard;
+$('bdSortBtn').onclick = ()=>{
+  BD_SORT = BD_SORT==='rate' ? 'abn' : (BD_SORT==='abn' ? 'order' : 'rate');
+  $('bdSortBtn').textContent = BD_SORT==='rate' ? '按出勤率排序'
+    : (BD_SORT==='abn' ? '按异常人数排序' : '按班级顺序');
+  if (BD_LAST.length) loadBoard();
+};
+
+/* ---------- 班级管理（点击班级） ---------- */
+let CM = { cid:'', date:'', students:[], state:{}, should:0 };
+
+async function openClsMgr(cid, date){
+  try{
+    const [data, students] = await Promise.all([
+      api(`/api/early/report?class_id=${encodeURIComponent(cid)}&date=${encodeURIComponent(date)}`),
+      api(`/api/early/classes/${encodeURIComponent(cid)}/students`)
+    ]);
+    const rep = data.report;
+    CM = { cid, date, students, state:{}, should: Number(data.class.headcount)||students.length||0 };
+    students.forEach(s=>CM.state[s.id]='正常');
+    if (rep){
+      (rep.abnormal||[]).forEach(a=>{
+        const st = students.find(x=>x.name===a.name);
+        if (st) CM.state[st.id] = a.type;
+      });
+    }
+    $('cmTitle').textContent = (data.class.class_name||'班级') + ' · ' + date;
+    $('cmShould').textContent = CM.should;
+    $('cmActual').value = rep ? rep.actual_count : CM.should;
+    $('cmNote').value = rep ? (rep.note||'') : '';
+    let st = 'normal';
+    if (!rep) st = 'none';
+    else if (rep.is_makeup) st = 'makeup';
+    else if (rep.is_late) st = 'late';
+    $('cmStatus').value = st;
+    renderCmStudents();
+    $('clsModal').classList.add('on');
+  }catch(e){ toast(e.message); }
+}
+
+function renderCmStudents(){
+  const box = $('cmStu');
+  if (!CM.students.length){
+    box.innerHTML = '<div class="empty">该班还没有学生名册，可先在上报页或「班级管理」中导入</div>';
+    return;
+  }
+  const opts = ['正常','病假','事假','公假','缺勤','迟到'];
+  box.innerHTML = CM.students.map(s=>`
+    <div class="stu">
+      <div class="name">${esc(s.name)}${s.student_no?`<span class="no">${esc(s.student_no)}</span>`:''}</div>
+      <select data-id="${s.id}" data-t="${esc(CM.state[s.id]||'正常')}">
+        ${opts.map(o=>`<option value="${o}"${(CM.state[s.id]||'正常')===o?' selected':''}>${o}</option>`).join('')}
+      </select>
+    </div>`).join('');
+  box.querySelectorAll('select').forEach(sel=>{
+    sel.onchange = ()=>{
+      CM.state[sel.dataset.id] = sel.value;
+      sel.dataset.t = sel.value;
+      cmRecalc();
+    };
+  });
+}
+
+function cmRecalc(){
+  const bad = CM.students.filter(s=>CM.state[s.id] && CM.state[s.id]!=='正常').length;
+  if (CM.should) $('cmActual').value = Math.max(0, CM.should - bad);
+}
+
+$('cmAllNormal').onclick = ()=>{
+  CM.students.forEach(s=>CM.state[s.id]='正常');
+  renderCmStudents();
+  $('cmActual').value = CM.should;
+  toast('已全部标记正常');
+};
+
+function closeClsMgr(){ $('clsModal').classList.remove('on'); }
+
+async function cmSubmit(status){
+  const abnormal = CM.students.filter(s=>CM.state[s.id] && CM.state[s.id]!=='正常')
+    .map(s=>({name:s.name, type:CM.state[s.id]}));
+  const btn = $('cmSave'); btn.disabled = true; btn.textContent = '保存中…';
+  try{
+    await api('/api/early/report/admin', {method:'PUT', body:{
+      class_id: CM.cid,
+      report_date: CM.date,
+      actual_count: Number($('cmActual').value)||0,
+      abnormal,
+      note: $('cmNote').value.trim(),
+      status
+    }});
+    toast(status==='none' ? '已撤销上报' : '已保存');
+    closeClsMgr();
+    await loadBoard();
+  }catch(e){ toast(e.message); }
+  finally{ btn.disabled=false; btn.textContent='保存'; }
+}
+
+$('cmSave').onclick = ()=> cmSubmit($('cmStatus').value);
+$('cmClear').onclick = ()=>{
+  if (!confirm('确定撤销该班级这一天的上报记录吗？撤销后显示为「未上报」。')) return;
+  cmSubmit('none');
+};
+
+/* ---------- 上报截止时间 ---------- */
+async function loadDeadline(){
+  try{
+    const d = await api('/api/early/settings');
+    const dl = d.deadline || '08:00';
+    if ($('dlTime')) $('dlTime').value = dl;
+    if ($('boardDeadline')) $('boardDeadline').textContent = '截止 ' + dl;
+  }catch(e){}
+}
+$('btnSaveDl').onclick = async ()=>{
+  const v = $('dlTime').value;
+  if (!v) return toast('请选择时间');
+  try{
+    await api('/api/early/settings', {method:'PUT', body:{deadline:v}});
+    toast('截止时间已更新为 ' + v);
+    loadDeadline();
+  }catch(e){ toast(e.message); }
+};
 
 /* ---------- 缺勤 ---------- */
 async function loadAbsent(){

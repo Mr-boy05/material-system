@@ -11,6 +11,7 @@ import json
 import sqlite3
 import uuid
 import random
+import re
 import string
 import smtplib
 import threading
@@ -394,6 +395,11 @@ def init_db():
         )
     """)
     c.execute("CREATE INDEX IF NOT EXISTS idx_early_reports_date ON early_reports(report_date)")
+    # 老库补字段：补报标记
+    try:
+        c.execute("ALTER TABLE early_reports ADD COLUMN is_makeup INTEGER DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
 
     # 物资表
     c.execute("""
@@ -4763,6 +4769,45 @@ class EarlyReportCreate(BaseModel):
     note: str = ""
 
 
+EARLY_DEADLINE_CFG = "early_report_deadline"
+EARLY_DEFAULT_DEADLINE = "08:00"
+
+
+def _early_deadline(conn):
+    """读取早自习上报截止时间（HH:MM），异常值回落到默认 08:00"""
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT value FROM config WHERE key = ?", (EARLY_DEADLINE_CFG,))
+        row = cur.fetchone()
+        val = (row["value"] if row and row["value"] else EARLY_DEFAULT_DEADLINE)
+        val = str(val).strip()
+        if re.match(r"^\d{1,2}:\d{2}$", val):
+            h, m = val.split(":")
+            return "%02d:%02d" % (int(h), int(m))
+    except Exception:
+        pass
+    return EARLY_DEFAULT_DEADLINE
+
+
+def _early_flags(now, target, deadline):
+    """返回 (is_late, is_makeup)。当天晚于截止时间=迟报，补往日日期=补报。"""
+    today_s = now.strftime("%Y-%m-%d")
+    is_makeup = 1 if target < today_s else 0
+    is_late = 0
+    if target == today_s and now.strftime("%H:%M") > deadline:
+        is_late = 1
+    return is_late, is_makeup
+
+
+class EarlyReportAdminUpdate(BaseModel):
+    class_id: str
+    report_date: str = ""
+    actual_count: int = 0
+    abnormal: List[dict] = []
+    note: str = ""
+    status: str = "auto"   # auto / normal / late / makeup / none
+
+
 def _early_class_scope(cur, user, class_id):
     """校验当前用户对该班级的访问权限，返回班级行"""
     cur.execute("SELECT * FROM early_classes WHERE id = ?", (class_id,))
@@ -5011,9 +5056,10 @@ def early_report_get(class_id: str = "", date: str = "", conn=Depends(get_db), u
             raise HTTPException(status_code=400, detail="该账号尚未绑定班级")
     cur.execute("SELECT * FROM early_reports WHERE class_id = ? AND report_date = ?", (cls["id"], target))
     rep = cur.fetchone()
-    out = {"class": dict(cls), "date": target, "report": None}
+    out = {"class": dict(cls), "date": target, "report": None, "deadline": _early_deadline(conn)}
     if rep:
         d = dict(rep)
+        d["is_makeup"] = d.get("is_makeup") or 0
         try:
             d["abnormal"] = json.loads(d.get("abnormal") or "[]")
         except Exception:
@@ -5045,10 +5091,10 @@ def early_report_save(req: EarlyReportCreate, conn=Depends(get_db), user=Depends
             raise HTTPException(status_code=400, detail="异常人员不在本班名册中：" + name)
         abnormal.append({"name": name, "type": typ})
     now = datetime.now()
-    is_late = 1 if (target == now.strftime("%Y-%m-%d") and now.hour >= 10) else 0
+    is_late, is_makeup = _early_flags(now, target, _early_deadline(conn))
     cur.execute("""
-        INSERT INTO early_reports (id, class_id, report_date, should_count, actual_count, abnormal, note, submitter_id, submitter_name, is_late, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        INSERT INTO early_reports (id, class_id, report_date, should_count, actual_count, abnormal, note, submitter_id, submitter_name, is_late, is_makeup, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ON CONFLICT(class_id, report_date) DO UPDATE SET
             should_count = excluded.should_count,
             actual_count = excluded.actual_count,
@@ -5057,12 +5103,108 @@ def early_report_save(req: EarlyReportCreate, conn=Depends(get_db), user=Depends
             submitter_id = excluded.submitter_id,
             submitter_name = excluded.submitter_name,
             is_late = excluded.is_late,
+            is_makeup = excluded.is_makeup,
             updated_at = CURRENT_TIMESTAMP
     """, (str(uuid.uuid4()), req.class_id, target, should, actual,
           json.dumps(abnormal, ensure_ascii=False), req.note or "",
-          user["id"], user["real_name"], is_late))
+          user["id"], user["real_name"], is_late, is_makeup))
     conn.commit()
-    return {"success": True, "date": target, "is_late": is_late}
+    return {"success": True, "date": target, "is_late": is_late, "is_makeup": is_makeup,
+            "deadline": _early_deadline(conn)}
+
+
+@app.get("/api/early/settings")
+def early_settings_get(conn=Depends(get_db), user=Depends(get_current_user)):
+    return {"deadline": _early_deadline(conn)}
+
+
+@app.put("/api/early/settings")
+def early_settings_set(req: dict, conn=Depends(get_db), user=Depends(get_current_user)):
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="仅管理员可修改")
+    val = str((req or {}).get("deadline") or "").strip()
+    if not re.match(r"^\d{1,2}:\d{2}$", val):
+        raise HTTPException(status_code=400, detail="时间格式应为 HH:MM，如 08:00")
+    h, m = val.split(":")
+    if int(h) > 23 or int(m) > 59:
+        raise HTTPException(status_code=400, detail="时间不合法")
+    val = "%02d:%02d" % (int(h), int(m))
+    conn.execute(
+        "INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (EARLY_DEADLINE_CFG, val))
+    conn.commit()
+    return {"success": True, "deadline": val}
+
+
+@app.put("/api/early/report/admin")
+def early_report_admin_update(req: EarlyReportAdminUpdate, conn=Depends(get_db), user=Depends(get_current_user)):
+    """管理员直接改某个班某天的上报状态与人员考勤"""
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="仅管理员可操作")
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM early_classes WHERE id = ?", (req.class_id,))
+    cls = cur.fetchone()
+    if not cls:
+        raise HTTPException(status_code=404, detail="班级不存在")
+    target = (req.report_date or datetime.now().strftime("%Y-%m-%d"))[:10]
+    status = (req.status or "auto").strip().lower()
+    if status not in ("auto", "normal", "late", "makeup", "none"):
+        raise HTTPException(status_code=400, detail="状态不合法")
+
+    if status == "none":
+        cur.execute("DELETE FROM early_reports WHERE class_id = ? AND report_date = ?", (req.class_id, target))
+        conn.commit()
+        return {"success": True, "status": "none", "date": target}
+
+    should = int(cls["headcount"] or 0)
+    actual = max(0, int(req.actual_count))
+    if should and actual > should:
+        raise HTTPException(status_code=400, detail="实到人数不能大于应到人数")
+    cur.execute("SELECT name FROM early_students WHERE class_id = ?", (req.class_id,))
+    roster = set(r["name"] for r in cur.fetchall())
+    abnormal = []
+    for item in (req.abnormal or []):
+        name = (item.get("name") or "").strip()
+        typ = (item.get("type") or "").strip()
+        if not name or not typ or typ == "正常":
+            continue
+        if roster and name not in roster:
+            raise HTTPException(status_code=400, detail="异常人员不在本班名册中：" + name)
+        abnormal.append({"name": name, "type": typ})
+
+    now = datetime.now()
+    auto_late, auto_makeup = _early_flags(now, target, _early_deadline(conn))
+    if status == "normal":
+        is_late, is_makeup = 0, 0
+    elif status == "late":
+        is_late, is_makeup = 1, 0
+    elif status == "makeup":
+        is_late, is_makeup = 0, 1
+    else:
+        is_late, is_makeup = auto_late, auto_makeup
+
+    cur.execute("SELECT id, submitter_id, submitter_name FROM early_reports WHERE class_id = ? AND report_date = ?",
+                (req.class_id, target))
+    old = cur.fetchone()
+    sub_id = old["submitter_id"] if old else user["id"]
+    sub_name = old["submitter_name"] if old else user["real_name"]
+
+    cur.execute("""
+        INSERT INTO early_reports (id, class_id, report_date, should_count, actual_count, abnormal, note, submitter_id, submitter_name, is_late, is_makeup, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(class_id, report_date) DO UPDATE SET
+            should_count = excluded.should_count,
+            actual_count = excluded.actual_count,
+            abnormal = excluded.abnormal,
+            note = excluded.note,
+            is_late = excluded.is_late,
+            is_makeup = excluded.is_makeup,
+            updated_at = CURRENT_TIMESTAMP
+    """, (str(uuid.uuid4()), req.class_id, target, should, actual,
+          json.dumps(abnormal, ensure_ascii=False), req.note or "",
+          sub_id, sub_name, is_late, is_makeup))
+    conn.commit()
+    return {"success": True, "date": target, "is_late": is_late, "is_makeup": is_makeup}
 
 
 @app.get("/api/early/summary")
@@ -5098,6 +5240,9 @@ def early_summary(date: str = "", conn=Depends(get_db), user=Depends(get_current
             "actual": rep["actual_count"] if rep else None,
             "rate": round(rep["actual_count"] * 100.0 / rep["should_count"], 1) if rep and rep["should_count"] else None,
             "is_late": rep["is_late"] if rep else None,
+            "is_makeup": (rep["is_makeup"] if rep else None) or 0,
+            "submit_time": rep["updated_at"] if rep else "",
+            "note": (rep["note"] if rep else "") or "",
             "submitter_name": rep["submitter_name"] if rep else "",
             "abnormal": [],
             "week_absent": week_absent,
