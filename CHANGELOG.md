@@ -1,3 +1,19 @@
+# 更新日志
+
+
+## [3.39.5] 2026-12-15
+
+### 学委权限收敛（role = class_admin）
+- 学委账号登录后，电脑端与小程序端**只保留四个模块**：早自习检查 / 数据大屏 / 小工具 / 技能文档。
+- 电脑端 `static/index.html`：新增 `role-tutor` 只读态，`body.role-tutor` 下隐藏 `.admin-only`、`.user-only`、`.tutor-hide`，仅放行 `.tutor-show`（数据大屏）；侧栏系统名改为「城治学生会 · 学委工作台」，角色标签显示「学委」。
+- 电脑端新增 `#page-tutor-home` 学委工作台首页：四张入口卡（早自习检查 / 数据大屏 / 小工具 / 技能文档），学委登录、刷新或带 `?page=` 参数进入时一律落到该页，不再默认渲染物资列表；初始化跳过 `loadCabinets / loadMaterials`。
+- 考勤记录、活动中心在侧栏加 `.tutor-hide`，只对学委隐藏，管理员与普通用户不受影响。
+- 小程序 `pages/workbench`：`menus` 由 8 项改为按角色过滤，学委只显示 `early / dashboard / tools / skills`；`roleText` 增加「学委」；新增 `hideBiz`，学委隐藏物资统计四宫格、快捷操作（查物资/我的记录）、物资异常提醒与一站式服务大厅，宫格标题改为「我的功能」；学委不再请求 `/api/stats/overview`。
+- 小程序 `components/tabbar`：`attached` 读取本地 `userInfo.role`，学委仅保留「工作台 / 我的」两个 tab。
+
+### 说明
+- 后端接口未加白名单，学委若手动构造 URL 仍可能命中接口；本轮为界面层收敛，如需要可再补后端拦截。
+
 ## [3.39.4] - 2026-12-15 异常名单按「缺勤 / 请假 / 迟到」分组列名
 
 ### 调整

@@ -13,6 +13,8 @@ Page({
     damaged: [],
     menus: [],
     isAdmin: false,
+    isTutor: false,
+    hideBiz: false,
 
     showNotice: false,
     noticeDraft: '',
@@ -26,7 +28,8 @@ Page({
     }
     const userInfo = wx.getStorageSync('userInfo') || {}
     const isAdmin = userInfo.role === 'admin'
-    const menus = [
+    const isTutor = userInfo.role === 'class_admin'
+    const allMenus = [
       { key: 'early', label: '早自习', desc: '点到 · 学委 · 名册', icon: '🌅', path: '/pages/early/early', color: 'c-amber' },
       { key: 'earlyBoard', label: '出勤大屏', desc: '早自习实时看板', icon: '📈', path: '/pages/early-board/early-board', color: 'c-sky' },
       { key: 'attendance', label: '考勤记录', desc: '出勤 / 请假 / 缺席', icon: '🗓️', path: '/pages/attendance/attendance', color: 'c-blue' },
@@ -36,13 +39,18 @@ Page({
       { key: 'dashboard', label: '数据大屏', desc: '全局数据概览', icon: '📊', path: '/pages/dashboard/dashboard', color: 'c-cyan' },
       { key: 'users', label: '人员通讯录', desc: isAdmin ? '成员信息管理' : '仅管理员可见', icon: '👥', path: '/pages/users/users', color: 'c-indigo' }
     ]
+    // 学委（class_admin）只保留四个模块：早自习检查 / 数据大屏 / 小工具 / 技能文档
+    const TUTOR_KEYS = ['early', 'dashboard', 'tools', 'skills']
+    const menus = isTutor ? allMenus.filter(function (m) { return TUTOR_KEYS.indexOf(m.key) >= 0 }) : allMenus
     this.setData({
       userInfo,
       isAdmin,
-      roleText: isAdmin ? '管理员' : '成员',
+      isTutor,
+      hideBiz: isTutor,
+      roleText: isAdmin ? '管理员' : (isTutor ? '学委' : '成员'),
       menus
     })
-    this.loadStats()
+    if (!isTutor) this.loadStats()
     this.loadNotice()
   },
 

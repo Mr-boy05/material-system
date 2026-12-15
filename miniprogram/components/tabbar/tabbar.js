@@ -10,6 +10,19 @@ Component({
       { key: 'profile', label: '我的', icon: '👤', path: 'pages/profile/profile' }
     ]
   },
+  lifetimes: {
+    attached() {
+      const u = wx.getStorageSync('userInfo') || {}
+      // 学委只保留 工作台 / 我的
+      if (u.role === 'class_admin') {
+        this.setData({
+          tabs: this.data.tabs.filter(function (t) {
+            return t.key === 'workbench' || t.key === 'profile'
+          })
+        })
+      }
+    }
+  },
   methods: {
     onSwitch(e) {
       const { key, path } = e.currentTarget.dataset

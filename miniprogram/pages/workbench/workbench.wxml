@@ -21,7 +21,7 @@
     <view class="notice-empty" wx:else>暂无公告，点右上角「编辑」发布</view>
   </view>
 
-  <view class="card notice notice-warn" wx:if="{{damaged.length}}">
+  <view class="card notice notice-warn" wx:if="{{damaged.length && !hideBiz}}">
     <view class="notice-head">
       <text class="notice-icon">⚠️</text>
       <text class="notice-title">物资异常提醒</text>
@@ -30,7 +30,7 @@
   </view>
 
   <!-- 数据概览 -->
-  <view class="stat-row">
+  <view class="stat-row" wx:if="{{!hideBiz}}">
     <view class="stat-card">
       <view class="stat-num">{{stats.material_count || 0}}</view>
       <view class="stat-lb">物资种类</view>
@@ -50,7 +50,7 @@
   </view>
 
   <!-- 功能宫格 -->
-  <view class="sec-title">全部功能</view>
+  <view class="sec-title">{{isTutor ? '我的功能' : '全部功能'}}</view>
   <view class="grid">
     <view class="grid-item" wx:for="{{menus}}" wx:key="key" bindtap="onMenu" data-path="{{item.path}}">
       <view class="grid-icon {{item.color}}">{{item.icon}}</view>
@@ -60,6 +60,7 @@
   </view>
 
   <!-- 快捷入口 -->
+  <block wx:if="{{!hideBiz}}">
   <view class="sec-title">快捷操作</view>
   <view class="quick-row">
     <view class="quick" bindtap="goMaterials">
@@ -76,8 +77,10 @@
     </button>
   </view>
 
+  </block>
+
   <!-- 一站式服务大厅 -->
-  <view class="card service" bindtap="openService" hover-class="service-hover">
+  <view class="card service" wx:if="{{!hideBiz}}" bindtap="openService" hover-class="service-hover">
     <view class="service-icon">🏛️</view>
     <view class="service-main">
       <view class="service-title">一站式服务大厅</view>
