@@ -3311,6 +3311,37 @@ def stats_overview(conn=Depends(get_db), user=Depends(get_current_user)):
     """)
     dept_dist = [dict(row) for row in cur.fetchall()]
 
+    # 学委 / 学生会分开统计（小程序「成员分布」分板块展示）
+    cur.execute("SELECT COUNT(*) AS n FROM users WHERE status='approved' AND role='class_admin'")
+    tutor_count = cur.fetchone()["n"]
+    cur.execute("SELECT COUNT(*) AS n FROM users WHERE status='approved' AND role IN ('admin','user')")
+    member_count = cur.fetchone()["n"]
+    try:
+        cur.execute("SELECT COUNT(*) AS n FROM early_classes")
+        class_total = cur.fetchone()["n"]
+        cur.execute("""
+            SELECT COUNT(DISTINCT class_id) AS n FROM users
+            WHERE status='approved' AND role IN ('class_admin','admin') AND COALESCE(class_id,'') != ''
+        """)
+        class_covered = cur.fetchone()["n"]
+        cur.execute("""
+            SELECT COALESCE(NULLIF(c.grade,''),'未标注年级') AS grade, COUNT(*) AS cnt
+            FROM users u JOIN early_classes c ON u.class_id = c.id
+            WHERE u.status='approved' AND u.role='class_admin'
+            GROUP BY c.grade ORDER BY c.grade DESC
+        """)
+        tutor_dist = [dict(r) for r in cur.fetchall()]
+    except Exception:
+        class_total = 0
+        class_covered = 0
+        tutor_dist = []
+    cur.execute("""
+        SELECT COALESCE(NULLIF(department,''),'未分配') AS dept, COUNT(*) AS cnt
+        FROM users WHERE status='approved' AND role IN ('admin','user')
+        GROUP BY department ORDER BY cnt DESC
+    """)
+    member_dept_dist = [dict(row) for row in cur.fetchall()]
+
     return {
         "material_count": material_count,
         "total_stock": total_stock,
@@ -3327,8 +3358,13 @@ def stats_overview(conn=Depends(get_db), user=Depends(get_current_user)):
         "activity_count": activity_count,
         "skill_count": skill_count,
         "attendance_count": attendance_count,
-        "users": {"active": user_active, "admin": user_admin},
+        "users": {"active": user_active, "admin": user_admin,
+                  "tutor": tutor_count, "member": member_count},
         "dept_dist": dept_dist,
+        "member_dept_dist": member_dept_dist,
+        "tutor_stat": {"classes": class_total, "covered": class_covered,
+                       "missing": max(0, class_total - class_covered)},
+        "tutor_dist": tutor_dist,
     }
 
 # ==================== 活动记录 ====================

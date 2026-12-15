@@ -48,6 +48,14 @@
     </button>
   </view>
 
+  <!-- 搜索 -->
+  <view class="e-search">
+    <text class="es-ico">🔍</text>
+    <input class="es-in" value="{{keyword}}" bindinput="onSearch" confirm-type="search"
+           placeholder="搜索班级 / 年级 / 专业 / 学委姓名" placeholder-class="ph" />
+    <text class="es-clear" wx:if="{{keyword}}" bindtap="clearSearch">✕</text>
+  </view>
+
   <!-- 各班今日 -->
   <view class="sec-title">
     <text>各班今日出勤</text>
@@ -56,9 +64,10 @@
 
   <view class="empty" wx:if="{{loading}}">加载中…</view>
   <view class="empty" wx:if="{{!loading && !classes.length}}">还没有班级，请先在电脑端建班</view>
+  <view class="empty" wx:if="{{!loading && classes.length && !shown.length}}">没有匹配的班级，换个关键词试试</view>
 
   <block wx:if="{{showList}}">
-    <view class="cls-card anim-in" wx:for="{{classes}}" wx:key="class_id" bindtap="goReport" data-id="{{item.class_id}}">
+    <view class="cls-card anim-in" wx:for="{{shown}}" wx:key="class_id" bindtap="goReport" data-id="{{item.class_id}}">
       <view class="cls-head">
         <view class="cls-name">{{item.class_name}}</view>
         <text class="badge b-{{item.status}}">{{item.statusText}}</text>
@@ -78,9 +87,10 @@
   <block wx:if="{{isAdmin}}">
     <view class="sec-title">
       <text>学委账号</text>
-      <text class="sec-more">共 {{tutors.length}} 个班</text>
+      <text class="sec-more">共 {{tutorsShown.length}} / {{tutors.length}} 个班</text>
     </view>
-    <view class="tutor-card anim-in" wx:for="{{tutors}}" wx:key="class_id">
+    <view class="empty" wx:if="{{tutors.length && !tutorsShown.length}}">没有匹配的班级</view>
+    <view class="tutor-card anim-in" wx:for="{{tutorsShown}}" wx:key="class_id">
       <view class="tc-main">
         <view class="tc-name">{{item.class_name}}</view>
         <view class="tc-info" wx:if="{{item.tutor_name}}">{{item.tutor_name}} · {{item.tutor_username}}</view>

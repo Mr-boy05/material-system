@@ -252,3 +252,28 @@ page {
   margin-top: 34rpx;
   letter-spacing: 2rpx;
 }
+
+/* 学委配备覆盖率 */
+.cov { padding: 4rpx 0 12rpx; }
+.cov-bar {
+  height: 14rpx; border-radius: 999rpx;
+  background: rgba(25, 118, 210, .12);
+  overflow: hidden;
+}
+.cov-in {
+  height: 100%; border-radius: 999rpx;
+  background: linear-gradient(90deg, #1976d2, #4fc3f7);
+  transition: width .6s ease;
+}
+.cov-txt {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 21rpx; color: #607d8b; margin-top: 10rpx;
+}
+.cov-miss { color: #ef6c00; }
+.hb-fill3 { background: linear-gradient(90deg, #00897b, #69f0ae); }
+.p-tip { font-size: 19rpx; color: #b0bec5; margin-top: 12rpx; line-height: 1.5; }
+
+@media (prefers-color-scheme: dark) {
+  .cov-bar { background: rgba(255, 255, 255, .12); }
+  .cov-txt { color: #90a4ae; }
+}

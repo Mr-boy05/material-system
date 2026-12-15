@@ -20,7 +20,10 @@ Page({
 
     stats: { classes: 0, reported: 0, should: 0, actual: 0, rate: '—', rateNum: 0 },
     classes: [],
+    shown: [],
     tutors: [],
+    tutorsShown: [],
+    keyword: '',
     showList: true,
 
     // 设学委
@@ -67,9 +70,13 @@ Page({
 
   load() {
     this.setData({ loading: true })
-    return request({ url: '/api/early/summary?date=' + encodeURIComponent(this.data.date) })
-      .then(res => {
+    return Promise.all([
+      request({ url: '/api/early/summary?date=' + encodeURIComponent(this.data.date) }),
+      request({ url: '/api/early/classes' }).catch(() => [])
+    ]).then(([res, clist]) => {
         const raw = (res && res.classes) || []
+        const cmap = {}
+        ;(Array.isArray(clist) ? clist : []).forEach(c => { cmap[c.id] = c })
         let should = 0
         let actual = 0
         let reported = 0
@@ -83,7 +90,12 @@ Page({
           const rate = c.rate === null || c.rate === undefined ? null : Math.round(Number(c.rate) * 10) / 10
           const ab = c.abnormal || []
           const st = c.reported ? (c.is_late ? 'late' : 'done') : 'none'
+          const ti = cmap[c.class_id] || {}
           return Object.assign({}, c, {
+            tutor_name: ti.tutor_name || '',
+            tutor_username: ti.tutor_username || '',
+            tutor_role: ti.tutor_role || '',
+            tutor_id: ti.tutor_id || '',
             rate,
             rateText: rate === null ? '—' : rate + '%',
             barW: rate === null ? 0 : Math.max(0, Math.min(100, Math.round(rate))),
@@ -99,8 +111,8 @@ Page({
           })
         })
 
-        const tutors = raw.map(c => ({
-          class_id: c.class_id,
+        const tutors = (Array.isArray(clist) ? clist : []).map(c => ({
+          class_id: c.id,
           class_name: c.class_name,
           tutor_id: c.tutor_id || '',
           tutor_name: c.tutor_name || '',
@@ -114,6 +126,9 @@ Page({
           loading: false,
           classes,
           tutors,
+          keyword: '',
+          shown: classes,
+          tutorsShown: tutors,
           stats: {
             classes: raw.length,
             reported,
@@ -132,6 +147,35 @@ Page({
 
   toggleList() {
     this.setData({ showList: !this.data.showList })
+  },
+
+  onSearch(e) {
+    this.setData({ keyword: e.detail.value })
+    this.filter()
+  },
+
+  clearSearch() {
+    this.setData({ keyword: '' })
+    this.filter()
+  },
+
+  filter() {
+    const kw = (this.data.keyword || '').trim().toLowerCase()
+    const classes = this.data.classes || []
+    const tutors = this.data.tutors || []
+    if (!kw) {
+      this.setData({ shown: classes, tutorsShown: tutors })
+      return
+    }
+    const hit = (c) => {
+      const bag = [c.class_name, c.grade, c.major, c.tutor_name, c.tutor_username]
+        .filter(Boolean).join(' ').toLowerCase()
+      return bag.indexOf(kw) >= 0
+    }
+    this.setData({
+      shown: classes.filter(hit),
+      tutorsShown: tutors.filter(hit)
+    })
   },
 
   // ---------- 去上报 ----------

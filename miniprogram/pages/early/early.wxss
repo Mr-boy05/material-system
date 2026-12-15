@@ -67,6 +67,18 @@
 .q-t { font-size: 26rpx; font-weight: 600; }
 .q-d { font-size: 20rpx; opacity: .8; margin-top: 4rpx; }
 
+/* ---------- 搜索 ---------- */
+.e-search {
+  display: flex; align-items: center;
+  margin-top: 22rpx; padding: 0 22rpx;
+  height: 84rpx; border-radius: 20rpx;
+  background: var(--card, rgba(255,255,255,.92));
+  box-shadow: 0 4rpx 14rpx rgba(0, 0, 0, .05);
+}
+.es-ico { font-size: 24rpx; margin-right: 12rpx; opacity: .65; }
+.es-in { flex: 1; font-size: 26rpx; color: #263238; }
+.es-clear { font-size: 24rpx; color: #90a4ae; padding: 0 8rpx; }
+
 /* ---------- 区块标题 ---------- */
 .sec-title {
   display: flex; align-items: center; justify-content: space-between;
@@ -154,6 +166,8 @@
 
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
+  .e-search { background: rgba(38, 50, 56, .72); }
+  .es-in { color: #eceff1; }
   .sec-title { color: #e3f2fd; }
   .cls-name, .tc-name { color: #eceff1; }
   .cls-card, .tutor-card, .q-btn { background: rgba(38, 50, 56, .72); }

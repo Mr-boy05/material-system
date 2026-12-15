@@ -58,18 +58,45 @@
     </view>
   </view>
 
-  <!-- 部门分布 -->
-  <view class="panel" wx:if="{{depts.length}}">
+  <!-- 成员分布：学委板块 -->
+  <view class="panel" wx:if="{{tutorStat.classes}}">
     <view class="panel-head">
-      <text class="panel-title">成员部门分布</text>
+      <text class="panel-title">学委 · 班级配备</text>
+      <text class="panel-tag">已配 {{tutorStat.covered}} / {{tutorStat.classes}} 班</text>
     </view>
-    <view class="hbar" wx:for="{{depts}}" wx:key="name">
+    <view class="cov">
+      <view class="cov-bar">
+        <view class="cov-in" style="width:{{tutorStat.coverPct}}%"></view>
+      </view>
+      <view class="cov-txt">
+        <text>覆盖率 {{tutorStat.coverPct}}%</text>
+        <text class="cov-miss" wx:if="{{tutorStat.missing}}">还差 {{tutorStat.missing}} 班</text>
+      </view>
+    </view>
+    <view class="hbar" wx:for="{{tutorGrades}}" wx:key="name">
+      <text class="hb-name">{{item.name}}</text>
+      <view class="hb-track">
+        <view class="hb-fill hb-fill3" style="width:{{item.pct}}%"></view>
+      </view>
+      <text class="hb-num">{{item.count}}</text>
+    </view>
+    <view class="p-tip">每班 1 名学委，按年级统计已绑定的学委账号</view>
+  </view>
+
+  <!-- 成员分布：学生会板块 -->
+  <view class="panel" wx:if="{{members.length}}">
+    <view class="panel-head">
+      <text class="panel-title">学生会 · 部门分布</text>
+      <text class="panel-tag">共 {{s.users.member || 0}} 人</text>
+    </view>
+    <view class="hbar" wx:for="{{members}}" wx:key="name">
       <text class="hb-name">{{item.name}}</text>
       <view class="hb-track">
         <view class="hb-fill" style="width:{{item.pct}}%"></view>
       </view>
       <text class="hb-num">{{item.count}}</text>
     </view>
+    <view class="p-tip">仅统计学生会与管理员账号，学委不计入此处</view>
   </view>
 
   <!-- 存放位置 -->

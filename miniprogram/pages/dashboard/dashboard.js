@@ -7,7 +7,9 @@ Page({
     s: null,
     trend: [],
     stock: [],
-    depts: [],
+    members: [],
+    tutorStat: {},
+    tutorGrades: [],
     locations: []
   },
 
@@ -40,9 +42,10 @@ Page({
         { label: '缺货', value: ss.out || 0, pct: Math.round((ss.out || 0) / sTotal * 100), cls: 'bar-out' }
       ]
 
-      const deptRaw = d.dept_dist || []
+      // 学生会：部门分布（后端已排除学委账号）
+      const deptRaw = d.member_dept_dist || d.dept_dist || []
       const dMax = deptRaw.reduce((m, x) => Math.max(m, Number(x.cnt || x.count) || 0), 1)
-      const depts = deptRaw.map(x => {
+      const members = deptRaw.map(x => {
         const n = Number(x.cnt || x.count) || 0
         return {
           name: x.dept || x.department || x.name || '未分组',
@@ -50,6 +53,24 @@ Page({
           pct: Math.round(n / dMax * 100)
         }
       }).sort((a, b) => b.count - a.count).slice(0, 8)
+
+      // 学委：班级配备 + 年级分布
+      const ts = d.tutor_stat || { classes: 0, covered: 0, missing: 0 }
+      const classes = Number(ts.classes) || 0
+      const covered = Number(ts.covered) || 0
+      const tutorStat = {
+        classes,
+        covered,
+        missing: Number(ts.missing) || Math.max(0, classes - covered),
+        coverPct: classes ? Math.round(covered / classes * 100) : 0
+      }
+      const tRaw = d.tutor_dist || []
+      const tutorMax = tRaw.reduce((m, x) => Math.max(m, Number(x.cnt) || 0), 1)
+      const tutorGrades = tRaw.map(x => {
+        const n = Number(x.cnt) || 0
+        const g = String(x.grade || '未标注')
+        return { name: /级/.test(g) ? g : g + '级', count: n, pct: Math.round(n / tutorMax * 100) }
+      })
 
       const locRaw = d.location_dist || []
       const lMax = locRaw.reduce((m, x) => Math.max(m, Number(x.cnt) || 0), 1)
@@ -59,7 +80,7 @@ Page({
         pct: Math.round((Number(x.cnt) || 0) / lMax * 100)
       }))
 
-      this.setData({ s: d, trend, stock, depts, locations, loading: false })
+      this.setData({ s: d, trend, stock, members, tutorStat, tutorGrades, locations, loading: false })
     }).catch(err => {
       this.setData({ loading: false })
       wx.showToast({ title: (err && err.message) || '加载失败', icon: 'none' })
