@@ -1,58 +1,214 @@
+/* ===== 液态玻璃底部标签栏（Liquid Glass） =====
+   参考 shuding/liquid-glass 的折射思路：边缘强折射、中间不折射。
+   小程序 webview 不支持 backdrop-filter 引用 SVG 位移滤镜，
+   这里用「边缘厚、中心薄的折射梯度 + 多层内阴影 + 边缘色散 + 流动反光 + 滑动玻璃胶囊」还原质感。 */
+
 .tabbar {
   position: fixed;
-  left: 32rpx;
-  right: 32rpx;
-  bottom: calc(env(safe-area-inset-bottom) + 24rpx);
+  left: 30rpx;
+  right: 30rpx;
+  bottom: calc(env(safe-area-inset-bottom) + 22rpx);
   display: flex;
   align-items: center;
-  background: var(--card);
-  -webkit-backdrop-filter: blur(28rpx);
-  backdrop-filter: blur(28rpx);
-  border: 1rpx solid var(--card-bd);
-  border-radius: 40rpx;
-  box-shadow: 0 10rpx 34rpx rgba(25, 118, 210, 0.18);
-  padding: 12rpx 0;
+  padding: 8rpx;
+  border-radius: 48rpx;
   z-index: 999;
+  overflow: hidden;
+  /* 中心薄、边缘厚：玻璃的厚度感全在边上 */
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(252, 254, 255, 0.86) 14%,
+    rgba(246, 250, 255, 0.70) 42%,
+    rgba(246, 250, 255, 0.70) 62%,
+    rgba(250, 253, 255, 0.86) 82%,
+    rgba(255, 255, 255, 0.99) 100%
+  );
+  -webkit-backdrop-filter: blur(28rpx) saturate(120%) brightness(1.06);
+  backdrop-filter: blur(28rpx) saturate(120%) brightness(1.06);
+  border: 1rpx solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 14rpx 38rpx rgba(16, 60, 120, 0.16),
+    0 2rpx 6rpx rgba(16, 60, 120, 0.08),
+    inset 0 3rpx 2rpx rgba(255, 255, 255, 1),
+    inset 0 -6rpx 16rpx rgba(255, 255, 255, 0.92),
+    inset 8rpx 0 20rpx rgba(255, 255, 255, 0.62),
+    inset -8rpx 0 20rpx rgba(255, 255, 255, 0.62);
+}
+
+/* 边缘折射环：内亮线 + 外圈淡淡色散（R/G/B 分离的错觉） */
+.tabbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1rpx rgba(255, 255, 255, 0.85),
+    inset 0 0 16rpx rgba(255, 255, 255, 0.75),
+    inset 0 0 0 2rpx rgba(150, 215, 255, 0.16),
+    inset 0 0 0 5rpx rgba(255, 170, 225, 0.08);
+  z-index: 2;
+}
+
+/* 流动反光：斜向高光缓慢扫过 */
+.tabbar::after {
+  content: "";
+  position: absolute;
+  top: -70%;
+  left: -45%;
+  width: 52%;
+  height: 240%;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.45) 44%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.45) 56%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: rotate(10deg) translateX(0);
+  opacity: 0;
+  animation: lg-sheen 7.5s ease-in-out infinite;
+  z-index: 1;
+}
+
+@keyframes lg-sheen {
+  0%, 58%  { opacity: 0; transform: rotate(10deg) translateX(0); }
+  63%      { opacity: 0.9; }
+  92%      { opacity: 0; transform: rotate(10deg) translateX(540%); }
+  100%     { opacity: 0; transform: rotate(10deg) translateX(540%); }
+}
+
+/* 选中的玻璃珠：按标签数等分宽度，随选中项平移 */
+.tab-pill {
+  position: absolute;
+  top: 8rpx;
+  bottom: 8rpx;
+  left: 8rpx;
+  width: calc((100% - 16rpx) / var(--n, 4));
+  border-radius: 40rpx;
+  z-index: 0;
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition: transform 0.46s cubic-bezier(0.3, 1.28, 0.42, 1);
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #eef6ff 38%,
+    #dcecfd 74%,
+    #eaf4ff 100%
+  );
+  box-shadow:
+    0 10rpx 24rpx rgba(25, 118, 210, 0.20),
+    0 2rpx 4rpx rgba(25, 118, 210, 0.12),
+    inset 0 3rpx 3rpx rgba(255, 255, 255, 1),
+    inset 0 -10rpx 18rpx rgba(255, 255, 255, 0.92),
+    inset 0 0 0 1rpx rgba(255, 255, 255, 0.95),
+    /* 极淡色散：左侧偏青、右侧偏粉 */
+    inset 3rpx 0 8rpx rgba(140, 210, 255, 0.42),
+    inset -3rpx 0 8rpx rgba(255, 170, 220, 0.32);
 }
 
 .tab-item {
+  position: relative;
+  z-index: 3;
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6rpx;
+  gap: 4rpx;
   padding: 12rpx 0;
   color: var(--t2);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .tab-icon {
   font-size: 38rpx;
   line-height: 1;
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.24s ease;
 }
 
 .tab-label {
   font-size: 22rpx;
+  letter-spacing: 0.5rpx;
+  transition: color 0.24s ease, opacity 0.2s ease;
 }
 
 .tab-on {
-  color: var(--brand);
+  color: var(--brand-deep, #1565c0);
   font-weight: 600;
 }
 
-/* ---- 选中动效 ---- */
-.tab-item { position: relative; transition: color 0.22s ease, opacity 0.18s ease; }
-.tab-icon {
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+.tab-on .tab-icon {
+  transform: translateY(-4rpx) scale(1.12);
+  filter: drop-shadow(0 3rpx 7rpx rgba(25, 118, 210, 0.28));
 }
-.tab-on .tab-icon { transform: translateY(-6rpx) scale(1.12); }
-.tab-on::before {
-  content: "";
-  position: absolute;
-  top: 2rpx;
-  width: 6rpx;
-  height: 6rpx;
-  border-radius: 50%;
-  background: var(--brand);
-  animation: cz-in 0.26s ease both;
+
+.tab-on .tab-label {
+  opacity: 1;
 }
-.tab-item:active { opacity: 0.62; }
+
+.tab-item:active { opacity: 0.72; }
+.tab-item:active .tab-icon { transform: scale(0.94); }
+
+/* ---------- 深色模式：墨色玻璃 ---------- */
+@media (prefers-color-scheme: dark) {
+  .tabbar {
+    background: linear-gradient(
+      180deg,
+      rgba(132, 168, 212, 0.66) 0%,
+      rgba(62, 84, 116, 0.46) 18%,
+      rgba(30, 44, 64, 0.36) 46%,
+      rgba(34, 50, 72, 0.40) 68%,
+      rgba(78, 104, 140, 0.50) 88%,
+      rgba(134, 170, 214, 0.64) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 14rpx 38rpx rgba(0, 0, 0, 0.52),
+      0 2rpx 6rpx rgba(0, 0, 0, 0.32),
+      inset 0 3rpx 2rpx rgba(255, 255, 255, 0.30),
+      inset 0 -6rpx 16rpx rgba(255, 255, 255, 0.10),
+      inset 8rpx 0 20rpx rgba(255, 255, 255, 0.08),
+      inset -8rpx 0 20rpx rgba(255, 255, 255, 0.08);
+  }
+
+  .tabbar::before {
+    box-shadow:
+      inset 0 0 0 1rpx rgba(255, 255, 255, 0.24),
+      inset 0 0 16rpx rgba(160, 205, 255, 0.16),
+      inset 0 0 0 2rpx rgba(120, 200, 255, 0.10);
+  }
+
+  .tabbar::after {
+    background: linear-gradient(
+      100deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(190, 220, 255, 0.18) 44%,
+      rgba(225, 240, 255, 0.34) 50%,
+      rgba(190, 220, 255, 0.18) 56%,
+      rgba(255, 255, 255, 0) 100%
+    );
+  }
+
+  .tab-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(168, 200, 240, 0.34) 0%,
+      rgba(104, 142, 196, 0.20) 46%,
+      rgba(80, 116, 168, 0.18) 74%,
+      rgba(140, 176, 222, 0.26) 100%
+    );
+    box-shadow:
+      0 8rpx 22rpx rgba(0, 0, 0, 0.44),
+      inset 0 2rpx 2rpx rgba(255, 255, 255, 0.48),
+      inset 0 -9rpx 16rpx rgba(255, 255, 255, 0.10),
+      inset 0 0 0 1rpx rgba(255, 255, 255, 0.22),
+      inset 2rpx 0 6rpx rgba(150, 215, 255, 0.20),
+      inset -2rpx 0 6rpx rgba(255, 180, 225, 0.14);
+  }
+
+  .tab-on { color: #e4f0ff; }
+  .tab-on .tab-icon { filter: drop-shadow(0 3rpx 9rpx rgba(120, 190, 255, 0.42)); }
+}

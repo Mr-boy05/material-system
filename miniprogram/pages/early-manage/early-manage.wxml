@@ -42,7 +42,7 @@
 
 <!-- 管理弹窗 -->
 <view class="mask" wx:if="{{show}}" bindtap="close"></view>
-<view class="sheet" wx:if="{{show}}">
+<view class="sheet {{students.length > 6 ? 'tall' : ''}}" wx:if="{{show}}">
   <view class="sh-head">
     <text class="sh-title">{{cname}}</text>
     <text class="sh-x" bindtap="close">✕</text>

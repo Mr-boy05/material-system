@@ -1,4 +1,5 @@
-<view class="tabbar">
+<view class="tabbar" style="--n:{{tabs.length}}; --i:{{activeIndex}}">
+  <view class="tab-pill"></view>
   <view
     wx:for="{{tabs}}"
     wx:key="key"
