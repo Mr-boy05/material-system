@@ -110,6 +110,7 @@
 .b-done { background: #e8f5e9; color: #2e7d32; }
 .b-late { background: #fff3e0; color: #ef6c00; }
 .b-none { background: #ffebee; color: #d9473f; }
+.b-makeup { background: #ede7f6; color: #5e35b1; }
 .cls-sub { font-size: 21rpx; color: #90a4ae; margin-top: 8rpx; }
 .cls-bar {
   height: 12rpx; border-radius: 999rpx; background: #eceff1;
@@ -177,6 +178,7 @@
   .b-done { background: rgba(46, 125, 50, .28); color: #a5d6a7; }
   .b-late { background: rgba(239, 108, 0, .28); color: #ffcc80; }
   .b-none { background: rgba(217, 71, 63, .28); color: #ef9a9a; }
+  .b-makeup { background: rgba(94, 53, 177, .32); color: #b39ddb; }
   .cls-ab { background: rgba(183, 28, 28, .3); color: #ffcdd2; }
   .tc-badge.on { background: rgba(25, 118, 210, .28); color: #90caf9; }
   .tc-btn.tc-ghost { background: transparent; color: #90a4ae; border-color: rgba(255,255,255,.18); }

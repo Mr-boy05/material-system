@@ -13,6 +13,12 @@
   </view>
   <view class="grade-line" wx:if="{{grade}}">{{grade}}</view>
 
+  <!-- 截止时间提示 -->
+  <view class="dl-bar dl-{{dlState}}" wx:if="{{dlTip}}">
+    <text class="dl-ico">⏰</text>
+    <text class="dl-txt">{{dlTip}}</text>
+  </view>
+
   <!-- 统计条 -->
   <view class="stat-row anim-up">
     <view class="stat">
@@ -30,7 +36,10 @@
     <view class="stat-btn" bindtap="allNormal">全部<br/>正常</view>
   </view>
 
-  <view class="already" wx:if="{{already}}">{{alreadyText}}</view>
+  <view class="already" wx:if="{{already}}">
+    <text class="al-txt">{{alreadyText}}</text>
+    <text class="flag f-{{flagTone}}" wx:if="{{flagText}}">{{flagText}}</text>
+  </view>
 
   <!-- 搜索 -->
   <view class="search-wrap">
@@ -71,5 +80,5 @@
   </view>
 
   <view class="submit {{saving ? 'off' : ''}}" bindtap="submit">{{saving ? '提交中…' : '提交上报'}}</view>
-  <view class="foot-tip">当日 10:00 后提交将记为迟报 · 重复提交会覆盖当天记录</view>
+  <view class="foot-tip">当日 {{deadline || '08:00'}} 截止，超时记为迟报 · 补报往日数据记为补报 · 重复提交会覆盖当天记录</view>
 </view>

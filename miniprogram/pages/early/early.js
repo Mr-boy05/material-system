@@ -72,8 +72,9 @@ Page({
     this.setData({ loading: true })
     return Promise.all([
       request({ url: '/api/early/summary?date=' + encodeURIComponent(this.data.date) }),
-      request({ url: '/api/early/classes' }).catch(() => [])
-    ]).then(([res, clist]) => {
+      request({ url: '/api/early/classes' }).catch(() => []),
+      request({ url: '/api/early/settings' }).catch(() => ({}))
+    ]).then(([res, clist, setting]) => {
         const raw = (res && res.classes) || []
         const cmap = {}
         ;(Array.isArray(clist) ? clist : []).forEach(c => { cmap[c.id] = c })
@@ -89,7 +90,7 @@ Page({
           if (c.reported) reported += 1
           const rate = c.rate === null || c.rate === undefined ? null : Math.round(Number(c.rate) * 10) / 10
           const ab = c.abnormal || []
-          const st = c.reported ? (c.is_late ? 'late' : 'done') : 'none'
+          const st = c.reported ? (c.is_makeup ? 'makeup' : (c.is_late ? 'late' : 'done')) : 'none'
           const ti = cmap[c.class_id] || {}
           return Object.assign({}, c, {
             tutor_name: ti.tutor_name || '',
@@ -101,12 +102,12 @@ Page({
             barW: rate === null ? 0 : Math.max(0, Math.min(100, Math.round(rate))),
             lvl: rate === null ? 'none' : (rate >= 95 ? 'good' : (rate >= 85 ? 'mid' : 'bad')),
             status: st,
-            statusText: st === 'done' ? '已上报' : (st === 'late' ? '迟报' : '未上报'),
+            statusText: st === 'done' ? '已上报' : (st === 'late' ? '迟报' : (st === 'makeup' ? '补报' : '未上报')),
             actualText: a === null ? '—' : a,
             abCount: ab.length,
             abText: ab.map(x => x.name + '（' + x.type + '）').join('、'),
             subText: c.reported
-              ? ('上报人 ' + (c.submitter_name || '—') + (c.is_late ? ' · 迟报' : ''))
+              ? ('上报人 ' + (c.submitter_name || '—') + (c.is_makeup ? ' · 补报' : (c.is_late ? ' · 迟报' : '')))
               : '今日未上报'
           })
         })
@@ -136,7 +137,8 @@ Page({
             actual,
             rateNum,
             rate: should ? rateNum + '%' : '—'
-          }
+          },
+          deadline: (setting && setting.deadline) || ''
         })
       })
       .catch(err => {

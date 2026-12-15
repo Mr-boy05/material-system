@@ -21,6 +21,7 @@
       <view class="hr-row"><text class="hr-k">实到 / 应到</text><text class="hr-v">{{kpi.actual}} / {{kpi.should}}</text></view>
       <view class="hr-row"><text class="hr-k">上报班级</text><text class="hr-v">{{kpi.reported}} / {{kpi.classes}}</text></view>
       <view class="hr-row"><text class="hr-k">缺勤人数</text><text class="hr-v">{{kpi.absent}}</text></view>
+      <view class="hr-row" wx:if="{{kpi.late || kpi.makeup}}"><text class="hr-k">迟报 / 补报</text><text class="hr-v hv-warn">{{kpi.late}} / {{kpi.makeup}}</text></view>
     </view>
   </view>
 
@@ -48,6 +49,7 @@
       <view class="rk-main">
         <view class="rk-top-line">
           <text class="rk-name">{{item.class_name}}</text>
+          <text class="rk-flag {{item.mk ? 'rkf-mk' : 'rkf-lt'}}" wx:if="{{item.flag}}">{{item.flag}}</text>
           <text class="rk-rate r-{{item.lvl}}">{{item.rateText}}</text>
         </view>
         <view class="rk-bar"><view class="rk-in r-bg-{{item.lvl}}" style="width:{{item.barW}}%"></view></view>

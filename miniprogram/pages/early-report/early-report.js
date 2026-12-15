@@ -39,7 +39,13 @@ Page({
     roseEmpty: false,
 
     already: false,
-    alreadyText: ''
+    alreadyText: '',
+
+    deadline: '',
+    dlTip: '',
+    dlState: 'ok',
+    flagText: '',
+    flagTone: ''
   },
 
   onLoad(q) {
@@ -111,6 +117,9 @@ Page({
 
       const should = rep && rep.class ? (Number(rep.class.headcount) || 0) : this.data.should
       const reported = !!(rep && rep.report)
+      const dl = (rep && rep.deadline) || this.data.deadline || ''
+      const repInfo = (rep && rep.report) || {}
+      const flag = reported ? (repInfo.is_makeup ? '补报' : (repInfo.is_late ? '迟报' : '')) : ''
 
       let actual = ''
       let autoMode = true
@@ -132,16 +141,55 @@ Page({
         abCount: students.filter(s => s.type !== '正常').length,
         note: reported ? (rep.report.note || '') : '',
         already: reported,
+        deadline: dl,
+        flagText: flag,
+        flagTone: flag === '补报' ? 'makeup' : (flag === '迟报' ? 'late' : ''),
         alreadyText: reported
           ? ('已于 ' + (rep.report.updated_at || '') + ' 上报，提交人 ' + (rep.report.submitter_name || '—') + '，修改后覆盖原记录')
           : '',
         roseEmpty: !students.length
       })
+      this.refreshDl()
       this.filter()
     }).catch(err => {
       this.setData({ loading: false })
       wx.showToast({ title: (err && err.message) || '加载失败', icon: 'none' })
     })
+  },
+
+  // 截止时间归一化：8:00 -> 08:00
+  normHm(v) {
+    const p = String(v || '').split(':')
+    if (p.length < 2) return ''
+    let h = String(Number(p[0]) || 0)
+    let m = String(p[1] || '00')
+    if (h.length < 2) h = '0' + h
+    if (m.length < 2) m = '0' + m
+    return h + ':' + m
+  },
+
+  // 依据「当前时刻 / 所选日期 / 截止时间」算提示
+  refreshDl() {
+    const dl = this.normHm(this.data.deadline)
+    if (!dl) {
+      this.setData({ dlTip: '', dlState: 'ok' })
+      return
+    }
+    const d = new Date()
+    const now = pad(d.getHours()) + ':' + pad(d.getMinutes())
+    const isToday = this.data.date === today()
+    let state = 'ok'
+    let tip = ''
+    if (!isToday) {
+      state = 'makeup'
+      tip = '补报 ' + this.data.date + ' 的数据，提交后记为「补报」'
+    } else if (now >= dl) {
+      state = 'late'
+      tip = '已过今日截止 ' + dl + '，现在提交记为「迟报」'
+    } else {
+      tip = '今日 ' + dl + ' 前提交计为正常'
+    }
+    this.setData({ dlTip: tip, dlState: state })
   },
 
   onClassPick(e) {
@@ -241,11 +289,14 @@ Page({
     }).then(res => {
       this.setData({ saving: false })
       const late = res && res.is_late
+      const mk = res && res.is_makeup
+      const flag = mk ? '补报' : (late ? '迟报' : '')
+      const dlTxt = (res && res.deadline) ? this.normHm(res.deadline) : this.normHm(this.data.deadline)
       wx.showModal({
         title: '上报成功',
         content: this.data.className + ' ' + this.data.date +
           '\n应到 ' + should + ' 人 · 实到 ' + actualNum + ' 人 · 异常 ' + abnormal.length + ' 人' +
-          (late ? '\n\n已过 10:00，本次记为「迟报」' : ''),
+          (flag ? '\n\n本次记为「' + flag + '」' + (late && dlTxt ? '（已过 ' + dlTxt + ' 截止）' : '') : ''),
         showCancel: false,
         confirmText: '好的',
         success: () => {

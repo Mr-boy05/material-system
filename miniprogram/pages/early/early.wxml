@@ -104,7 +104,7 @@
     </view>
   </block>
 
-  <view class="foot-tip">数据来自电脑端早自习上报 · 每日 10:00 后记为迟报</view>
+  <view class="foot-tip">数据来自学委上报 · 每日 {{deadline || '08:00'}} 截止，超时记为迟报，补报往日记为补报</view>
 </view>
 
 <!-- 设学委 -->

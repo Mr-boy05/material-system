@@ -85,7 +85,8 @@ page { background: #0f1b2d; }
 }
 .rk-no.rk-top { background: rgba(255, 193, 7, .22); color: #ffd54f; font-weight: 700; }
 .rk-main { flex: 1; margin: 0 16rpx; min-width: 0; }
-.rk-top-line { display: flex; align-items: baseline; justify-content: space-between; }
+.rk-top-line { display: flex; align-items: baseline; justify-content: flex-start; }
+.rk-rate { margin-left: auto; }
 .rk-name {
   font-size: 23rpx; color: #eaf4ff;
   max-width: 420rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -123,3 +124,12 @@ page { background: #0f1b2d; }
 .ft-btn::after { border: none; }
 .ft-share { background: rgba(41, 182, 246, .22); color: #90caf9; }
 .ft-time { flex: 1; text-align: right; font-size: 18rpx; color: rgba(234, 244, 255, .35); }
+
+/* 迟报 / 补报 标记（3.39.7） */
+.rk-flag {
+  margin-left: 10rpx; padding: 2rpx 12rpx; border-radius: 999rpx;
+  font-size: 18rpx; font-weight: 600; flex-shrink: 0;
+}
+.rkf-lt { background: rgba(239, 108, 0, .24); color: #ffb74d; }
+.rkf-mk { background: rgba(126, 87, 194, .28); color: #b39ddb; }
+.hv-warn { color: #ffb74d !important; }

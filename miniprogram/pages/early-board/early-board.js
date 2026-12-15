@@ -34,7 +34,7 @@ Page({
     scopeText: '',
     updatedAt: '',
 
-    kpi: { classes: 0, reported: 0, should: 0, actual: 0, rate: 0, late: 0, absent: 0 },
+    kpi: { classes: 0, reported: 0, should: 0, actual: 0, rate: 0, late: 0, makeup: 0, absent: 0 },
     rank: [],
     trend: [],
     rankMax: 100
@@ -90,6 +90,7 @@ Page({
       let actual = 0
       let reported = 0
       let late = 0
+      let makeup = 0
       let absent = 0
 
       const rank = raw.map(c => {
@@ -99,6 +100,7 @@ Page({
         if (a !== null) actual += a
         if (c.reported) reported += 1
         if (c.is_late) late += 1
+        if (c.is_makeup) makeup += 1
         const ab = c.abnormal || []
         ab.forEach(x => {
           if (x.type === '缺勤') absent += 1
@@ -112,6 +114,8 @@ Page({
           barW: rate === null ? 0 : Math.max(2, Math.min(100, Math.round(rate))),
           lvl: rate === null ? 'none' : (rate >= 95 ? 'good' : (rate >= 85 ? 'mid' : 'bad')),
           reported: !!c.reported,
+          flag: c.is_makeup ? '补报' : (c.is_late ? '迟报' : ''),
+          mk: !!c.is_makeup,
           nums: (a === null ? '—' : a) + '/' + s,
           abText: abGroups(ab)
         }
@@ -132,6 +136,7 @@ Page({
           should,
           actual,
           late,
+          makeup,
           absent,
           rate: rateNum,
           rateText: should ? rateNum + '%' : '—',
