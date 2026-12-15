@@ -10,6 +10,16 @@ function hhmm() {
   const d = new Date()
   return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
 }
+// 异常按「缺勤 / 请假 / 迟到」三类归并，只留人名
+function abGroups(arr) {
+  const g = { '缺勤': [], '请假': [], '迟到': [] }
+  ;(arr || []).forEach(x => {
+    const k = (x.type === '缺勤' || x.type === '迟到') ? x.type : '请假'
+    if (g[k]) g[k].push(x.name)
+  })
+  return ['缺勤', '请假', '迟到'].filter(k => g[k].length).map(k => k + ' ' + g[k].join('、')).join('　')
+}
+
 function shortDate(s) {
   if (!s) return ''
   const p = String(s).split('-')
@@ -103,9 +113,7 @@ Page({
           lvl: rate === null ? 'none' : (rate >= 95 ? 'good' : (rate >= 85 ? 'mid' : 'bad')),
           reported: !!c.reported,
           nums: (a === null ? '—' : a) + '/' + s,
-          abText: ab.length
-            ? ab.slice(0, 4).map(x => x.name + '·' + x.type).join('　') + (ab.length > 4 ? '　等 ' + ab.length + ' 人' : '')
-            : ''
+          abText: abGroups(ab)
         }
       }).sort((x, y) => {
         if (x.rate === null && y.rate === null) return 0
@@ -129,7 +137,7 @@ Page({
           rateText: should ? rateNum + '%' : '—',
           total: actual + ' / ' + should
         },
-        rank: rank.slice(0, 20),
+        rank: rank.slice(0, 15),
         trend,
         updatedAt: hhmm()
       })

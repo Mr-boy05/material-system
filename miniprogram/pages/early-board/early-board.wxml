@@ -19,14 +19,9 @@
     </view>
     <view class="hero-r">
       <view class="hr-row"><text class="hr-k">实到 / 应到</text><text class="hr-v">{{kpi.actual}} / {{kpi.should}}</text></view>
-      <view class="hr-row"><text class="hr-k">已上报班级</text><text class="hr-v">{{kpi.reported}} / {{kpi.classes}}</text></view>
-      <view class="hr-row"><text class="hr-k">迟报班级</text><text class="hr-v">{{kpi.late}}</text></view>
+      <view class="hr-row"><text class="hr-k">上报班级</text><text class="hr-v">{{kpi.reported}} / {{kpi.classes}}</text></view>
       <view class="hr-row"><text class="hr-k">缺勤人数</text><text class="hr-v">{{kpi.absent}}</text></view>
     </view>
-  </view>
-
-  <view class="bar-wrap anim-up">
-    <view class="bar-in" style="width:{{kpi.rate}}%"></view>
   </view>
 
   <!-- 趋势 -->
@@ -41,8 +36,8 @@
   <!-- 班级排行 -->
   <view class="panel anim-up">
     <view class="panel-head">
-      <text class="panel-t">班级出勤率排行</text>
-      <text class="panel-s">点击刷新</text>
+      <text class="panel-t">班级出勤</text>
+      <text class="panel-s">前 {{rank.length}} 名</text>
     </view>
 
     <view class="empty2" wx:if="{{loading}}">数据加载中…</view>

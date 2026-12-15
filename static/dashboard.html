@@ -283,8 +283,12 @@ body::before {
 #eAbnList { display:flex; flex-direction:column; }
 #eAbnList .abn-card { flex:1 1 auto; max-height:62px; flex-direction:column; align-items:stretch; gap:3px; }
 .abn-top { display:flex; align-items:center; gap:10px; min-width:0; }
-.abn-names { font-size:11px; line-height:1.35; color:#9fc9bd; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.abn-names b { color:#ffc96b; font-weight:600; }
+.abn-names { display:flex; gap:6px; overflow:hidden; }
+.abn-g { font-size:11px; line-height:1.5; padding:0 7px; border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.abn-g i { font-style:normal; font-weight:600; margin-right:4px; opacity:.92; }
+.abn-g.q { color:#ffb3b3; background:rgba(239,68,68,.13); }
+.abn-g.l { color:#ffd08a; background:rgba(245,158,11,.13); }
+.abn-g.g { color:#a5ccff; background:rgba(59,130,246,.13); }
 .abn-card {
     display:flex; align-items:center; gap:10px;
     padding:6px 10px; margin-bottom:6px; border-radius:9px;
@@ -878,14 +882,22 @@ function loadEarly(){
                         tags += '<span class="ac-tag g">' + esc(t) + '<b>' + g.cnt[t] + '</b></span>';
                     }
                 });
-                var nmTxt = g.list.map(function(a){ return esc(a.name) + '<b>·' + esc(a.type) + '</b>'; }).join('　');
+                var gm = { q: [], l: [], g: [] };
+                g.list.forEach(function(a){
+                    var k = (a.type === '缺勤') ? 'q' : ((a.type === '迟到') ? 'l' : 'g');
+                    gm[k].push(a.name);
+                });
+                var nmTxt = '';
+                [['q', '缺勤'], ['l', '迟到'], ['g', '请假']].forEach(function(pp){
+                    if (!gm[pp[0]].length) return;
+                    nmTxt += '<span class="abn-g ' + pp[0] + '"><i>' + pp[1] + '</i>' + gm[pp[0]].map(esc).join('、') + '</span>';
+                });
                 return '<div class="abn-card">' +
                        '<div class="abn-top">' +
                        '<span class="ac-nm" title="' + esc(g.cls) + '">' + esc(g.cls) + '</span>' +
-                       '<span class="ac-tags">' + tags + '</span>' +
                        '<span class="ac-n">' + g.n + ' 人</span>' +
                        '</div>' +
-                       '<div class="abn-names" title="' + nmTxt.replace(/<b>/g, '').replace(/<\/b>/g, '') + '">' + nmTxt + '</div>' +
+                       '<div class="abn-names">' + nmTxt + '</div>' +
                        '</div>';
             }).join(''));
         }
