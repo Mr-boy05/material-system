@@ -163,6 +163,8 @@ select option{background:#14171c;color:#fff}
 .li-main{flex:1;min-width:0}
 .li-title{font-size:14px;font-weight:600;margin-bottom:4px}
 .li-sub{font-size:12px;color:var(--muted)}
+.li-ab{font-size:12px;color:#ffc555;margin-top:5px;line-height:1.6}
+.li-ab b{font-weight:600;color:#ff9b9b}
 .bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#10b981,#22d3ee)}
 .badge{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
@@ -606,7 +608,12 @@ async function loadBoard(){
       <div class="stat amber"><div class="k">出勤率</div><div class="v">${rate}${rate==='—'?'':'%'}</div></div>
       <div class="stat red"><div class="k">未上报</div><div class="v">${list.length-reported.length}<small> 个班</small></div></div>`;
     if (!list.length){ $('boardList').innerHTML='<div class="empty">暂无班级数据</div>'; return; }
-    $('boardList').innerHTML = list.map((c,i)=>`
+    $('boardList').innerHTML = list.map((c,i)=>{
+      const ab = c.abnormal || [];
+      const abTxt = ab.length
+        ? ab.slice(0, 8).map(a=>`${esc(a.name)}<b>·${esc(a.type)}</b>`).join('　') + (ab.length>8?`　等 ${ab.length} 人`:'')
+        : '';
+      return `
       <div class="list-item">
         <div style="width:24px;color:var(--muted);font-size:12px">${i+1}</div>
         <div class="li-main">
@@ -615,9 +622,11 @@ async function loadBoard(){
           </div>
           <div class="li-sub">${c.reported?`实到 ${c.actual} / 应到 ${c.should}　出勤率 ${c.rate==null?'—':c.rate+'%'}`:`应到 ${c.headcount} 人`}
             ${c.week_absent?`　本周异常 ${c.week_absent} 人次`:''}</div>
+          ${abTxt?`<div class="li-ab">异常：${abTxt}</div>`:''}
           ${c.reported?`<div class="bar"><i style="width:${Math.min(100,c.rate||0)}%"></i></div>`:''}
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }catch(e){ $('boardList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 $('btnRefreshBoard').onclick = loadBoard;

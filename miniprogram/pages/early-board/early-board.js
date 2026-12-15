@@ -102,7 +102,10 @@ Page({
           barW: rate === null ? 0 : Math.max(2, Math.min(100, Math.round(rate))),
           lvl: rate === null ? 'none' : (rate >= 95 ? 'good' : (rate >= 85 ? 'mid' : 'bad')),
           reported: !!c.reported,
-          nums: (a === null ? '—' : a) + '/' + s
+          nums: (a === null ? '—' : a) + '/' + s,
+          abText: ab.length
+            ? ab.slice(0, 4).map(x => x.name + '·' + x.type).join('　') + (ab.length > 4 ? '　等 ' + ab.length + ' 人' : '')
+            : ''
         }
       }).sort((x, y) => {
         if (x.rate === null && y.rate === null) return 0

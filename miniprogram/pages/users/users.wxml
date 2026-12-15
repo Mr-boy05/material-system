@@ -27,13 +27,14 @@
     </view>
 
     <view class="total" wx:if="{{!loading}}">
-      <block wx:if="{{tab === 'tutor'}}">共 <text class="total-num">{{total}}</text> 名学委 · {{groups.length}} 个年级</block>
+      <block wx:if="{{tab === 'tutor'}}">共 <text class="total-num">{{total}}</text> 个班级 · {{tGroups.length}} 个年级 · 已配 <text class="total-num">{{tutorCount}}</text> 名学委</block>
       <block wx:else>共 <text class="total-num">{{total}}</text> 名成员 · {{groups.length}} 个部门</block>
     </view>
 
-    <view class="empty" wx:if="{{!loading && !groups.length}}">{{keyword ? '没有匹配的成员' : (tab === 'tutor' ? '还没有设置学委账号' : '还没有成员')}}</view>
+    <view class="empty" wx:if="{{!loading && !groups.length && !tGroups.length}}">{{keyword ? '没有匹配的内容' : (tab === 'tutor' ? '还没有班级数据' : '还没有成员')}}</view>
 
-    <!-- 部门分组 -->
+    <!-- 学生会：部门分组 -->
+    <block wx:if="{{tab === 'union'}}">
     <view class="grp" wx:for="{{groups}}" wx:key="dept">
       <view class="grp-head" bindtap="onToggle" data-dept="{{item.dept}}">
         <view class="grp-left">
@@ -68,6 +69,39 @@
         <view class="grp-empty" wx:if="{{!item.leaderCount && !item.staffCount}}">该部门暂无成员</view>
       </view>
     </view>
+    </block>
+
+    <block wx:else>
+      <!-- 学委：年级 → 班级（一个班对应一名学委） -->
+      <view class="t-tip" wx:if="{{!loading && tGroups.length}}">一个班对应一名学委 · 未配备的班级显示灰色</view>
+      <view class="grp" wx:for="{{tGroups}}" wx:key="grade" wx:for-item="g">
+        <view class="grp-head" bindtap="onToggle" data-dept="{{g.grade}}">
+          <view class="grp-left">
+            <view class="grp-dot dot-tutor"></view>
+            <text class="grp-name">{{g.grade}}</text>
+            <text class="grp-count">{{g.equipped}} / {{g.count}} 班已配</text>
+          </view>
+          <text class="grp-arrow">{{expanded === g.grade ? '▾' : '▸'}}</text>
+        </view>
+        <view class="grp-body" wx:if="{{expanded === g.grade || keyword}}">
+          <view class="cls-row" wx:for="{{g.rows}}" wx:key="id" wx:for-item="c">
+            <view class="cls-main">
+              <text class="cls-name">{{c.name}}</text>
+              <text class="cls-n" wx:if="{{c.count}}">{{c.count}} 人</text>
+            </view>
+            <view class="cls-tutor {{c.tutorName ? '' : 'cls-none'}}">
+              <block wx:if="{{c.tutorName}}">
+                <text class="ct-name">{{c.tutorName}}</text>
+                <text class="ct-acc">{{c.tutorUser}}</text>
+              </block>
+              <text wx:else>未配备</text>
+            </view>
+            <view class="mem-more cls-more" wx:if="{{isAdmin && c.tutorId}}" catchtap="onMore" data-id="{{c.tutorId}}">⋯</view>
+          </view>
+          <view class="grp-empty" wx:if="{{!g.rows.length}}">没有匹配的班级</view>
+        </view>
+      </view>
+    </block>
   </block>
 
   <!-- 新增成员悬浮按钮 -->

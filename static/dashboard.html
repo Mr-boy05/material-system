@@ -281,7 +281,10 @@ body::before {
 .badge.l { background:rgba(245,158,11,0.14); color:#ffc96b; border:1px solid rgba(245,158,11,0.28); }
 .badge.g { background:rgba(59,130,246,0.14); color:#93c5fd; border:1px solid rgba(59,130,246,0.28); }
 #eAbnList { display:flex; flex-direction:column; }
-#eAbnList .abn-card { flex:1 1 auto; max-height:52px; }
+#eAbnList .abn-card { flex:1 1 auto; max-height:62px; flex-direction:column; align-items:stretch; gap:3px; }
+.abn-top { display:flex; align-items:center; gap:10px; min-width:0; }
+.abn-names { font-size:11px; line-height:1.35; color:#9fc9bd; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.abn-names b { color:#ffc96b; font-weight:600; }
 .abn-card {
     display:flex; align-items:center; gap:10px;
     padding:6px 10px; margin-bottom:6px; border-radius:9px;
@@ -863,7 +866,7 @@ function loadEarly(){
 
         var TYPE_ORDER = ['缺勤', '迟到', '事假', '病假', '公假'];
         var abnPages = [];
-        var PER_PAGE = 6;
+        var PER_PAGE = 4;
         for (var ci = 0; ci < byCls.length; ci += PER_PAGE) {
             abnPages.push(byCls.slice(ci, ci + PER_PAGE).map(function(g){
                 var tags = TYPE_ORDER.filter(function(t){ return g.cnt[t]; }).map(function(t){
@@ -875,10 +878,14 @@ function loadEarly(){
                         tags += '<span class="ac-tag g">' + esc(t) + '<b>' + g.cnt[t] + '</b></span>';
                     }
                 });
+                var nmTxt = g.list.map(function(a){ return esc(a.name) + '<b>·' + esc(a.type) + '</b>'; }).join('　');
                 return '<div class="abn-card">' +
+                       '<div class="abn-top">' +
                        '<span class="ac-nm" title="' + esc(g.cls) + '">' + esc(g.cls) + '</span>' +
                        '<span class="ac-tags">' + tags + '</span>' +
                        '<span class="ac-n">' + g.n + ' 人</span>' +
+                       '</div>' +
+                       '<div class="abn-names" title="' + nmTxt.replace(/<b>/g, '').replace(/<\/b>/g, '') + '">' + nmTxt + '</div>' +
                        '</div>';
             }).join(''));
         }

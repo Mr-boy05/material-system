@@ -101,6 +101,8 @@ page { background: #0f1b2d; }
 .r-bg-mid { background: linear-gradient(90deg, #ef6c00, #ffd54f); }
 .r-bg-bad { background: linear-gradient(90deg, #c62828, #ff8a80); }
 .r-bg-none { background: rgba(255, 255, 255, .18); }
+.rk-ab { font-size: 19rpx; color: #ffc06a; margin-top: 6rpx; line-height: 1.5; opacity: .92; }
+
 .rk-nums { font-size: 19rpx; color: rgba(234, 244, 255, .5); width: 100rpx; text-align: right; }
 .rk-nums.rk-off { color: #ff8a80; }
 
