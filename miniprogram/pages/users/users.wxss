@@ -16,7 +16,7 @@
   border: 1rpx solid var(--card-bd);
   border-radius: 26rpx;
   padding: 18rpx 24rpx;
-  box-shadow: 0 6rpx 20rpx rgba(25, 118, 210, 0.07);
+  box-shadow: 0 6rpx 20rpx rgba(212,175,110,0.16);
 }
 
 .search-icon {
@@ -66,15 +66,15 @@
 }
 
 .tab-on {
-  color: #fff;
+  color:#1a1510;
   font-weight: 600;
   background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   border-color: transparent;
-  box-shadow: 0 8rpx 22rpx rgba(21, 101, 192, 0.28);
+  box-shadow: 0 8rpx 22rpx rgba(212,175,110,0.28);
 }
 
 .dot-tutor {
-  background: linear-gradient(180deg, #34c38f, #1f8f63);
+  background: linear-gradient(180deg, rgba(52,195,143,.16), #1f8f63);
 }
 
 .t-tip {
@@ -157,7 +157,7 @@
   border: 1rpx solid var(--card-bd);
   border-radius: 26rpx;
   margin: 18rpx 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.07);
+  box-shadow: 0 8rpx 24rpx rgba(212,175,110,0.16);
   overflow: hidden;
 }
 
@@ -255,7 +255,7 @@
   width: 68rpx;
   height: 68rpx;
   border-radius: 22rpx;
-  background: rgba(25, 118, 210, 0.10);
+  background: rgba(212,175,110,0.16);
   color: var(--brand);
   font-size: 28rpx;
   font-weight: 600;
@@ -267,12 +267,12 @@
 
 .mem-avatar.av-admin {
   background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
-  color: #fff;
+  color:#1a1510;
 }
 
 .mem-avatar.av-tutor {
-  background: linear-gradient(135deg, #34c38f, #1f8f63);
-  color: #fff;
+  background: linear-gradient(135deg, rgba(52,195,143,.16), #1f8f63);
+  color: #f2eee6;
 }
 
 .mem-main {
@@ -296,14 +296,14 @@
 
 .mem-role {
   font-size: 18rpx;
-  color: #fff;
+  color: #f2eee6;
   background: var(--brand);
   border-radius: 8rpx;
   padding: 2rpx 10rpx;
 }
 
 .mem-role-tutor {
-  background: linear-gradient(135deg, #34c38f, #1f8f63);
+  background: linear-gradient(135deg, rgba(52,195,143,.16), #1f8f63);
 }
 
 .mem-cls {
@@ -363,13 +363,13 @@
   height: 104rpx;
   border-radius: 36rpx;
   background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
-  color: #fff;
+  color:#1a1510;
   font-size: 52rpx;
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 12rpx 30rpx rgba(21, 101, 192, 0.38);
+  box-shadow: 0 12rpx 30rpx rgba(212,175,110,0.3);
   z-index: 900;
 }
 
@@ -399,7 +399,7 @@
   backdrop-filter: blur(30rpx);
   border-radius: 36rpx 36rpx 0 0;
   padding-bottom: calc(env(safe-area-inset-bottom) + 16rpx);
-  box-shadow: 0 -12rpx 40rpx rgba(16, 32, 52, 0.18);
+  box-shadow: 0 -12rpx 40rpx rgba(0,0,0,0.22);
   animation: slideUp 0.22s ease-out;
 }
 
@@ -501,12 +501,12 @@
   flex: 1.6;
   text-align: center;
   font-size: 28rpx;
-  color: #fff;
+  color:#1a1510;
   font-weight: 600;
   background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   border-radius: 44rpx;
   padding: 22rpx 0;
-  box-shadow: 0 8rpx 20rpx rgba(21, 101, 192, 0.3);
+  box-shadow: 0 8rpx 20rpx rgba(212,175,110,0.3);
 }
 
 .btn-dis {
@@ -553,7 +553,7 @@
 
 .fld-readonly {
   color: var(--t3);
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(0,0,0,0.22);
 }
 
 /* ---- 入场 ---- */

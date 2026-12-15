@@ -281,10 +281,11 @@ body::before {
 .badge.l { background:rgba(245,158,11,0.14); color:#ffc96b; border:1px solid rgba(245,158,11,0.28); }
 .badge.g { background:rgba(59,130,246,0.14); color:#93c5fd; border:1px solid rgba(59,130,246,0.28); }
 #eAbnList { display:flex; flex-direction:column; }
-#eAbnList .abn-card { flex:1 1 auto; max-height:62px; flex-direction:column; align-items:stretch; gap:3px; }
+#eAbnList .abn-card { flex:1 1 auto; max-height:none; flex-direction:column; align-items:stretch; gap:4px; padding:8px 10px; }
 .abn-top { display:flex; align-items:center; gap:10px; min-width:0; }
-.abn-names { display:flex; gap:6px; overflow:hidden; }
-.abn-g { font-size:11px; line-height:1.5; padding:0 7px; border-radius:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.abn-names { display:block; max-height:34px; overflow:hidden; line-height:1.55; }
+.abn-g { display:inline; font-size:11px; line-height:1.55; padding:0 6px; margin-right:6px; border-radius:5px; white-space:normal; }
+.abn-g + .abn-g { margin-left:0; }
 .abn-g i { font-style:normal; font-weight:600; margin-right:4px; opacity:.92; }
 .abn-g.q { color:#ffb3b3; background:rgba(239,68,68,.13); }
 .abn-g.l { color:#ffd08a; background:rgba(245,158,11,.13); }
@@ -455,7 +456,7 @@ body::before {
 
         <div class="grid early-r3">
             <div class="panel">
-                <div class="panel-title"><span class="dot teal"></span>班级出勤率排行<span class="tag" id="eRankTag">今日</span></div>
+                <div class="panel-title"><span class="dot teal"></span>年级出勤率排行<span class="tag" id="eRankTag">今日</span></div>
                 <div class="hbars" id="eRank"></div>
             </div>
             <div class="panel">
@@ -820,14 +821,22 @@ function loadEarly(){
         document.getElementById('eRate').textContent = should ? (Math.round(actual * 1000 / should) / 10) + '%' : '-';
         document.getElementById('eReported').textContent = reported.length + '/' + cs.length;
         document.getElementById('eAbnormal').textContent = abn;
-        document.getElementById('eRankTag').textContent = todayStr.slice(5) + ' · 已报 ' + reported.length + ' 班';
         document.getElementById('eRingTag').textContent = todayStr.slice(5);
 
-        /* 排行 */
-        var rank = reported.filter(function(c){ return c.rate !== null && c.rate !== undefined; })
-            .sort(function(a,b){ return b.rate - a.rate; })
-            .slice(0, 9)
-            .map(function(c){ return { name: c.class_name, cnt: c.rate }; });
+        /* 排行：按年级聚合（实到 / 应到） */
+        var gMap = {};
+        reported.forEach(function(c){
+            var g = String(c.grade || '').trim() || '未标注年级';
+            if (!gMap[g]) gMap[g] = { name: g, should: 0, actual: 0, cls: 0 };
+            gMap[g].should += (c.should || 0);
+            gMap[g].actual += (c.actual || 0);
+            gMap[g].cls += 1;
+        });
+        var rank = Object.keys(gMap).map(function(g){
+            var o = gMap[g];
+            return { name: o.name, cnt: o.should ? Math.round(o.actual * 1000 / o.should) / 10 : 0, cls: o.cls };
+        }).sort(function(a, b){ return b.cnt - a.cnt; }).slice(0, 9);
+        document.getElementById('eRankTag').textContent = todayStr.slice(5) + ' · 已报 ' + reported.length + ' 班 / ' + Object.keys(gMap).length + ' 个年级';
         var rankBox = document.getElementById('eRank');
         if (!rank.length) {
             rankBox.innerHTML = '<div class="empty-tip">今日暂无上报数据</div>';
@@ -870,7 +879,7 @@ function loadEarly(){
 
         var TYPE_ORDER = ['缺勤', '迟到', '事假', '病假', '公假'];
         var abnPages = [];
-        var PER_PAGE = 4;
+        var PER_PAGE = 3;
         for (var ci = 0; ci < byCls.length; ci += PER_PAGE) {
             abnPages.push(byCls.slice(ci, ci + PER_PAGE).map(function(g){
                 var tags = TYPE_ORDER.filter(function(t){ return g.cnt[t]; }).map(function(t){
@@ -897,7 +906,7 @@ function loadEarly(){
                        '<span class="ac-nm" title="' + esc(g.cls) + '">' + esc(g.cls) + '</span>' +
                        '<span class="ac-n">' + g.n + ' 人</span>' +
                        '</div>' +
-                       '<div class="abn-names">' + nmTxt + '</div>' +
+                       '<div class="abn-names" title="' + esc(g.list.map(function(a){ return a.name + '（' + a.type + '）'; }).join('、')) + '">' + nmTxt + '</div>' +
                        '</div>';
             }).join(''));
         }

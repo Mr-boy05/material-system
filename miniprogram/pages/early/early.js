@@ -28,6 +28,10 @@ Page({
     showTutors: false,
     matchCount: 0,
 
+    showDl: false,
+    dlForm: '08:00',
+    dlSaving: false,
+
     // 设学委
     showTutor: false,
     tutorSaving: false,
@@ -221,6 +225,58 @@ Page({
     let url = '/pages/early-report/early-report?date=' + this.data.date
     if (id) url += '&class_id=' + id
     wx.navigateTo({ url })
+  },
+
+  // ---------- 上报截止时间（管理员） ----------
+  normHm(v) {
+    const p = String(v || '').split(':')
+    if (p.length < 2) return ''
+    let h = String(Number(p[0]) || 0)
+    let m = String(p[1] || '00')
+    if (h.length < 2) h = '0' + h
+    if (m.length < 2) m = '0' + m
+    return h + ':' + m
+  },
+
+  openDl() {
+    if (!this.data.isAdmin) return
+    this.setData({
+      showDl: true,
+      dlForm: this.normHm(this.data.deadline) || '08:00',
+      dlSaving: false
+    })
+  },
+
+  closeDl() {
+    if (this.data.dlSaving) return
+    this.setData({ showDl: false })
+  },
+
+  onDlChange(e) {
+    this.setData({ dlForm: e.detail.value })
+  },
+
+  saveDl() {
+    if (this.data.dlSaving) return
+    const v = this.normHm(this.data.dlForm)
+    if (!/^\d{2}:\d{2}$/.test(v)) {
+      wx.showToast({ title: '时间格式不对', icon: 'none' })
+      return
+    }
+    this.setData({ dlSaving: true })
+    request({
+      url: '/api/early/settings',
+      method: 'PUT',
+      data: { deadline: v }
+    }).then(res => {
+      const dl = (res && res.deadline) || v
+      this.setData({ dlSaving: false, showDl: false, deadline: dl })
+      wx.showToast({ title: '已设为 ' + dl, icon: 'none' })
+      this.load()
+    }).catch(err => {
+      this.setData({ dlSaving: false })
+      wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' })
+    })
   },
 
   goHistory() {

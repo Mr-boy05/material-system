@@ -20,6 +20,11 @@
       </view>
     </view>
     <view class="hero-bar"><view class="hero-bar-in" style="width:{{stats.rateNum}}%"></view></view>
+    <view class="dl-row" bindtap="openDl">
+      <text class="dl-ico">⏰</text>
+      <text class="dl-txt">今日截止 {{deadline || '08:00'}}</text>
+      <text class="dl-edit" wx:if="{{isAdmin}}">修改 ›</text>
+    </view>
     <view class="hero-tip" wx:if="{{isTutor}}">学委账号仅可查看 / 上报本班数据</view>
   </view>
 
@@ -147,6 +152,28 @@
   <view class="sheet-actions">
     <view class="btn-cancel" bindtap="closeTutor">取消</view>
     <view class="btn-ok {{tutorSaving ? 'off' : ''}}" bindtap="submitTutor">{{tutorSaving ? '提交中…' : '确定设置'}}</view>
+  </view>
+</view>
+
+<!-- 修改截止时间 -->
+<view class="mask" wx:if="{{showDl}}" bindtap="closeDl"></view>
+<view class="sheet" wx:if="{{showDl}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">上报截止时间</text>
+    <text class="sheet-close" bindtap="closeDl">✕</text>
+  </view>
+  <view class="sheet-body">
+    <picker mode="time" value="{{dlForm}}" bindchange="onDlChange">
+      <view class="fld">
+        <text class="fld-lb">每日截止</text>
+        <view class="fld-in pick">{{dlForm}} ▾</view>
+      </view>
+    </picker>
+    <view class="sheet-tip">当天在这个时间之后提交记为「迟报」，之前提交记为正常；补报以前的日期一律记为「补报」。保存后电脑端与学委小程序同时生效。</view>
+  </view>
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeDl">取消</view>
+    <view class="btn-ok {{dlSaving ? 'off' : ''}}" bindtap="saveDl">{{dlSaving ? '保存中…' : '保存'}}</view>
   </view>
 </view>
 

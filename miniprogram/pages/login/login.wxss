@@ -15,7 +15,7 @@
   width: 140rpx;
   height: 140rpx;
   border-radius: 36rpx;
-  box-shadow: 0 10rpx 28rpx rgba(25, 118, 210, 0.22);
+  box-shadow: 0 10rpx 28rpx rgba(212,175,110,0.22);
 }
 
 .title {
