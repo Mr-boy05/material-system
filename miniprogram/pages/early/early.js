@@ -24,7 +24,9 @@ Page({
     tutors: [],
     tutorsShown: [],
     keyword: '',
-    showList: true,
+    showList: false,
+    showTutors: false,
+    matchCount: 0,
 
     // 设学委
     showTutor: false,
@@ -128,8 +130,8 @@ Page({
           classes,
           tutors,
           keyword: '',
-          shown: classes,
-          tutorsShown: tutors,
+          shown: [],
+          tutorsShown: [],
           stats: {
             classes: raw.length,
             reported,
@@ -140,6 +142,7 @@ Page({
           },
           deadline: (setting && setting.deadline) || ''
         })
+        this.filter()
       })
       .catch(err => {
         this.setData({ loading: false })
@@ -149,6 +152,26 @@ Page({
 
   toggleList() {
     this.setData({ showList: !this.data.showList })
+    this.filter()
+  },
+
+  toggleTutors() {
+    this.setData({ showTutors: !this.data.showTutors })
+    this.filter()
+  },
+
+  // 异常优先 → 未上报 → 出勤率低的
+  sortPriority(arr) {
+    const rank = c => (c.abCount > 0 ? 0 : (c.reported ? 2 : 1))
+    return arr.slice().sort((a, b) => {
+      const ra = rank(a)
+      const rb = rank(b)
+      if (ra !== rb) return ra - rb
+      if (ra === 0) return b.abCount - a.abCount
+      const va = a.rate === null || a.rate === undefined ? 999 : a.rate
+      const vb = b.rate === null || b.rate === undefined ? 999 : b.rate
+      return va - vb
+    })
   },
 
   onSearch(e) {
@@ -165,19 +188,31 @@ Page({
     const kw = (this.data.keyword || '').trim().toLowerCase()
     const classes = this.data.classes || []
     const tutors = this.data.tutors || []
-    if (!kw) {
-      this.setData({ shown: classes, tutorsShown: tutors })
-      return
-    }
     const hit = (c) => {
       const bag = [c.class_name, c.grade, c.major, c.tutor_name, c.tutor_username]
         .filter(Boolean).join(' ').toLowerCase()
       return bag.indexOf(kw) >= 0
     }
-    this.setData({
-      shown: classes.filter(hit),
-      tutorsShown: tutors.filter(hit)
-    })
+
+    let list
+    let tutorList
+    if (kw) {
+      list = classes.filter(hit)
+      tutorList = tutors.filter(hit)
+    } else {
+      list = this.sortPriority(classes)
+      tutorList = tutors.slice().sort((a, b) => {
+        const ea = a.tutor_name ? 1 : 0
+        const eb = b.tutor_name ? 1 : 0
+        return ea - eb
+      })
+    }
+
+    // 首页只露 6 个班，学委列表默认收起，避免一屏拉不完
+    const shown = kw ? list.slice(0, 50) : (this.data.showList ? list : list.slice(0, 6))
+    const tutorsShown = (kw || this.data.showTutors) ? tutorList : []
+
+    this.setData({ shown, tutorsShown, matchCount: list.length })
   },
 
   // ---------- 去上报 ----------
@@ -186,6 +221,10 @@ Page({
     let url = '/pages/early-report/early-report?date=' + this.data.date
     if (id) url += '&class_id=' + id
     wx.navigateTo({ url })
+  },
+
+  goHistory() {
+    wx.navigateTo({ url: '/pages/early-history/early-history' })
   },
 
   goBoard() {

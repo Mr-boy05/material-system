@@ -5207,6 +5207,88 @@ def early_report_admin_update(req: EarlyReportAdminUpdate, conn=Depends(get_db),
     return {"success": True, "date": target, "is_late": is_late, "is_makeup": is_makeup}
 
 
+@app.get("/api/early/history")
+def early_history(days: int = 30, class_id: str = "", conn=Depends(get_db), user=Depends(get_current_user)):
+    """早自习异常留存：按天返回各班上报与异常明细（学委只看本班）"""
+    cur = conn.cursor()
+    try:
+        span = int(days or 30)
+    except Exception:
+        span = 30
+    span = max(1, min(span, 365))
+    end_d = datetime.now()
+    end_s = end_d.strftime("%Y-%m-%d")
+    start_s = (end_d - timedelta(days=span - 1)).strftime("%Y-%m-%d")
+    where = ["r.report_date >= ?", "r.report_date <= ?"]
+    params = [start_s, end_s]
+    cid = (class_id or "").strip()
+    if user["role"] == "class_admin":
+        cid = user["class_id"] or ""
+    if cid:
+        where.append("r.class_id = ?")
+        params.append(cid)
+    cur.execute(
+        "SELECT r.*, c.class_name, c.grade FROM early_reports r "
+        "LEFT JOIN early_classes c ON c.id = r.class_id "
+        "WHERE " + " AND ".join(where) + " "
+        "ORDER BY r.report_date DESC, c.grade DESC, c.class_name ASC",
+        params,
+    )
+    rows = [dict(x) for x in cur.fetchall()]
+
+    day_map = {}
+    order = []
+    total_ab = 0
+    total_absent = 0
+    for r in rows:
+        try:
+            ab = json.loads(r.get("abnormal") or "[]")
+        except Exception:
+            ab = []
+        if not isinstance(ab, list):
+            ab = []
+        items = [{"name": (a or {}).get("name", ""), "type": (a or {}).get("type", "")}
+                 for a in ab if isinstance(a, dict) and (a.get("name") or "").strip()]
+        absent_cnt = len([x for x in items if x["type"] == "缺勤"])
+        total_ab += len(items)
+        total_absent += absent_cnt
+        d = r["report_date"]
+        if d not in day_map:
+            day_map[d] = {"date": d, "classes": 0, "abnormal": 0, "absent": 0, "items": []}
+            order.append(d)
+        g = day_map[d]
+        g["classes"] += 1
+        g["abnormal"] += len(items)
+        g["absent"] += absent_cnt
+        should_c = r.get("should_count") or 0
+        actual_c = r.get("actual_count") or 0
+        g["items"].append({
+            "class_id": r["class_id"],
+            "class_name": r.get("class_name") or "—",
+            "should": should_c,
+            "actual": actual_c,
+            "rate": round(actual_c * 100.0 / should_c, 1) if should_c else None,
+            "is_late": r.get("is_late") or 0,
+            "is_makeup": r.get("is_makeup") or 0,
+            "submitter_name": r.get("submitter_name") or "",
+            "submit_time": r.get("updated_at") or "",
+            "note": r.get("note") or "",
+            "abnormal": items,
+        })
+
+    out = []
+    for d in order:
+        g = day_map[d]
+        g["items"].sort(key=lambda x: (-len(x["abnormal"]), x["class_name"]))
+        out.append(g)
+    return {
+        "start": start_s,
+        "end": end_s,
+        "days": span,
+        "summary": {"days": len(out), "records": len(rows), "abnormal": total_ab, "absent": total_absent},
+        "list": out,
+    }
+
 @app.get("/api/early/summary")
 def early_summary(date: str = "", conn=Depends(get_db), user=Depends(get_current_user)):
     cur = conn.cursor()

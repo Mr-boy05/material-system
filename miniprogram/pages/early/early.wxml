@@ -39,6 +39,13 @@
         <view class="q-d">实时数据看板</view>
       </view>
     </view>
+    <view class="q-btn q-warn" bindtap="goHistory">
+      <text class="q-ico">🗂️</text>
+      <view class="q-txt">
+        <view class="q-t">异常留存</view>
+        <view class="q-d">按天查缺勤</view>
+      </view>
+    </view>
     <button class="q-btn q-share" open-type="share">
       <text class="q-ico">📤</text>
       <view class="q-txt">
@@ -58,8 +65,8 @@
 
   <!-- 各班今日 -->
   <view class="sec-title">
-    <text>各班今日出勤</text>
-    <text class="sec-more" bindtap="toggleList">{{showList ? '收起' : '展开'}}</text>
+    <text>各班今日出勤<text class="sec-tip" wx:if="{{matchCount}}">　{{matchCount}} 个班</text></text>
+    <text class="sec-more" bindtap="toggleList" wx:if="{{!keyword}}">{{showList ? '收起' : '全部 ›'}}</text>
   </view>
 
   <view class="empty" wx:if="{{loading}}">加载中…</view>
@@ -86,10 +93,11 @@
   <!-- 学委账号 -->
   <block wx:if="{{isAdmin}}">
     <view class="sec-title">
-      <text>学委账号</text>
-      <text class="sec-more">共 {{tutorsShown.length}} / {{tutors.length}} 个班</text>
+      <text>学委账号<text class="sec-tip">　{{tutors.length}} 个班</text></text>
+      <text class="sec-more" bindtap="toggleTutors" wx:if="{{!keyword}}">{{showTutors ? '收起' : '展开 ›'}}</text>
     </view>
-    <view class="empty" wx:if="{{tutors.length && !tutorsShown.length}}">没有匹配的班级</view>
+    <view class="empty" wx:if="{{tutors.length && !tutorsShown.length && keyword}}">没有匹配的班级</view>
+    <view class="empty" wx:if="{{tutors.length && !tutorsShown.length && !keyword}}">点右上角「展开」查看各班学委</view>
     <view class="tutor-card anim-in" wx:for="{{tutorsShown}}" wx:key="class_id">
       <view class="tc-main">
         <view class="tc-name">{{item.class_name}}</view>

@@ -1,0 +1,79 @@
+<view class="page">
+  <!-- 时间范围 -->
+  <view class="seg">
+    <view class="seg-i {{range === 7 ? 'on' : ''}}" data-d="7" bindtap="onRange">近 7 天</view>
+    <view class="seg-i {{range === 30 ? 'on' : ''}}" data-d="30" bindtap="onRange">近 30 天</view>
+    <view class="seg-i {{range === 90 ? 'on' : ''}}" data-d="90" bindtap="onRange">近 90 天</view>
+  </view>
+
+  <!-- 汇总 -->
+  <view class="sum">
+    <view class="sm">
+      <view class="sm-n">{{sum.abnormal}}</view>
+      <view class="sm-l">异常人次</view>
+    </view>
+    <view class="sm">
+      <view class="sm-n c-red">{{sum.absent}}</view>
+      <view class="sm-l">缺勤人次</view>
+    </view>
+    <view class="sm">
+      <view class="sm-n">{{sum.days}}</view>
+      <view class="sm-l">有记录天数</view>
+    </view>
+    <view class="sm">
+      <view class="sm-n">{{sum.records}}</view>
+      <view class="sm-l">上报条数</view>
+    </view>
+  </view>
+
+  <!-- 搜索 -->
+  <view class="e-search">
+    <text class="es-ico">🔍</text>
+    <input class="es-in" value="{{keyword}}" bindinput="onSearch" confirm-type="search"
+           placeholder="搜姓名 / 班级 / 上报人" placeholder-class="ph" />
+    <text class="es-clear" wx:if="{{keyword}}" bindtap="clearSearch">✕</text>
+  </view>
+
+  <!-- 类型 -->
+  <view class="chips">
+    <view class="chip {{tf === '' ? 'on' : ''}}" data-t="" bindtap="onType">全部</view>
+    <view class="chip c-ab {{tf === '缺勤' ? 'on' : ''}}" data-t="缺勤" bindtap="onType">缺勤</view>
+    <view class="chip c-lv {{tf === '请假' ? 'on' : ''}}" data-t="请假" bindtap="onType">请假</view>
+    <view class="chip c-lt {{tf === '迟到' ? 'on' : ''}}" data-t="迟到" bindtap="onType">迟到</view>
+  </view>
+
+  <view class="hint" wx:if="{{onlyAb}}">默认只列出有异常的班级，搜索班级名可查该班全部留档</view>
+
+  <view class="empty" wx:if="{{loading}}">加载中…</view>
+  <view class="empty" wx:if="{{!loading && !groups.length}}">
+    <view>近 {{range}} 天没有{{tf ? '「' + tf + '」' : ''}}异常记录</view>
+    <view class="empty-s">选择更长的时间范围或换个关键词试试</view>
+  </view>
+
+  <!-- 按天分组 -->
+  <view class="day" wx:for="{{groups}}" wx:key="date">
+    <view class="day-head">
+      <text class="dh-d">{{item.date}}</text>
+      <text class="dh-s">{{item.classes}} 班上报 · 异常 {{item.shownAb}} 人次</text>
+    </view>
+
+    <view class="dr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="class_id">
+      <view class="dr-top">
+        <text class="dr-name">{{r.class_name}}</text>
+        <text class="dr-flag df-mk" wx:if="{{r.is_makeup}}">补报</text>
+        <text class="dr-flag df-lt" wx:elif="{{r.is_late}}">迟报</text>
+        <text class="dr-num">{{r.actual}}/{{r.should}}</text>
+      </view>
+
+      <view class="tags" wx:if="{{r.tags.length}}">
+        <text class="tag tg-{{t.tone}}" wx:for="{{r.tags}}" wx:for-item="t" wx:key="index">{{t.name}} · {{t.type}}</text>
+      </view>
+      <view class="dr-none" wx:else>该班当次无异常</view>
+
+      <view class="dr-note" wx:if="{{r.note}}">备注：{{r.note}}</view>
+      <view class="dr-sub">{{r.submitter_name || '—'}} 上报{{r.submit_time ? ' · ' + r.submit_time : ''}}</view>
+    </view>
+  </view>
+
+  <view class="foot-tip">数据来源：各班学委上报的早自习记录，按天归档</view>
+</view>
