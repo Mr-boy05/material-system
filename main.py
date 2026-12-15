@@ -3372,6 +3372,69 @@ def list_activities(conn=Depends(get_db), user=Depends(get_current_user)):
         result.append(item)
     return result
 
+# ---------- 活动记录一键导出（只导出文字信息，不含上传的附件文件） ----------
+ACT_STATUS_CN = {"planned": "规划中", "confirmed": "已确定", "completed": "已完成", "done": "已完成"}
+
+@app.get("/api/activities/export")
+def export_activities(conn=Depends(get_db), user=Depends(get_current_user)):
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT a.*, u.real_name as creator_name, u.department as creator_dept, p.department as plan_dept
+        FROM activities a
+        LEFT JOIN users u ON a.creator_id = u.id
+        LEFT JOIN activity_plans p ON p.activity_id = a.id
+        ORDER BY a.start_time DESC, a.created_at DESC
+    """)
+    acts = cur.fetchall()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "活动记录"
+    headers = ["序号", "活动名称", "活动时间", "活动地点", "组织部门", "活动说明",
+               "状态", "自定义字段", "附件数量", "创建人", "创建时间"]
+    head_fill = openpyxl.styles.PatternFill(start_color="667EEA", end_color="667EEA", fill_type="solid")
+    head_font = openpyxl.styles.Font(bold=True, color="FFFFFF", size=11)
+    for col, h in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=h)
+        cell.fill = head_fill
+        cell.font = head_font
+        cell.alignment = openpyxl.styles.Alignment(horizontal="center", vertical="center")
+
+    for idx, a in enumerate(acts, 1):
+        row = idx + 1
+        try:
+            extra = json.loads(a["extra_fields"]) if a["extra_fields"] else {}
+        except Exception:
+            extra = {}
+        extra_txt = "；".join(f"{k}：{'' if v is None else v}" for k, v in extra.items()) if extra else ""
+        try:
+            files = json.loads(a["files"]) if a["files"] else []
+        except Exception:
+            files = []
+        dept = a["plan_dept"] or a["organizer"] or a["creator_dept"] or ""
+        vals = [idx, a["title"] or "", (a["start_time"] or "")[:10], a["location"] or "",
+                dept, a["description"] or "",
+                ACT_STATUS_CN.get((a["status"] or "").strip(), a["status"] or ""),
+                extra_txt, len(files), a["creator_name"] or "", (a["created_at"] or "")[:19]]
+        for col, v in enumerate(vals, 1):
+            ws.cell(row=row, column=col, value=v)
+
+    for col, width in enumerate([6, 28, 13, 20, 14, 42, 9, 26, 9, 12, 19], 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(col)].width = width
+    ws.freeze_panes = "A2"
+    for r in range(2, len(acts) + 2):
+        ws.cell(row=r, column=6).alignment = openpyxl.styles.Alignment(wrap_text=True, vertical="top")
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    filename = f"活动记录_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename=activities.xlsx; filename*=UTF-8''{quote(filename)}"}
+    )
+
 @app.get("/api/activities/{activity_id}")
 def get_activity(activity_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
     cur = conn.cursor()
@@ -3582,6 +3645,199 @@ def create_activity_plan(req: ActivityPlanCreate, conn=Depends(get_db), user=Dep
           req.location.strip(), req.description.strip(), req.status, plan_type, user["id"]))
     conn.commit()
     return {"success": True, "message": "活动规划已创建", "id": plan_id}
+
+# ---------- 活动规划：导入模板 / 一键导入 ----------
+def _plan_date_norm(v):
+    """把 Excel 里的日期（datetime / 序列号 / 各种中文写法）统一成 YYYY-MM-DD"""
+    import re as _re
+    if v is None:
+        return ""
+    if isinstance(v, datetime):
+        return v.strftime("%Y-%m-%d")
+    if isinstance(v, (int, float)):
+        try:
+            return (datetime(1899, 12, 30) + timedelta(days=float(v))).strftime("%Y-%m-%d")
+        except Exception:
+            return ""
+    s = str(v).strip()
+    if not s:
+        return ""
+    m = _re.search(r"(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})", s)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        m = _re.search(r"(\d{1,2})\s*[-/.月]\s*(\d{1,2})", s)
+        if not m:
+            return ""
+        y, mo, d = datetime.now().year, int(m.group(1)), int(m.group(2))
+    try:
+        return datetime(y, mo, d).strftime("%Y-%m-%d")
+    except Exception:
+        return ""
+
+
+_PLAN_STATUS_IN = {"规划中": "planned", "未开始": "planned", "待定": "planned", "planned": "planned",
+                   "已确定": "confirmed", "确定": "confirmed", "confirmed": "confirmed",
+                   "已完成": "confirmed", "done": "confirmed", "completed": "confirmed"}
+
+@app.get("/api/activity-plans/template")
+def download_plan_template(user=Depends(get_current_user)):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "活动规划导入模板"
+    headers = ["活动名称", "活动类型", "所属部门", "计划日期", "活动地点", "状态", "内容说明"]
+    head_fill = openpyxl.styles.PatternFill(start_color="667EEA", end_color="667EEA", fill_type="solid")
+    head_font = openpyxl.styles.Font(bold=True, color="FFFFFF", size=11)
+    for col, h in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=h)
+        cell.fill = head_fill
+        cell.font = head_font
+        cell.alignment = openpyxl.styles.Alignment(horizontal="center", vertical="center")
+
+    sample = ["迎新晚会", "活动", (user.get("department") or "文娱部"), "2026-12-20",
+              "学术报告厅", "规划中", "面向全院师生，含节目表演与互动环节"]
+    for col, v in enumerate(sample, 1):
+        cell = ws.cell(row=2, column=col, value=v)
+        cell.font = openpyxl.styles.Font(color="999999", italic=True)
+
+    notes = [
+        "【填写说明】",
+        "1. 第 1 行为表头，请勿修改或删除",
+        "2. 第 2 行为示例，导入前请删除或替换成你的真实内容",
+        "3. 活动名称、计划日期为必填；日期支持 2026-12-20 / 2026/12/20 / 2026年12月20日",
+        "4. 活动类型填「活动」或「例会」，留空按「活动」处理",
+        "5. 状态填「规划中」或「已确定」；要标记完成请导入后在页面上点「完成」，这样才会同步到活动记录",
+        "6. 普通账号导入时，所属部门一律按你本人的部门写入（管理员可按表格里的部门导入）",
+        "7. 同部门 + 同名称 + 同日期的规划会自动跳过，不会重复导入",
+    ]
+    for i, note in enumerate(notes):
+        cell = ws.cell(row=4 + i, column=1, value=note)
+        cell.font = openpyxl.styles.Font(color="E53935", size=10)
+
+    for col, width in enumerate([24, 12, 14, 14, 20, 12, 44], 1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(col)].width = width
+    ws.freeze_panes = "A2"
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename=plan_template.xlsx; filename*=UTF-8''{quote('活动规划导入模板.xlsx')}"}
+    )
+
+@app.post("/api/activity-plans/import")
+def import_activity_plans(file: UploadFile = File(...), conn=Depends(get_db), user=Depends(get_current_user)):
+    if not (file.filename or "").lower().endswith((".xlsx", ".xls")):
+        raise HTTPException(status_code=400, detail="请上传 Excel 文件（.xlsx 格式）")
+    try:
+        contents = file.file.read()
+        wb = openpyxl.load_workbook(BytesIO(contents), data_only=True)
+        ws = wb.active
+        headers = [("" if c.value is None else str(c.value)).strip() for c in ws[1]]
+
+        rules = [
+            ("title", lambda h: ("名称" in h) or (h in ("活动", "活动名"))),
+            ("plan_type", lambda h: "类型" in h),
+            ("department", lambda h: "部门" in h),
+            ("plan_date", lambda h: ("日期" in h) or ("时间" in h)),
+            ("location", lambda h: ("地点" in h) or ("位置" in h) or ("场地" in h)),
+            ("status", lambda h: "状态" in h),
+            ("description", lambda h: ("说明" in h) or ("内容" in h) or ("描述" in h) or ("备注" in h)),
+        ]
+        col = {}
+        used = set()
+        for key, fn in rules:
+            for i, h in enumerate(headers):
+                if i in used or not h:
+                    continue
+                if fn(h):
+                    col[key] = i
+                    used.add(i)
+                    break
+
+        if "title" not in col:
+            raise HTTPException(status_code=400, detail="表格里没找到「活动名称」列，请用导入模板的表头")
+        if "plan_date" not in col:
+            raise HTTPException(status_code=400, detail="表格里没找到「计划日期」列，请用导入模板的表头")
+
+        is_admin = user["role"] == "admin"
+        my_dept = (user.get("department") or "").strip()
+        cur = conn.cursor()
+        imported = 0
+        skipped = 0
+        notes = []
+        seen = set()
+
+        for row_idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), 2):
+            def cell(key):
+                i = col.get(key)
+                if i is None or i >= len(row):
+                    return ""
+                v = row[i]
+                return "" if v is None else v
+
+            title = str(cell("title")).strip()
+            if not title:
+                continue
+            if title == "活动名称" or title.startswith("【填写说明"):
+                continue
+
+            plan_date = _plan_date_norm(cell("plan_date"))
+            if not plan_date:
+                notes.append({"row": row_idx, "level": "error",
+                              "error": "计划日期没填或格式看不懂（例：2026-12-20），这一行没导入"})
+                continue
+
+            ptype_raw = str(cell("plan_type")).strip()
+            plan_type = "meeting" if ("例会" in ptype_raw or "会议" in ptype_raw) else "activity"
+
+            dept = str(cell("department")).strip()
+            if not is_admin:
+                dept = my_dept
+            elif not dept:
+                dept = my_dept
+
+            status_raw = str(cell("status")).strip()
+            status = _PLAN_STATUS_IN.get(status_raw, "planned")
+
+            location = str(cell("location")).strip()
+            desc = str(cell("description")).strip()
+
+            key = (dept, title, plan_date)
+            if key in seen:
+                skipped += 1
+                notes.append({"row": row_idx, "level": "skip", "error": "同一份表格里重复，已跳过"})
+                continue
+            seen.add(key)
+
+            cur.execute("SELECT id FROM activity_plans WHERE title=? AND plan_date=? AND IFNULL(department,'')=?",
+                        (title, plan_date, dept))
+            if cur.fetchone():
+                skipped += 1
+                notes.append({"row": row_idx, "level": "skip", "error": "已存在同部门、同名称、同日期的规划，已跳过"})
+                continue
+
+            cur.execute("""
+                INSERT INTO activity_plans (id, title, department, plan_date, location, description, status, plan_type, creator_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (str(uuid.uuid4()), title, dept, plan_date, location, desc, status, plan_type, user["id"]))
+            imported += 1
+
+            if status_raw in ("已完成", "done", "completed"):
+                notes.append({"row": row_idx, "level": "warn",
+                              "error": "「已完成」按「已确定」导入，请在页面上点「完成」以同步到活动记录"})
+
+        conn.commit()
+        msg = f"导入完成：新增 {imported} 条"
+        if skipped:
+            msg += f"，跳过 {skipped} 条"
+        return {"success": True, "message": msg, "imported": imported, "skipped": skipped, "notes": notes}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"导入失败：{e}")
 
 @app.put("/api/activity-plans/{plan_id}")
 def update_activity_plan(plan_id: str, req: ActivityPlanUpdate, conn=Depends(get_db), user=Depends(get_current_user)):

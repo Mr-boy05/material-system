@@ -852,6 +852,7 @@
                     <select id="planDeptFilter" onchange="loadActivityPlans()" style="padding:7px 10px;border:1px solid #ddd;border-radius:6px;background:#fff;min-width:130px;">
                         <option value="">全部部门</option>
                     </select>
+                    <button class="btn" style="background:#eef2ff;color:#4a54c9;border:1px solid #c7d2fe;" onclick="openPlanImportModal()">📥 导入活动规划</button>
                     <button class="btn btn-primary" onclick="openPlanModal()">+ 新增活动规划</button>
                 </div>
             </div>
@@ -861,7 +862,10 @@
                 <div style="font-size:13px;color:#888;margin-bottom:14px;">已举办活动的记录归档，可按时间查看历史活动详情。</div>
                 <div class="toolbar">
                     <span style="color:#666;font-size:13px;" id="activityCount">共 0 场活动</span>
-                    <button class="btn btn-primary" onclick="openActivityModal()">+ 新增活动</button>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <button class="btn" style="background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9;" onclick="exportActivities(this)">📤 导出活动记录</button>
+                        <button class="btn btn-primary" onclick="openActivityModal()">+ 新增活动</button>
+                    </div>
                 </div>
                 <div id="activityList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:16px;">
                     <div class="empty">加载中...</div>
@@ -899,6 +903,25 @@
             <div class="form-group"><label>活动内容说明</label><textarea id="planDesc" rows="3" style="width:100%;padding:8px 12px;border:1px solid #ddd;border-radius:6px;resize:vertical;" placeholder="简单介绍活动的目的、内容、规模等"></textarea></div>
             <div class="error-msg" id="planError" style="display:none;margin-top:0;"></div>
             <div class="modal-actions"><button class="btn-cancel" onclick="closePlanModal()">取消</button><button class="btn-submit" onclick="submitPlan()">保存</button></div>
+        </div>
+    </div>
+
+    <!-- 活动规划一键导入弹窗 -->
+    <div class="modal-mask" id="planImportModal">
+        <div class="modal">
+            <h3>📥 导入活动规划</h3>
+            <div style="font-size:13px;color:#555;line-height:1.8;background:#f7f8ff;padding:10px 12px;border-radius:8px;">
+                支持 <b>.xlsx</b> 表格批量导入。表头需包含 <b>活动名称、计划日期</b>（必填），
+                活动类型、所属部门、活动地点、状态、内容说明（选填）。<br>
+                同部门 + 同名称 + 同日期 的规划会自动跳过，不会重复导入。
+            </div>
+            <div style="display:flex;gap:10px;margin:14px 0 4px;flex-wrap:wrap;">
+                <button class="btn btn-sm" style="background:#fff;border:1px solid #c7d2fe;color:#4a54c9;" onclick="downloadPlanTemplate()">⬇ 下载导入模板</button>
+                <button class="btn btn-sm btn-primary" onclick="document.getElementById('planImportFile').click()">📄 选择文件并导入</button>
+                <input type="file" id="planImportFile" accept=".xlsx,.xls" style="display:none" onchange="importActivityPlans(this)">
+            </div>
+            <div id="planImportResult" style="display:none;margin-top:10px;font-size:13px;line-height:1.75;max-height:240px;overflow:auto;background:#fafafa;border:1px solid #eee;border-radius:8px;padding:10px 12px;"></div>
+            <div class="modal-actions"><button class="btn-cancel" onclick="closePlanImportModal()">关闭</button></div>
         </div>
     </div>
 
@@ -3369,6 +3392,83 @@
                 }).join('');
             })
             .catch(()=>{ document.getElementById('activityList').innerHTML='<div class="empty">加载失败</div>'; });
+        }
+
+        // ---------- 活动规划一键导入 ----------
+        function openPlanImportModal(){
+            const box = document.getElementById('planImportResult');
+            box.style.display = 'none';
+            box.innerHTML = '';
+            document.getElementById('planImportFile').value = '';
+            document.getElementById('planImportModal').style.display = 'flex';
+        }
+        function closePlanImportModal(){ document.getElementById('planImportModal').style.display = 'none'; }
+
+        function downloadPlanTemplate(){
+            fetch('/api/activity-plans/template', { headers:{'Authorization':'Bearer '+token} })
+            .then(res=>{ if(!res.ok) throw new Error('下载失败'); return res.blob(); })
+            .then(blob=>{
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '活动规划导入模板.xlsx';
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                showToast('模板已下载，填好后回到这里导入');
+            })
+            .catch(()=>showToast('模板下载失败，请重试'));
+        }
+
+        function importActivityPlans(input){
+            const file = input.files[0];
+            if (!file) return;
+            if (!/\.(xlsx|xls)$/i.test(file.name)) { showToast('请选择 .xlsx 格式的表格'); input.value=''; return; }
+            const box = document.getElementById('planImportResult');
+            box.style.display = 'block';
+            box.innerHTML = '⏳ 正在导入「' + esc(file.name) + '」…';
+            const fd = new FormData();
+            fd.append('file', file);
+            fetch('/api/activity-plans/import', { method:'POST', headers:{'Authorization':'Bearer '+token}, body: fd })
+            .then(res=>res.json().then(d=>({ok:res.ok, data:d})))
+            .then(({ok, data})=>{
+                input.value = '';
+                if (!ok) {
+                    box.innerHTML = '<div style="color:#c62828;font-weight:600;">❌ ' + esc(data.detail || '导入失败') + '</div>';
+                    return;
+                }
+                let html = '<div style="color:#2e7d32;font-weight:700;">✅ ' + esc(data.message) + '</div>';
+                if (data.notes && data.notes.length){
+                    html += '<div style="margin-top:8px;font-weight:600;color:#555;">明细（共 ' + data.notes.length + ' 条）：</div>';
+                    html += data.notes.map(n=>{
+                        const color = n.level === 'error' ? '#c62828' : (n.level === 'warn' ? '#ef6c00' : '#888');
+                        return '<div style="color:' + color + ';">第 ' + n.row + ' 行：' + esc(n.error) + '</div>';
+                    }).join('');
+                } else {
+                    html += '<div style="margin-top:6px;color:#888;">所有行都已顺利导入。</div>';
+                }
+                box.innerHTML = html;
+                loadActivityPlans();
+            })
+            .catch(()=>{ input.value=''; box.innerHTML = '<div style="color:#c62828;">❌ 导入失败，请检查网络或文件后重试</div>'; });
+        }
+
+        // ---------- 活动记录一键导出（不含上传的附件文件） ----------
+        function exportActivities(btn){
+            const old = btn ? btn.textContent : '';
+            if (btn){ btn.disabled = true; btn.textContent = '⏳ 导出中…'; }
+            fetch('/api/activities/export', { headers:{'Authorization':'Bearer '+token} })
+            .then(res=>{ if(!res.ok) throw new Error('导出失败'); return res.blob(); })
+            .then(blob=>{
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '活动记录_' + new Date().toISOString().slice(0,10) + '.xlsx';
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                showToast('已导出活动记录（不含上传的附件文件）');
+            })
+            .catch(()=>showToast('导出失败，请重试'))
+            .finally(()=>{ if (btn){ btn.disabled = false; btn.textContent = old || '📤 导出活动记录'; } });
         }
 
         function toggleMoreFiles(id) {
