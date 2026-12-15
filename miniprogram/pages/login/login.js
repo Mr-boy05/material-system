@@ -1,4 +1,5 @@
 const { request } = require('../../utils/request')
+const { sharePage, timelinePage } = require('../../utils/share')
 
 Page({
   data: {
@@ -56,7 +57,9 @@ Page({
         phone: res.phone,
         email: res.email,
         department: res.department,
-        role: res.role
+        role: res.role,
+        class_id: res.class_id || '',
+        class_name: res.class_name || ''
       }
       getApp().setLogin(res.token, userInfo)
       wx.showToast({ title: '登录成功', icon: 'success' })
@@ -78,5 +81,13 @@ Page({
     }).finally(() => {
       this.setData({ loading: false })
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({ title: '志记助手 · 城治学生会', path: '/pages/login/login' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '志记助手 · 城治学生会' })
   }
 })

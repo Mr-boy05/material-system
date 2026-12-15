@@ -183,6 +183,8 @@ page {
 .c-purple  { background: rgba(142, 36, 170, 0.13); }
 .c-cyan    { background: rgba(0, 172, 193, 0.14); }
 .c-indigo  { background: rgba(57, 73, 171, 0.13); }
+.c-amber   { background: rgba(245, 158, 11, 0.16); }
+.c-sky     { background: rgba(2, 136, 209, 0.14); }
 
 .grid-label {
   font-size: 25rpx;
@@ -223,6 +225,19 @@ page {
 
 .quick-icon {
   font-size: 30rpx;
+}
+
+/* button 版快捷块：抹掉原生边框与外边距 */
+.quick-share {
+  margin: 0;
+  line-height: 1.2;
+  border-radius: 24rpx;
+}
+.quick-share::after {
+  border: none;
+}
+.quick-share text {
+  font-size: 27rpx;
 }
 
 .foot {

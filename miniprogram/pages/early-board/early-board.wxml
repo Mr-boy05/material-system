@@ -1,0 +1,69 @@
+<view class="board">
+  <!-- 顶部 -->
+  <view class="bd-head">
+    <view class="bd-title">
+      <text class="bd-t1">早自习出勤大屏</text>
+      <text class="bd-t2">{{date}} · {{scopeText}}</text>
+    </view>
+    <view class="bd-live">
+      <text class="dot-live"></text>
+      <text>LIVE</text>
+    </view>
+  </view>
+
+  <!-- 主指标 -->
+  <view class="hero anim-up">
+    <view class="hero-l">
+      <view class="hero-rate">{{kpi.rateText}}</view>
+      <view class="hero-lb">全院今日出勤率</view>
+    </view>
+    <view class="hero-r">
+      <view class="hr-row"><text class="hr-k">实到 / 应到</text><text class="hr-v">{{kpi.actual}} / {{kpi.should}}</text></view>
+      <view class="hr-row"><text class="hr-k">已上报班级</text><text class="hr-v">{{kpi.reported}} / {{kpi.classes}}</text></view>
+      <view class="hr-row"><text class="hr-k">迟报班级</text><text class="hr-v">{{kpi.late}}</text></view>
+      <view class="hr-row"><text class="hr-k">缺勤人数</text><text class="hr-v">{{kpi.absent}}</text></view>
+    </view>
+  </view>
+
+  <view class="bar-wrap anim-up">
+    <view class="bar-in" style="width:{{kpi.rate}}%"></view>
+  </view>
+
+  <!-- 趋势 -->
+  <view class="panel anim-up">
+    <view class="panel-head">
+      <text class="panel-t">近 14 天出勤率走势</text>
+      <text class="panel-s">单位 %</text>
+    </view>
+    <canvas type="2d" id="trendCv" class="trend-cv"></canvas>
+  </view>
+
+  <!-- 班级排行 -->
+  <view class="panel anim-up">
+    <view class="panel-head">
+      <text class="panel-t">班级出勤率排行</text>
+      <text class="panel-s">点击刷新</text>
+    </view>
+
+    <view class="empty2" wx:if="{{loading}}">数据加载中…</view>
+    <view class="empty2" wx:if="{{!loading && !rank.length}}">今日还没有班级数据</view>
+
+    <view class="rank-row" wx:for="{{rank}}" wx:key="class_id">
+      <view class="rk-no {{index < 3 ? 'rk-top' : ''}}">{{index + 1}}</view>
+      <view class="rk-main">
+        <view class="rk-top-line">
+          <text class="rk-name">{{item.class_name}}</text>
+          <text class="rk-rate r-{{item.lvl}}">{{item.rateText}}</text>
+        </view>
+        <view class="rk-bar"><view class="rk-in r-bg-{{item.lvl}}" style="width:{{item.barW}}%"></view></view>
+      </view>
+      <view class="rk-nums {{item.reported ? '' : 'rk-off'}}">{{item.reported ? item.nums : '未上报'}}</view>
+    </view>
+  </view>
+
+  <view class="bd-foot">
+    <view class="ft-btn" bindtap="refresh">↻ 刷新</view>
+    <button class="ft-btn ft-share" open-type="share">↗ 分享</button>
+    <text class="ft-time">更新于 {{updatedAt}}</text>
+  </view>
+</view>

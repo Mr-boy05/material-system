@@ -1,3 +1,4 @@
+const { sharePage, timelinePage } = require('../../utils/share')
 const { request, uploadFile, BASE_URL } = require('../../utils/request')
 const { thumbUrl, locationText } = require('../../utils/format')
 
@@ -302,5 +303,13 @@ Page({
       this.setData({ saving: false })
       wx.showToast({ title: (err && err.message) || '添加失败', icon: 'none' })
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({ title: '物资库 · 志记助手', path: '/pages/home/home' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '物资库 · 志记助手' })
   }
 })

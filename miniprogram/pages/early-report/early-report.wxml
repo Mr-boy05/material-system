@@ -1,0 +1,75 @@
+<view class="page">
+  <!-- 班级 / 日期 -->
+  <view class="topbar anim-up">
+    <picker range="{{classNames}}" value="{{classIdx}}" bindchange="onClassPick">
+      <view class="pick-pill">
+        <text class="pp-name">{{className || '选择班级'}}</text>
+        <text class="pp-arrow">▾</text>
+      </view>
+    </picker>
+    <picker mode="date" value="{{date}}" end="{{maxDate}}" bindchange="onDatePick">
+      <view class="pick-pill pp-date">{{date}}</view>
+    </picker>
+  </view>
+  <view class="grade-line" wx:if="{{grade}}">{{grade}}</view>
+
+  <!-- 统计条 -->
+  <view class="stat-row anim-up">
+    <view class="stat">
+      <view class="stat-n">{{should}}</view>
+      <view class="stat-l">应到</view>
+    </view>
+    <view class="stat">
+      <view class="stat-n c-ab">{{abCount}}</view>
+      <view class="stat-l">异常</view>
+    </view>
+    <view class="stat">
+      <view class="stat-n c-ok">{{actual === '' ? '—' : actual}}</view>
+      <view class="stat-l">实到</view>
+    </view>
+    <view class="stat-btn" bindtap="allNormal">全部<br/>正常</view>
+  </view>
+
+  <view class="already" wx:if="{{already}}">{{alreadyText}}</view>
+
+  <!-- 搜索 -->
+  <view class="search-wrap">
+    <input class="search" value="{{keyword}}" bindinput="onSearch" placeholder="搜索姓名 / 学号"
+           placeholder-class="ph" confirm-type="search" />
+  </view>
+
+  <!-- 名册 -->
+  <view class="empty" wx:if="{{loading}}">加载中…</view>
+  <view class="empty" wx:if="{{!loading && roseEmpty}}">
+    <view>该班名册为空，请先在电脑端「早自习」导入名册</view>
+    <view>也可直接填写下方实到人数上报</view>
+  </view>
+
+  <view class="stu" wx:for="{{shown}}" wx:key="id">
+    <view class="stu-l">
+      <view class="stu-name">{{item.name}}</view>
+      <view class="stu-no" wx:if="{{item.no}}">{{item.no}}</view>
+    </view>
+    <picker range="{{types}}" value="{{item.typeIdx}}" data-idx="{{item.idx}}" bindchange="onTypeChange">
+      <view class="type-pill t-{{item.tone}}">{{item.type}} ▾</view>
+    </picker>
+  </view>
+
+  <!-- 人数 / 备注 -->
+  <view class="card form-card">
+    <view class="fld">
+      <text class="fld-lb">实到人数</text>
+      <input class="fld-in" type="number" value="{{actual}}" bindinput="onActual"
+             placeholder="按名册自动计算，可手改" placeholder-class="ph" />
+    </view>
+    <view class="auto-tip" wx:if="{{autoMode}}">已按异常名单自动计算，手动修改后将不再自动同步</view>
+    <view class="fld fld-col">
+      <text class="fld-lb">备注</text>
+      <textarea class="fld-ta" value="{{note}}" bindinput="onNote" maxlength="200"
+                placeholder="如：3 人病假已请假条，其余全到" placeholder-class="ph" />
+    </view>
+  </view>
+
+  <view class="submit {{saving ? 'off' : ''}}" bindtap="submit">{{saving ? '提交中…' : '提交上报'}}</view>
+  <view class="foot-tip">当日 10:00 后提交将记为迟报 · 重复提交会覆盖当天记录</view>
+</view>

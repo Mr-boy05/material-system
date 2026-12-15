@@ -1,3 +1,4 @@
+const { sharePage, timelinePage } = require('../../utils/share')
 const { request, uploadFile, BASE_URL } = require('../../utils/request')
 const dl = require('../../utils/download')
 
@@ -184,5 +185,13 @@ Page({
       this.setData({ saving: false })
       wx.showToast({ title: (err && err.message) || '上传失败', icon: 'none' })
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({ title: '技能文档 · 志记助手', path: '/pages/skills/skills' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '技能文档 · 志记助手' })
   }
 })

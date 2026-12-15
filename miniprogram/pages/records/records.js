@@ -1,4 +1,5 @@
 const { request } = require('../../utils/request')
+const { sharePage, timelinePage } = require('../../utils/share')
 const { thumbUrl, statusText, statusClass, formatTime } = require('../../utils/format')
 
 Page({
@@ -94,5 +95,13 @@ Page({
         })
       }
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({ title: '物资领用记录 · 志记助手', path: '/pages/records/records' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '物资领用记录 · 志记助手' })
   }
 })

@@ -1,3 +1,4 @@
+const { sharePage, timelinePage } = require('../../utils/share')
 const { request, BASE_URL } = require('../../utils/request')
 const dl = require('../../utils/download')
 
@@ -162,5 +163,13 @@ Page({
       this.setData({ saving: false })
       wx.showToast({ title: (err && err.message) || '修改失败', icon: 'none' })
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({ title: '我的 · 志记助手', path: '/pages/profile/profile' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '我的 · 志记助手' })
   }
 })

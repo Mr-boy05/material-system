@@ -1,4 +1,5 @@
 const { request } = require('../../utils/request')
+const { sharePage, timelinePage } = require('../../utils/share')
 
 const EMPTY_FORM = {
   real_name: '',
@@ -405,5 +406,13 @@ Page({
         })
       }
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({ title: '人员通讯录 · 志记助手', path: '/pages/users/users' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '人员通讯录 · 志记助手' })
   }
 })

@@ -1,4 +1,5 @@
 const { request } = require('../../utils/request')
+const { sharePage, timelinePage } = require('../../utils/share')
 const { thumbUrl, locationText, fullUrl } = require('../../utils/format')
 
 // 共享元素转场曲线
@@ -420,5 +421,13 @@ Page({
     })
   },
 
-  noop() {}
+  noop() {},
+
+  onShareAppMessage() {
+    return sharePage({ title: '志记助手 · 城治学生会数字化工具', path: '/pages/workbench/workbench' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '物资详情 · 志记助手' })
+  }
 })

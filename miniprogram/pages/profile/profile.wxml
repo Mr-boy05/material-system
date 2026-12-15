@@ -3,7 +3,7 @@
     <view class="avatar">{{userInfo.real_name ? userInfo.real_name[0] : '员'}}</view>
     <view class="user-info">
       <view class="name">{{userInfo.real_name || userInfo.username}}</view>
-      <view class="muted">{{userInfo.department || '城治团学组织'}} · {{roleText}}</view>
+      <view class="muted">{{userInfo.department || '我的空间'}} · {{roleText}}</view>
     </view>
   </view>
 
@@ -47,6 +47,10 @@
       <text class="label">系统版本</text>
       <text class="value">v{{version}}</text>
     </view>
+    <button class="row-line row-share" open-type="share">
+      <text class="label">分享给同学</text>
+      <text class="value link">转发小程序 ›</text>
+    </button>
   </view>
 
   <view class="logout-wrap">

@@ -1,8 +1,8 @@
 <view class="login-wrap">
   <view class="brand">
     <image class="logo" src="/images/logo.png" mode="aspectFit"></image>
-    <view class="title">城治团学一站通</view>
-    <view class="subtitle">团总支 · 学生会 一站式运营工作台</view>
+    <view class="title">志记助手</view>
+    <view class="subtitle">个人效率工具 · 物资与记录管理</view>
   </view>
 
   <view class="form card">
@@ -15,7 +15,7 @@
       <input class="input" password placeholder="请输入密码" value="{{password}}" data-field="password" bindinput="onInput" />
     </view>
     <button class="btn-primary" loading="{{loading}}" bindtap="onLogin">登 录</button>
-    <view class="tip muted">仅面向城治团学组织内部成员开放</view>
+    <view class="tip muted">仅面向受邀成员开放使用</view>
   </view>
 
   <view class="ver" wx:if="{{version}}">v{{version}}</view>

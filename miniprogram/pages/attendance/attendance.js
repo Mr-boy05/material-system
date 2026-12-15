@@ -1,4 +1,5 @@
 const { request } = require('../../utils/request')
+const { sharePage, timelinePage } = require('../../utils/share')
 
 const TYPE_MAP = { meeting: '例会考勤', activity: '活动考勤' }
 const TYPE_LIST = [
@@ -371,5 +372,13 @@ Page({
         })
       }
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({ title: '考勤记录 · 志记助手', path: '/pages/attendance/attendance' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '考勤记录 · 志记助手' })
   }
 })

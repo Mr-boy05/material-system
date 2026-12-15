@@ -5,9 +5,9 @@
     <view class="hero-avatar">{{userInfo.real_name ? userInfo.real_name[0] : '城'}}</view>
     <view class="hero-main">
       <view class="hero-hi">你好，{{userInfo.real_name || userInfo.username || '成员'}}</view>
-      <view class="hero-sub">{{userInfo.department || '城治团学组织'}} · {{roleText}}</view>
+      <view class="hero-sub">{{userInfo.department || '我的空间'}} · {{roleText}}</view>
     </view>
-    <view class="hero-badge">城治</view>
+    <view class="hero-badge">志记</view>
   </view>
 
   <!-- 公告 -->
@@ -70,6 +70,10 @@
       <text class="quick-icon">📋</text>
       <text>我的记录</text>
     </view>
+    <button class="quick quick-share" open-type="share">
+      <text class="quick-icon">📤</text>
+      <text>分享给同学</text>
+    </button>
   </view>
 
   <!-- 一站式服务大厅 -->
@@ -82,7 +86,7 @@
     <view class="service-go">›</view>
   </view>
 
-  <view class="foot">城治团学一站通 · 学生会运营中枢</view>
+  <view class="foot">志记助手 · 个人效率工具</view>
 </view>
 
 <tabbar active="workbench" />

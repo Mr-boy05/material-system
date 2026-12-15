@@ -1,4 +1,5 @@
 const { request } = require('../../utils/request')
+const { sharePage, timelinePage } = require('../../utils/share')
 
 Page({
   data: {
@@ -131,5 +132,13 @@ Page({
       this.setData({ saving: false })
       wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' })
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({ title: '小工具集 · 志记助手', path: '/pages/tools/tools' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '小工具集 · 志记助手' })
   }
 })

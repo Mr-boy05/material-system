@@ -1,0 +1,162 @@
+<view class="page">
+  <!-- 顶部概览 -->
+  <view class="hero anim-up">
+    <view class="hero-top">
+      <view class="hero-lb">早自习出勤</view>
+      <picker mode="date" value="{{date}}" end="{{maxDate}}" bindchange="onDatePick">
+        <view class="date-pill">{{date}} ▾</view>
+      </picker>
+    </view>
+    <view class="hero-mid">
+      <view class="hero-rate">
+        <text class="hero-num">{{stats.rate}}</text>
+        <text class="hero-unit" wx:if="{{stats.classes}}">全院出勤率</text>
+        <text class="hero-unit" wx:else>暂无数据</text>
+      </view>
+      <view class="hero-side">
+        <view class="hs-row"><text class="hs-k">已上报</text><text class="hs-v">{{stats.reported}} / {{stats.classes}} 班</text></view>
+        <view class="hs-row"><text class="hs-k">应到</text><text class="hs-v">{{stats.should}} 人</text></view>
+        <view class="hs-row"><text class="hs-k">实到</text><text class="hs-v">{{stats.actual}} 人</text></view>
+      </view>
+    </view>
+    <view class="hero-bar"><view class="hero-bar-in" style="width:{{stats.rateNum}}%"></view></view>
+    <view class="hero-tip" wx:if="{{isTutor}}">学委账号仅可查看 / 上报本班数据</view>
+  </view>
+
+  <!-- 快捷操作 -->
+  <view class="quick anim-up">
+    <view class="q-btn q-primary" bindtap="goReport" wx:if="{{isManager}}">
+      <text class="q-ico">📝</text>
+      <view class="q-txt">
+        <view class="q-t">今日上报</view>
+        <view class="q-d">点到 · 异常登记</view>
+      </view>
+    </view>
+    <view class="q-btn q-dark" bindtap="goBoard">
+      <text class="q-ico">📊</text>
+      <view class="q-txt">
+        <view class="q-t">出勤大屏</view>
+        <view class="q-d">实时数据看板</view>
+      </view>
+    </view>
+    <button class="q-btn q-share" open-type="share">
+      <text class="q-ico">📤</text>
+      <view class="q-txt">
+        <view class="q-t">分享</view>
+        <view class="q-d">发给同学</view>
+      </view>
+    </button>
+  </view>
+
+  <!-- 各班今日 -->
+  <view class="sec-title">
+    <text>各班今日出勤</text>
+    <text class="sec-more" bindtap="toggleList">{{showList ? '收起' : '展开'}}</text>
+  </view>
+
+  <view class="empty" wx:if="{{loading}}">加载中…</view>
+  <view class="empty" wx:if="{{!loading && !classes.length}}">还没有班级，请先在电脑端建班</view>
+
+  <block wx:if="{{showList}}">
+    <view class="cls-card anim-in" wx:for="{{classes}}" wx:key="class_id" bindtap="goReport" data-id="{{item.class_id}}">
+      <view class="cls-head">
+        <view class="cls-name">{{item.class_name}}</view>
+        <text class="badge b-{{item.status}}">{{item.statusText}}</text>
+      </view>
+      <view class="cls-sub">{{item.grade}}<text wx:if="{{item.headcount}}"> · {{item.headcount}} 人</text></view>
+      <view class="cls-bar"><view class="cls-bar-in lv-{{item.lvl}}" style="width:{{item.barW}}%"></view></view>
+      <view class="cls-foot">
+        <text class="cls-rate lv-t-{{item.lvl}}">{{item.rateText}}</text>
+        <text class="cls-nums">实到 {{item.actualText}} / 应到 {{item.should}}</text>
+      </view>
+      <view class="cls-ab" wx:if="{{item.abCount}}">异常 {{item.abCount}} 人：{{item.abText}}</view>
+      <view class="cls-sub2">{{item.subText}}</view>
+    </view>
+  </block>
+
+  <!-- 学委账号 -->
+  <block wx:if="{{isAdmin}}">
+    <view class="sec-title">
+      <text>学委账号</text>
+      <text class="sec-more">共 {{tutors.length}} 个班</text>
+    </view>
+    <view class="tutor-card anim-in" wx:for="{{tutors}}" wx:key="class_id">
+      <view class="tc-main">
+        <view class="tc-name">{{item.class_name}}</view>
+        <view class="tc-info" wx:if="{{item.tutor_name}}">{{item.tutor_name}} · {{item.tutor_username}}</view>
+        <view class="tc-info ph2" wx:else>该班暂未设置学委</view>
+      </view>
+      <view class="tc-ops">
+        <view class="tc-badge {{item.tutor_name ? 'on' : ''}}">{{item.badge}}</view>
+        <view class="tc-btn" bindtap="openTutor" data-index="{{index}}">{{item.tutor_name ? '换人' : '设置'}}</view>
+        <view class="tc-btn tc-ghost" wx:if="{{item.tutor_id}}" bindtap="openPwd" data-index="{{index}}">重置密码</view>
+      </view>
+    </view>
+  </block>
+
+  <view class="foot-tip">数据来自电脑端早自习上报 · 每日 10:00 后记为迟报</view>
+</view>
+
+<!-- 设学委 -->
+<view class="mask" wx:if="{{showTutor}}" bindtap="closeTutor"></view>
+<view class="sheet" wx:if="{{showTutor}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">设置学委</text>
+    <text class="sheet-close" bindtap="closeTutor">✕</text>
+  </view>
+  <view class="sheet-body">
+    <view class="fld">
+      <text class="fld-lb">班级</text>
+      <view class="fld-in pick">{{tutorForm.class_name}}</view>
+    </view>
+    <view class="fld">
+      <text class="fld-lb">学委姓名</text>
+      <input class="fld-in" value="{{tutorForm.name}}" data-field="name" bindinput="onTutorInput"
+             placeholder="真实姓名，如：张三" placeholder-class="ph" />
+    </view>
+    <view class="fld">
+      <text class="fld-lb">登录账号</text>
+      <input class="fld-in" value="{{tutorForm.username}}" data-field="username" bindinput="onTutorInput"
+             placeholder="留空按姓名自动生成" placeholder-class="ph" />
+    </view>
+    <view class="fld">
+      <text class="fld-lb">初始密码</text>
+      <input class="fld-in" value="{{tutorForm.password}}" data-field="password" bindinput="onTutorInput"
+             placeholder="留空默认 123456" placeholder-class="ph" />
+    </view>
+    <view class="sheet-tip">若系统里已有同名账号，会直接复用并把该账号设为学委；新建账号的密码只在创建时显示一次。</view>
+  </view>
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeTutor">取消</view>
+    <view class="btn-ok {{tutorSaving ? 'off' : ''}}" bindtap="submitTutor">{{tutorSaving ? '提交中…' : '确定设置'}}</view>
+  </view>
+</view>
+
+<!-- 重置密码 -->
+<view class="mask" wx:if="{{showPwd}}" bindtap="closePwd"></view>
+<view class="sheet" wx:if="{{showPwd}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">重置学委密码</text>
+    <text class="sheet-close" bindtap="closePwd">✕</text>
+  </view>
+  <view class="sheet-body">
+    <view class="fld">
+      <text class="fld-lb">班级</text>
+      <view class="fld-in pick">{{pwdForm.class_name}}</view>
+    </view>
+    <view class="fld">
+      <text class="fld-lb">学委</text>
+      <view class="fld-in pick">{{pwdForm.tutor_name}}</view>
+    </view>
+    <view class="fld">
+      <text class="fld-lb">新密码</text>
+      <input class="fld-in" value="{{pwdForm.password}}" bindinput="onPwdInput"
+             placeholder="至少 4 位" placeholder-class="ph" />
+    </view>
+    <view class="sheet-tip">重置后请把新密码告诉学委本人，旧密码立即失效。</view>
+  </view>
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closePwd">取消</view>
+    <view class="btn-ok {{pwdSaving ? 'off' : ''}}" bindtap="submitPwd">{{pwdSaving ? '提交中…' : '确定重置'}}</view>
+  </view>
+</view>

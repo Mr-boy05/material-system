@@ -4763,7 +4763,7 @@ def early_class_list(conn=Depends(get_db), user=Depends(get_current_user)):
         cur.execute("SELECT COUNT(*) AS n FROM early_students WHERE class_id = ?", (r["id"],))
         r["student_count"] = cur.fetchone()["n"]
         cur.execute("""
-            SELECT real_name, username, role FROM users
+            SELECT id, real_name, username, role FROM users
             WHERE class_id = ? AND role IN ('class_admin', 'admin')
             ORDER BY CASE role WHEN 'class_admin' THEN 0 ELSE 1 END LIMIT 1
         """, (r["id"],))
@@ -4771,6 +4771,7 @@ def early_class_list(conn=Depends(get_db), user=Depends(get_current_user)):
         r["tutor_name"] = t["real_name"] if t else ""
         r["tutor_username"] = t["username"] if t else ""
         r["tutor_role"] = t["role"] if t else ""
+        r["tutor_id"] = t["id"] if t else ""
     return rows
 
 

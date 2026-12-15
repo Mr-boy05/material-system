@@ -12,10 +12,13 @@
     "pages/activity/activity",
     "pages/skills/skills",
     "pages/tools/tools",
-    "pages/dashboard/dashboard"
+    "pages/dashboard/dashboard",
+    "pages/early/early",
+    "pages/early-report/early-report",
+    "pages/early-board/early-board"
   ],
   "window": {
-    "navigationBarTitleText": "城治团学一站通",
+    "navigationBarTitleText": "志记助手",
     "navigationBarBackgroundColor": "@navBg",
     "navigationBarTextStyle": "@navText",
     "backgroundColor": "@bgColor",

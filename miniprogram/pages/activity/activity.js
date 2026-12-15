@@ -1,3 +1,4 @@
+const { sharePage, timelinePage } = require('../../utils/share')
 const { request, uploadFile, BASE_URL } = require('../../utils/request')
 const dl = require('../../utils/download')
 
@@ -559,5 +560,13 @@ Page({
         })
       }
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({ title: '活动中心 · 志记助手', path: '/pages/activity/activity' })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '活动中心 · 志记助手' })
   }
 })

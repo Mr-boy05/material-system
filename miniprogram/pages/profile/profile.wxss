@@ -183,3 +183,19 @@ page {
 /* ---- 入场 ---- */
 .user-card { animation: cz-up 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
 .card { animation: cz-up 0.42s 0.05s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+
+/* 分享行（button 还原成普通行） */
+.row-share {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  line-height: inherit;
+  font-size: inherit;
+  color: inherit;
+  text-align: left;
+}
+.row-share::after {
+  border: none;
+}

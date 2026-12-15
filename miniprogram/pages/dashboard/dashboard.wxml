@@ -1,7 +1,7 @@
 <view class="dash">
 
   <view class="dash-head">
-    <view class="dh-title">城治团学 · 数据总览</view>
+    <view class="dh-title">数据总览</view>
     <view class="dh-sub">MATERIAL & OPERATION OVERVIEW</view>
   </view>
 

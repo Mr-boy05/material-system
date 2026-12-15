@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "出勤大屏",
+  "navigationBarBackgroundColor": "#0f1b2d",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#0f1b2d",
+  "enablePullDownRefresh": true
+}

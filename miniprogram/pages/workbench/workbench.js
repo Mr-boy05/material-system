@@ -1,4 +1,5 @@
 const { request } = require('../../utils/request')
+const { sharePage, timelinePage } = require('../../utils/share')
 
 // 学校一站式服务大厅（个人主体小程序不能 web-view，只能复制链接到浏览器打开）
 const SERVICE_URL = 'https://my-443.vpn.ccibe.edu.cn/'
@@ -26,6 +27,8 @@ Page({
     const userInfo = wx.getStorageSync('userInfo') || {}
     const isAdmin = userInfo.role === 'admin'
     const menus = [
+      { key: 'early', label: '早自习', desc: '点到 · 学委 · 名册', icon: '🌅', path: '/pages/early/early', color: 'c-amber' },
+      { key: 'earlyBoard', label: '出勤大屏', desc: '早自习实时看板', icon: '📈', path: '/pages/early-board/early-board', color: 'c-sky' },
       { key: 'attendance', label: '考勤记录', desc: '出勤 / 请假 / 缺席', icon: '🗓️', path: '/pages/attendance/attendance', color: 'c-blue' },
       { key: 'activity', label: '活动中心', desc: '规划与活动记录', icon: '🎯', path: '/pages/activity/activity', color: 'c-orange' },
       { key: 'skills', label: '技能文档', desc: '资料共享与下载', icon: '📚', path: '/pages/skills/skills', color: 'c-green' },
@@ -177,5 +180,16 @@ Page({
         })
       }
     })
+  },
+
+  onShareAppMessage() {
+    return sharePage({
+      title: '志记助手 · 城治学生会数字化工具',
+      path: '/pages/workbench/workbench'
+    })
+  },
+
+  onShareTimeline() {
+    return timelinePage({ title: '志记助手 · 城治学生会数字化工具' })
   }
 })
