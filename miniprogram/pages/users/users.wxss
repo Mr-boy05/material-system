@@ -42,6 +42,43 @@
   font-weight: 600;
 }
 
+/* 标签：学生会 / 学委 */
+.tabs {
+  display: flex;
+  gap: 14rpx;
+  padding: 20rpx 24rpx 2rpx;
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  -webkit-backdrop-filter: blur(24rpx);
+  backdrop-filter: blur(24rpx);
+  border: 1rpx solid var(--card-bd);
+  border-radius: 22rpx;
+  padding: 18rpx 0;
+  font-size: 26rpx;
+  color: var(--t2);
+  transition: color .22s, background .22s, box-shadow .22s;
+}
+
+.tab-on {
+  color: #fff;
+  font-weight: 600;
+  background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
+  border-color: transparent;
+  box-shadow: 0 8rpx 22rpx rgba(21, 101, 192, 0.28);
+}
+
+.tab-n {
+  font-size: 20rpx;
+  margin-left: 8rpx;
+  opacity: 0.82;
+}
+
 /* 分组 */
 .grp {
   background: var(--card);
@@ -163,6 +200,11 @@
   color: #fff;
 }
 
+.mem-avatar.av-tutor {
+  background: linear-gradient(135deg, #34c38f, #1f8f63);
+  color: #fff;
+}
+
 .mem-main {
   flex: 1;
   margin-left: 20rpx;
@@ -188,6 +230,16 @@
   background: var(--brand);
   border-radius: 8rpx;
   padding: 2rpx 10rpx;
+}
+
+.mem-role-tutor {
+  background: linear-gradient(135deg, #34c38f, #1f8f63);
+}
+
+.mem-cls {
+  font-size: 21rpx;
+  color: var(--brand);
+  margin-top: 6rpx;
 }
 
 .mem-cohort {

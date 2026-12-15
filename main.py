@@ -1137,8 +1137,12 @@ def list_users(conn=Depends(get_db), user=Depends(get_current_user)):
     """通讯录：所有登录成员都可查看；增删改仍限管理员"""
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, username, real_name, phone, email, department, cohort, role, status, class_id, created_at
-        FROM users ORDER BY created_at DESC
+        SELECT u.id, u.username, u.real_name, u.phone, u.email, u.department, u.cohort,
+               u.role, u.status, u.class_id, u.created_at,
+               COALESCE(c.class_name, '') AS class_name,
+               COALESCE(c.grade, '') AS class_grade
+        FROM users u LEFT JOIN early_classes c ON c.id = u.class_id
+        ORDER BY u.created_at DESC
     """)
     return [dict(u) for u in cur.fetchall()]
 

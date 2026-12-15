@@ -16,11 +16,22 @@
       </view>
     </view>
 
-    <view class="total" wx:if="{{!loading}}">
-      共 <text class="total-num">{{total}}</text> 名成员 · {{groups.length}} 个部门
+    <!-- 标签：学生会 / 学委 -->
+    <view class="tabs">
+      <view class="tab {{tab === 'union' ? 'tab-on' : ''}}" bindtap="onTab" data-tab="union">
+        <text>学生会</text><text class="tab-n">{{unionCount}}</text>
+      </view>
+      <view class="tab {{tab === 'tutor' ? 'tab-on' : ''}}" bindtap="onTab" data-tab="tutor">
+        <text>学委</text><text class="tab-n">{{tutorCount}}</text>
+      </view>
     </view>
 
-    <view class="empty" wx:if="{{!loading && !groups.length}}">没有匹配的成员</view>
+    <view class="total" wx:if="{{!loading}}">
+      <block wx:if="{{tab === 'tutor'}}">共 <text class="total-num">{{total}}</text> 名学委 · {{groups.length}} 个年级</block>
+      <block wx:else>共 <text class="total-num">{{total}}</text> 名成员 · {{groups.length}} 个部门</block>
+    </view>
+
+    <view class="empty" wx:if="{{!loading && !groups.length}}">{{keyword ? '没有匹配的成员' : (tab === 'tutor' ? '还没有设置学委账号' : '还没有成员')}}</view>
 
     <!-- 部门分组 -->
     <view class="grp" wx:for="{{groups}}" wx:key="dept">
@@ -196,15 +207,17 @@
 <!-- 成员行模板 -->
 <template name="memRow">
   <view class="mem">
-    <view class="mem-avatar {{role === 'admin' ? 'av-admin' : ''}}">{{initial}}</view>
+    <view class="mem-avatar {{role === 'admin' ? 'av-admin' : (role === 'class_admin' ? 'av-tutor' : '')}}">{{initial}}</view>
     <view class="mem-main">
       <view class="mem-top">
         <text class="mem-name">{{name}}</text>
         <text class="mem-role" wx:if="{{role === 'admin'}}">负责人</text>
+        <text class="mem-role mem-role-tutor" wx:if="{{role === 'class_admin'}}">学委</text>
         <text class="mem-cohort" wx:if="{{cohort}}">{{cohort}}</text>
         <text class="mem-off" wx:if="{{status === 'disabled'}}">已停用</text>
       </view>
       <view class="mem-account">账号：{{username}}</view>
+      <view class="mem-cls" wx:if="{{className}}">🏫 {{className}}</view>
       <view class="mem-sub" wx:if="{{phone}}" bindtap="onCall" data-phone="{{phone}}">
         📞 {{phone}}
       </view>

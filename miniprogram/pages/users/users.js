@@ -20,6 +20,9 @@ Page({
     groups: [],
     total: 0,
     keyword: '',
+    tab: 'union',
+    unionCount: 0,
+    tutorCount: 0,
     expanded: '',
 
     // 新增成员
@@ -68,13 +71,19 @@ Page({
         cohort: u.cohort || '',
         role: u.role,
         roleText: u.role === 'admin' ? '管理员' : '成员',
+        className: u.class_name || '',
+        classGrade: u.class_grade || '',
         status: u.status,
         phone: u.phone || '',
         email: u.email || ''
       }))
       this.all = list
       this.render(list)
-      this.setData({ loading: false, total: list.length })
+      this.setData({
+        loading: false,
+        unionCount: list.filter(u => u.role !== 'class_admin').length,
+        tutorCount: list.filter(u => u.role === 'class_admin').length
+      })
     }).catch(err => {
       const msg = (err && err.message) || ''
       this.setData({
@@ -97,14 +106,28 @@ Page({
     }).catch(() => {})
   },
 
+  onTab(e) {
+    const tab = e.currentTarget.dataset.tab
+    if (tab === this.data.tab) return
+    this.setData({ tab, expanded: '', groups: [] })
+    this.render(this.all || [])
+    wx.pageScrollTo({ scrollTop: 0, duration: 0 })
+  },
+
   render(list) {
     const kw = (this.data.keyword || '').trim()
     const filtered = kw
-      ? list.filter(u => (u.name + u.department + u.phone + u.username).indexOf(kw) >= 0)
+      ? list.filter(u => (u.name + u.department + u.phone + u.username + (u.className || '')).indexOf(kw) >= 0)
       : list
+    if (this.data.tab === 'tutor') this.renderTutor(filtered)
+    else this.renderUnion(filtered)
+  },
 
+  // 学生会：按部门分组
+  renderUnion(list) {
+    const members = list.filter(u => u.role !== 'class_admin')
     const map = {}
-    filtered.forEach(u => {
+    members.forEach(u => {
       const k = u.department
       if (!map[k]) map[k] = { dept: k, members: [] }
       map[k].members.push(u)
@@ -120,7 +143,30 @@ Page({
       return g
     }).sort((a, b) => b.count - a.count)
 
-    this.setData({ groups })
+    this.setData({ groups, total: members.length })
+  },
+
+  // 学委：按年级分组
+  renderTutor(list) {
+    const tutors = list.filter(u => u.role === 'class_admin')
+    const map = {}
+    tutors.forEach(u => {
+      const k = u.classGrade || '未标注年级'
+      if (!map[k]) map[k] = { dept: k, members: [] }
+      map[k].members.push(u)
+    })
+    const groups = Object.keys(map).map(k => {
+      const g = map[k]
+      g.members.sort((a, b) => (a.className || '').localeCompare(b.className || '', 'zh'))
+      g.leaders = []
+      g.staff = g.members
+      g.leaderCount = 0
+      g.staffCount = g.members.length
+      g.count = g.members.length
+      return g
+    }).sort((a, b) => String(b.dept).localeCompare(String(a.dept), 'zh'))
+
+    this.setData({ groups, total: tutors.length })
   },
 
   onSearch(e) {
