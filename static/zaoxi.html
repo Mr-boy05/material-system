@@ -6,6 +6,8 @@
 <title>重庆超大城市数字化治理学院 · 早自习出勤记录</title>
 <link rel="icon" href="/static/favicon.png" type="image/png">
 <style>
+.modal-head .cm-date{flex:0 0 auto;width:132px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#eaf7f3;border-radius:8px;padding:5px 8px;font-size:12px;margin-right:10px;font-family:inherit;}
+.cm-date::-webkit-calendar-picker-indicator{filter:invert(.8);cursor:pointer;}
 :root{
   --bg:#08090b;
   --card:rgba(255,255,255,.045);
@@ -189,7 +191,7 @@ select option{background:#14171c;color:#fff}
 .modal-box{width:100%;max-width:560px;max-height:82vh;display:flex;flex-direction:column;
   background:#11151a;border:1px solid var(--line);border-radius:18px;padding:18px}
 .modal-head{display:flex;align-items:center;margin-bottom:12px}
-.modal-head h3{font-size:15px;font-weight:700}
+.modal-head h3{font-size:15px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:10px}
 .modal-x{margin-left:auto;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;
   justify-content:center;background:var(--card);cursor:pointer;color:var(--muted);font-size:16px}
 .modal-tools{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
@@ -462,6 +464,7 @@ select option{background:#14171c;color:#fff}
   <div class="modal-box wide">
     <div class="modal-head">
       <h3 id="cmTitle">班级管理</h3>
+      <input type="date" id="cmDate" class="cm-date" title="切换日期">
       <div class="modal-x" onclick="closeClsMgr()">✕</div>
     </div>
     <div class="modal-body">
@@ -882,7 +885,8 @@ async function openClsMgr(cid, date){
         if (st) CM.state[st.id] = a.type;
       });
     }
-    $('cmTitle').textContent = (data.class.class_name||'班级') + ' · ' + date;
+    $('cmTitle').textContent = data.class.class_name||'班级';
+    if ($('cmDate')) $('cmDate').value = date;
     $('cmShould').textContent = CM.should;
     $('cmActual').value = rep ? rep.actual_count : CM.should;
     $('cmNote').value = rep ? (rep.note||'') : '';
@@ -933,6 +937,13 @@ $('cmAllNormal').onclick = ()=>{
 
 function closeClsMgr(){ $('clsModal').classList.remove('on'); }
 
+if ($('cmDate')) $('cmDate').onchange = ()=>{
+  if (!CM.cid) return;
+  const d = $('cmDate').value;
+  if (!d) return;
+  openClsMgr(CM.cid, d);
+};
+
 async function cmSubmit(status){
   const abnormal = CM.students.filter(s=>CM.state[s.id] && CM.state[s.id]!=='正常')
     .map(s=>({name:s.name, type:CM.state[s.id]}));
@@ -949,6 +960,7 @@ async function cmSubmit(status){
     toast(status==='none' ? '已撤销上报' : '已保存');
     closeClsMgr();
     await loadBoard();
+    if ($('p-admin') && $('p-admin').classList.contains('on')) loadAdmin();
   }catch(e){ toast(e.message); }
   finally{ btn.disabled=false; btn.textContent='保存'; }
 }
@@ -1045,6 +1057,7 @@ async function loadAdmin(){
         </div>
       </div>
       <div class="cls-actions">
+        <button class="btn sm primary" data-rep="${c.id}">上报状态</button>
         <button class="btn sm" data-roster="${c.id}">名册${c.student_count?' '+c.student_count:''}</button>
         ${has?'':`<button class="btn sm" data-tutor="${c.id}">设学委</button>`}
         <button class="btn sm danger" data-del="${c.id}">删除</button>
@@ -1052,6 +1065,7 @@ async function loadAdmin(){
     </div>`;
   }).join('');
 
+  $('adminList').querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>openClsMgr(b.dataset.rep, today()));
   $('adminList').querySelectorAll('[data-roster]').forEach(b=>b.onclick=()=>openRoster(b.dataset.roster));
   $('adminList').querySelectorAll('[data-tutor]').forEach(b=>b.onclick=()=>openTutor(b.dataset.tutor));
   $('adminList').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
