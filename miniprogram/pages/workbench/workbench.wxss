@@ -11,9 +11,9 @@ page {
   display: flex;
   align-items: center;
   padding: 32rpx 28rpx;
-  background: linear-gradient(135deg, rgba(212,175,110,0.3) 0%, rgba(212,175,110,0.3) 100%);
+  background: linear-gradient(135deg, rgba(30, 136, 229, 0.92) 0%, rgba(21, 101, 192, 0.88) 100%);
   border: none;
-  box-shadow: 0 12rpx 32rpx rgba(212,175,110,0.28);
+  box-shadow: 0 12rpx 32rpx rgba(25, 118, 210, 0.28);
 }
 
 .hero-avatar {
@@ -22,7 +22,7 @@ page {
   border-radius: 32rpx;
   background: rgba(255, 255, 255, 0.24);
   border: 1rpx solid var(--card-bd);
-  color: #f2eee6;
+  color: #fff;
   font-size: 40rpx;
   font-weight: 600;
   display: flex;
@@ -38,20 +38,20 @@ page {
 }
 
 .hero-hi {
-  color: #f2eee6;
+  color: #fff;
   font-size: 34rpx;
   font-weight: 600;
   letter-spacing: 1rpx;
 }
 
 .hero-sub {
-  color: rgba(242,238,230,0.82);
+  color: rgba(255, 255, 255, 0.82);
   font-size: 24rpx;
   margin-top: 8rpx;
 }
 
 .hero-badge {
-  color: rgba(242,238,230,0.55);
+  color: rgba(255, 255, 255, 0.55);
   font-size: 22rpx;
   letter-spacing: 4rpx;
   writing-mode: vertical-rl;
@@ -96,7 +96,7 @@ page {
 }
 
 .notice-warn .notice-body {
-  color: #c0a483;
+  color: #8d5b1e;
 }
 
 /* 概览 */
@@ -116,7 +116,7 @@ page {
   border-radius: 24rpx;
   padding: 22rpx 8rpx;
   text-align: center;
-  box-shadow: 0 8rpx 24rpx rgba(212,175,110,0.16);
+  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.08);
 }
 
 .stat-num {
@@ -160,7 +160,7 @@ page {
   border-radius: 28rpx;
   padding: 26rpx 12rpx 22rpx;
   text-align: center;
-  box-shadow: 0 8rpx 24rpx rgba(212,175,110,0.16);
+  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.08);
 }
 
 .grid-item:active {
@@ -177,14 +177,14 @@ page {
   font-size: 36rpx;
 }
 
-.c-blue    { background: rgba(212,175,110,0.16); }
+.c-blue    { background: rgba(30, 136, 229, 0.14); }
 .c-orange  { background: var(--warn-soft); }
 .c-green   { background: rgba(67, 160, 71, 0.15); }
 .c-purple  { background: rgba(142, 36, 170, 0.13); }
-.c-cyan    { background: rgba(212,175,110,0.16); }
-.c-indigo  { background: rgba(212,175,110,0.16); }
+.c-cyan    { background: rgba(0, 172, 193, 0.14); }
+.c-indigo  { background: rgba(57, 73, 171, 0.13); }
 .c-amber   { background: rgba(245, 158, 11, 0.16); }
-.c-sky     { background: rgba(212,175,110,0.16); }
+.c-sky     { background: rgba(2, 136, 209, 0.14); }
 
 .grid-label {
   font-size: 25rpx;
@@ -220,7 +220,7 @@ page {
   padding: 26rpx 0;
   font-size: 27rpx;
   color: var(--brand);
-  box-shadow: 0 8rpx 24rpx rgba(212,175,110,0.16);
+  box-shadow: 0 8rpx 24rpx rgba(25, 118, 210, 0.08);
 }
 
 .quick-icon {
@@ -257,11 +257,11 @@ page {
   height: 104rpx;
   border-radius: 52rpx;
   background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
-  color:#1a1510;
+  color: #fff;
   font-size: 52rpx;
   line-height: 100rpx;
   text-align: center;
-  box-shadow: 0 10rpx 28rpx rgba(212,175,110,0.3);
+  box-shadow: 0 10rpx 28rpx rgba(21, 101, 192, 0.36);
   z-index: 900;
 }
 
@@ -287,7 +287,7 @@ page {
   backdrop-filter: blur(30rpx);
   border-radius: 36rpx 36rpx 0 0;
   padding-bottom: calc(env(safe-area-inset-bottom) + 16rpx);
-  box-shadow: 0 -12rpx 40rpx rgba(0,0,0,0.22);
+  box-shadow: 0 -12rpx 40rpx rgba(16, 32, 52, 0.18);
 }
 
 .sheet-head {
@@ -396,12 +396,12 @@ page {
   flex: 1.6;
   text-align: center;
   font-size: 28rpx;
-  color:#1a1510;
+  color: #fff;
   font-weight: 600;
   background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   border-radius: 44rpx;
   padding: 22rpx 0;
-  box-shadow: 0 8rpx 20rpx rgba(212,175,110,0.3);
+  box-shadow: 0 8rpx 20rpx rgba(21, 101, 192, 0.3);
 }
 
 .btn-dis {
@@ -444,7 +444,7 @@ page {
   line-height: 1.65;
   color: var(--t1);
   background: var(--card-strong);
-  border: 1rpx solid rgba(212,175,110,0.16);
+  border: 1rpx solid rgba(25, 118, 210, 0.12);
   border-radius: 18rpx;
 }
 
@@ -489,7 +489,7 @@ page {
 
 .service-sub {
   font-size: 22rpx;
-  color: #a4aebb;
+  color: #8b98a9;
 }
 
 .service-go {

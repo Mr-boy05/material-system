@@ -1,10 +1,10 @@
 page {
-  background: #0b0b0c;
+  background: #0d1f33;
 }
 
 .dash {
   min-height: 100vh;
-  background: radial-gradient(circle at 12% 0%, #8a6c3a 0%, #0b0b0c 46%, #0a1828 100%);
+  background: radial-gradient(circle at 12% 0%, #143a5e 0%, #0d1f33 46%, #0a1828 100%);
   padding: 20rpx 24rpx 70rpx;
   box-sizing: border-box;
 }
@@ -22,7 +22,7 @@ page {
 
 .dh-sub {
   font-size: 18rpx;
-  color: rgba(212,175,110,0.3);
+  color: rgba(122, 190, 255, 0.55);
   letter-spacing: 3rpx;
   margin-top: 10rpx;
 }
@@ -37,8 +37,8 @@ page {
 .kpi {
   width: calc((100% - 16rpx) / 2);
   box-sizing: border-box;
-  background: linear-gradient(160deg, rgba(212,175,110,0.3), rgba(20, 52, 84, 0.5));
-  border: 1rpx solid rgba(212,175,110,0.22);
+  background: linear-gradient(160deg, rgba(38, 96, 150, 0.42), rgba(20, 52, 84, 0.5));
+  border: 1rpx solid rgba(90, 170, 255, 0.22);
   border-radius: 24rpx;
   padding: 26rpx 24rpx;
 }
@@ -46,17 +46,17 @@ page {
 .kpi-num {
   font-size: 52rpx;
   font-weight: 700;
-  color: #e8cd97;
+  color: #6fc3ff;
   line-height: 1.1;
   letter-spacing: 1rpx;
 }
 
 .k-cyan { color: #4ee0c8; }
-.k-orange { color: #e0ae6a; }
+.k-orange { color: #ffb74d; }
 
 .kpi-lb {
   font-size: 21rpx;
-  color: rgba(212,175,110,0.3);
+  color: rgba(180, 214, 245, 0.62);
   margin-top: 8rpx;
   letter-spacing: 1rpx;
 }
@@ -64,8 +64,8 @@ page {
 /* 面板 */
 .panel {
   margin-top: 22rpx;
-  background: rgba(212,175,110,0.3);
-  border: 1rpx solid rgba(212,175,110,0.16);
+  background: rgba(24, 58, 92, 0.42);
+  border: 1rpx solid rgba(90, 170, 255, 0.16);
   border-radius: 24rpx;
   padding: 26rpx 24rpx;
 }
@@ -79,14 +79,14 @@ page {
 
 .panel-title {
   font-size: 25rpx;
-  color: #e8cd97;
+  color: #cfe6ff;
   font-weight: 600;
   letter-spacing: 1rpx;
 }
 
 .panel-tag {
   font-size: 18rpx;
-  color: rgba(212,175,110,0.3);
+  color: rgba(150, 195, 235, 0.5);
 }
 
 /* 趋势 */
@@ -108,20 +108,20 @@ page {
 
 .tr-num {
   font-size: 18rpx;
-  color: #e8cd97;
+  color: #7abfff;
   margin-bottom: 6rpx;
 }
 
 .tr-bar {
   width: 34rpx;
   border-radius: 10rpx 10rpx 4rpx 4rpx;
-  background: linear-gradient(180deg, #c9a566, var(--brand-deep));
-  box-shadow: 0 0 16rpx rgba(212,175,110,0.3);
+  background: linear-gradient(180deg, #4fc3f7, var(--brand-deep));
+  box-shadow: 0 0 16rpx rgba(79, 195, 247, 0.35);
 }
 
 .tr-date {
   font-size: 18rpx;
-  color: rgba(212,175,110,0.3);
+  color: rgba(150, 195, 235, 0.55);
   margin-top: 12rpx;
 }
 
@@ -139,7 +139,7 @@ page {
 }
 
 .bar-ok  { background: linear-gradient(90deg, var(--teal), var(--teal)); }
-.bar-low { background: linear-gradient(90deg, rgba(249,168,37,.16), rgba(255,255,255,.06)); }
+.bar-low { background: linear-gradient(90deg, #f9a825, #ffca28); }
 .bar-out { background: linear-gradient(90deg, var(--danger), #ef6c60); }
 
 .stock-legend {
@@ -163,18 +163,18 @@ page {
 
 .sl-lb {
   font-size: 19rpx;
-  color: rgba(212,175,110,0.3);
+  color: rgba(180, 214, 245, 0.7);
 }
 
 .sl-num {
   font-size: 22rpx;
-  color: #e8cd97;
+  color: #dceeff;
   font-weight: 600;
 }
 
 .sl-pct {
   font-size: 17rpx;
-  color: rgba(212,175,110,0.3);
+  color: rgba(150, 195, 235, 0.45);
 }
 
 /* 横向条 */
@@ -187,7 +187,7 @@ page {
 .hb-name {
   width: 150rpx;
   font-size: 21rpx;
-  color: rgba(212,175,110,0.3);
+  color: rgba(190, 220, 248, 0.78);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -205,7 +205,7 @@ page {
 .hb-fill {
   height: 100%;
   border-radius: 8rpx;
-  background: linear-gradient(90deg, var(--brand-2), #c9a566);
+  background: linear-gradient(90deg, var(--brand-2), #64b5f6);
 }
 
 .hb-fill2 {
@@ -216,7 +216,7 @@ page {
   width: 56rpx;
   text-align: right;
   font-size: 21rpx;
-  color: #e8cd97;
+  color: #9fd2ff;
 }
 
 /* 运营 */
@@ -235,20 +235,20 @@ page {
   display: block;
   font-size: 34rpx;
   font-weight: 700;
-  color: #e8cd97;
+  color: #7abfff;
 }
 
 .op-l {
   display: block;
   font-size: 19rpx;
-  color: rgba(212,175,110,0.3);
+  color: rgba(180, 214, 245, 0.6);
   margin-top: 6rpx;
 }
 
 .dash-foot {
   text-align: center;
   font-size: 18rpx;
-  color: rgba(212,175,110,0.3);
+  color: rgba(120, 165, 210, 0.4);
   margin-top: 34rpx;
   letter-spacing: 2rpx;
 }
@@ -257,23 +257,23 @@ page {
 .cov { padding: 4rpx 0 12rpx; }
 .cov-bar {
   height: 14rpx; border-radius: 999rpx;
-  background: rgba(212,175,110,0.16);
+  background: rgba(25, 118, 210, .12);
   overflow: hidden;
 }
 .cov-in {
   height: 100%; border-radius: 999rpx;
-  background: linear-gradient(90deg, #8a6c3a, #c9a566);
+  background: linear-gradient(90deg, #1976d2, #4fc3f7);
   transition: width .6s ease;
 }
 .cov-txt {
   display: flex; align-items: center; justify-content: space-between;
-  font-size: 21rpx; color: #a89f92; margin-top: 10rpx;
+  font-size: 21rpx; color: #607d8b; margin-top: 10rpx;
 }
-.cov-miss { color: #e0ae6a; }
-.hb-fill3 { background: linear-gradient(90deg, #00897b, rgba(255,255,255,.06)); }
-.p-tip { font-size: 19rpx; color: #6f675d; margin-top: 12rpx; line-height: 1.5; }
+.cov-miss { color: #ef6c00; }
+.hb-fill3 { background: linear-gradient(90deg, #00897b, #69f0ae); }
+.p-tip { font-size: 19rpx; color: #b0bec5; margin-top: 12rpx; line-height: 1.5; }
 
 @media (prefers-color-scheme: dark) {
   .cov-bar { background: rgba(255, 255, 255, .12); }
-  .cov-txt { color: #8a8377; }
+  .cov-txt { color: #90a4ae; }
 }

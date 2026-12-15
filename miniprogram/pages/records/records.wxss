@@ -75,7 +75,7 @@ page {
   background: var(--card-strong);
   color: var(--brand);
   font-weight: 600;
-  box-shadow: 0 4rpx 14rpx rgba(212,175,110,0.16);
+  box-shadow: 0 4rpx 14rpx rgba(25, 118, 210, 0.12);
 }
 
 .rec-del {

@@ -125,7 +125,7 @@
 
 .cab-qr:active {
   transform: scale(0.97);
-  background: rgba(212,175,110,0.18);
+  background: rgba(25, 118, 210, 0.18);
 }
 
 .cab-qr-ico {
@@ -146,7 +146,7 @@
   font-size: 25rpx;
   font-weight: 600;
   letter-spacing: 2rpx;
-  color: #f2eee6;
+  color: #fff;
   background: #e5484d;
 }
 
@@ -175,11 +175,11 @@
   height: 104rpx;
   border-radius: 52rpx;
   background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
-  color:#1a1510;
+  color: #fff;
   font-size: 52rpx;
   line-height: 100rpx;
   text-align: center;
-  box-shadow: 0 10rpx 28rpx rgba(212,175,110,0.3);
+  box-shadow: 0 10rpx 28rpx rgba(21, 101, 192, 0.36);
   z-index: 900;
 }
 
@@ -205,7 +205,7 @@
   backdrop-filter: blur(30rpx);
   border-radius: 36rpx 36rpx 0 0;
   padding-bottom: calc(env(safe-area-inset-bottom) + 16rpx);
-  box-shadow: 0 -12rpx 40rpx rgba(0,0,0,0.22);
+  box-shadow: 0 -12rpx 40rpx rgba(16, 32, 52, 0.18);
 }
 
 .sheet-head {
@@ -321,12 +321,12 @@
   flex: 1.6;
   text-align: center;
   font-size: 28rpx;
-  color:#1a1510;
+  color: #fff;
   font-weight: 600;
   background: linear-gradient(135deg, var(--brand-2), var(--brand-deep));
   border-radius: 44rpx;
   padding: 22rpx 0;
-  box-shadow: 0 8rpx 20rpx rgba(212,175,110,0.3);
+  box-shadow: 0 8rpx 20rpx rgba(21, 101, 192, 0.3);
 }
 
 .btn-dis {
