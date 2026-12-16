@@ -44,6 +44,13 @@
         <view class="q-d">实时数据看板</view>
       </view>
     </view>
+    <view class="q-btn q-exp" bindtap="openExport">
+      <text class="q-ico">📥</text>
+      <view class="q-txt">
+        <view class="q-t">导出数据</view>
+        <view class="q-d">默认按辅导员分类</view>
+      </view>
+    </view>
     <view class="q-btn q-mgr" bindtap="goManage" wx:if="{{isAdmin}}">
       <text class="q-ico">🛠️</text>
       <view class="q-txt">
@@ -58,7 +65,7 @@
         <view class="q-d">按天查缺勤</view>
       </view>
     </view>
-    <button class="q-btn q-share" open-type="share">
+    <button class="q-btn q-share {{!isAdmin ? 'q-wide' : ''}}" open-type="share">
       <text class="q-ico">📤</text>
       <view class="q-txt">
         <view class="q-t">分享</view>
@@ -125,6 +132,52 @@
   </block>
 
   <view class="foot-tip">数据来自学委上报 · 每日 {{deadline || '08:00'}} 截止，超时记为迟报，补报往日记为补报</view>
+</view>
+
+<!-- 导出数据 -->
+<view class="mask" wx:if="{{showExp}}" bindtap="closeExp"></view>
+<view class="sheet" wx:if="{{showExp}}" catchtap="noop">
+  <view class="sheet-head">
+    <text class="sheet-title">导出考勤数据</text>
+    <text class="sheet-close" bindtap="closeExp">✕</text>
+  </view>
+  <view class="sheet-body">
+    <view class="xp-lb">时间范围</view>
+    <view class="xp-chips">
+      <view class="xp-chip {{expRange==='today'?'on':''}}" data-r="today" bindtap="pickRange">今日</view>
+      <view class="xp-chip {{expRange==='week'?'on':''}}" data-r="week" bindtap="pickRange">近 7 天</view>
+      <view class="xp-chip {{expRange==='month'?'on':''}}" data-r="month" bindtap="pickRange">本月</view>
+      <view class="xp-chip {{expRange==='custom'?'on':''}}" data-r="custom" bindtap="pickRange">自定义</view>
+    </view>
+    <view class="xp-dates" wx:if="{{expRange==='custom'}}">
+      <picker mode="date" value="{{expStart}}" end="{{maxDate}}" bindchange="onExpStart">
+        <view class="xp-date">{{expStart}} ▾</view>
+      </picker>
+      <text class="xp-sep">至</text>
+      <picker mode="date" value="{{expEnd}}" start="{{expStart}}" end="{{maxDate}}" bindchange="onExpEnd">
+        <view class="xp-date">{{expEnd}} ▾</view>
+      </picker>
+    </view>
+    <view class="xp-range" wx:else>{{expStart}} 至 {{expEnd}}</view>
+
+    <view class="xp-lb">分类方式</view>
+    <view class="xp-chips trio">
+      <view class="xp-chip {{expGroup==='counselor'?'on':''}}" data-g="counselor" bindtap="pickGroup">辅导员</view>
+      <view class="xp-chip {{expGroup==='grade'?'on':''}}" data-g="grade" bindtap="pickGroup">年级</view>
+      <view class="xp-chip {{expGroup==='class'?'on':''}}" data-g="class" bindtap="pickGroup">班级</view>
+    </view>
+
+    <view class="xp-preview">
+      <view class="xp-pv"><text class="xp-pv-k">汇总</text><text class="xp-pv-v">按{{expGroupName}}统计出勤率与上报状态</text></view>
+      <view class="xp-pv"><text class="xp-pv-k">班级明细</text><text class="xp-pv-v">每天每班的应到 / 实到 / 异常</text></view>
+      <view class="xp-pv"><text class="xp-pv-k">异常人员</text><text class="xp-pv-v">缺勤、请假、迟到逐个列名</text></view>
+    </view>
+    <view class="sheet-tip">导出为 Excel，打开后可直接转发给身边人或保存到手机。</view>
+  </view>
+  <view class="sheet-actions">
+    <view class="btn-cancel" bindtap="closeExp">取消</view>
+    <view class="btn-ok {{expBusy?'off':''}}" bindtap="doExport">{{expBusy?'生成中…':'导出 Excel'}}</view>
+  </view>
 </view>
 
 <!-- 设学委 -->

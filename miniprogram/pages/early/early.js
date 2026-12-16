@@ -1,10 +1,19 @@
 const { request } = require('../../utils/request')
+const { BASE_URL } = require('../../config')
 const { sharePage, timelinePage } = require('../../utils/share')
 
 function pad(n) { return n < 10 ? '0' + n : '' + n }
 function today() {
   const d = new Date()
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+}
+function fmtDate(d) {
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+}
+function addDays(base, n) {
+  const d = new Date(base.getTime())
+  d.setDate(d.getDate() + n)
+  return d
 }
 
 Page({
@@ -36,6 +45,15 @@ Page({
     showTutor: false,
     tutorSaving: false,
     tutorForm: { class_id: '', class_name: '', name: '', username: '', password: '' },
+
+    // 导出
+    showExp: false,
+    expRange: 'week',
+    expGroup: 'counselor',
+    expGroupName: '辅导员',
+    expStart: '',
+    expEnd: '',
+    expBusy: false,
 
     // 重置密码
     showPwd: false,
@@ -407,6 +425,108 @@ Page({
     }).catch(err => {
       this.setData({ pwdSaving: false })
       wx.showToast({ title: (err && err.message) || '重置失败', icon: 'none' })
+    })
+  },
+
+  // ---------- 导出数据 ----------
+  calcRange(kind) {
+    const now = new Date()
+    if (kind === 'today') {
+      const t = fmtDate(now)
+      return { start: t, end: t }
+    }
+    if (kind === 'month') {
+      const first = new Date(now.getFullYear(), now.getMonth(), 1)
+      return { start: fmtDate(first), end: fmtDate(now) }
+    }
+    return { start: fmtDate(addDays(now, -6)), end: fmtDate(now) }
+  },
+
+  openExport() {
+    const kind = this.data.expRange === 'custom' ? 'week' : this.data.expRange
+    const r = this.calcRange(kind)
+    this.setData({ showExp: true, expBusy: false, expRange: kind, expStart: r.start, expEnd: r.end })
+  },
+
+  closeExp() {
+    if (this.data.expBusy) return
+    this.setData({ showExp: false })
+  },
+
+  pickRange(e) {
+    const kind = e.currentTarget.dataset.r
+    const patch = { expRange: kind }
+    if (kind !== 'custom') {
+      const r = this.calcRange(kind)
+      patch.expStart = r.start
+      patch.expEnd = r.end
+    }
+    this.setData(patch)
+  },
+
+  onExpStart(e) {
+    const v = e.detail.value
+    this.setData({ expStart: v, expEnd: (v > this.data.expEnd) ? v : this.data.expEnd })
+  },
+
+  onExpEnd(e) {
+    this.setData({ expEnd: e.detail.value })
+  },
+
+  pickGroup(e) {
+    const g = e.currentTarget.dataset.g
+    const names = { counselor: '辅导员', grade: '年级', class: '班级' }
+    this.setData({ expGroup: g, expGroupName: names[g] || '辅导员' })
+  },
+
+  doExport() {
+    if (this.data.expBusy) return
+    const start = this.data.expStart
+    const end = this.data.expEnd
+    if (!start || !end) {
+      wx.showToast({ title: '请选择时间范围', icon: 'none' })
+      return
+    }
+    if (start > end) {
+      wx.showToast({ title: '开始日期不能晚于结束', icon: 'none' })
+      return
+    }
+    const token = wx.getStorageSync('token')
+    if (!token) {
+      wx.reLaunch({ url: '/pages/login/login' })
+      return
+    }
+    const url = BASE_URL + '/api/early/export?start=' + encodeURIComponent(start) +
+      '&end=' + encodeURIComponent(end) + '&group=' + this.data.expGroup
+
+    this.setData({ expBusy: true })
+    wx.showLoading({ title: '正在生成…', mask: true })
+    wx.downloadFile({
+      url: url,
+      header: { Authorization: 'Bearer ' + token },
+      timeout: 60000,
+      success: (res) => {
+        wx.hideLoading()
+        this.setData({ expBusy: false })
+        if (res.statusCode !== 200) {
+          const msg = res.statusCode === 401 ? '登录已过期，请重新登录'
+            : ('导出失败（' + res.statusCode + '）')
+          wx.showToast({ title: msg, icon: 'none' })
+          return
+        }
+        wx.openDocument({
+          filePath: res.tempFilePath,
+          fileType: 'xlsx',
+          showMenu: true,
+          success: () => { this.setData({ showExp: false }) },
+          fail: () => wx.showToast({ title: '文件打开失败，请重试', icon: 'none' })
+        })
+      },
+      fail: () => {
+        wx.hideLoading()
+        this.setData({ expBusy: false })
+        wx.showToast({ title: '下载失败，请检查网络', icon: 'none' })
+      }
     })
   },
 

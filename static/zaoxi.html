@@ -269,6 +269,15 @@ select option{background:#14171c;color:#fff}
 .cm-foot{display:flex;gap:8px;margin-top:16px}
 .cm-foot .btn{flex:1;text-align:center}
 .modal-box.wide{max-width:640px}
+.exp-btn{border:none;background:linear-gradient(135deg,#10b981,#22d3ee);color:#04121f;font-weight:700;
+  padding:8px 14px;border-radius:9px;font-size:12.5px;cursor:pointer;white-space:nowrap;
+  box-shadow:0 0 16px rgba(16,185,129,.28)}
+.exp-btn:hover{filter:brightness(1.08)}
+.exp-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.exp-quick .btn.on{background:linear-gradient(135deg,#10b981,#22d3ee);color:#04121f;border:none;font-weight:700}
+.exp-note{font-size:12px;color:var(--muted);line-height:1.7;margin:14px 0 4px}
+.exp-note b{color:#6ee7b7;font-weight:600}
+@media (max-width:520px){ .exp-btn{font-size:11.5px;padding:7px 10px} }
 .cm-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
 @media (max-width:720px){
   .kpi-row{grid-template-columns:1fr 1fr}
@@ -281,6 +290,7 @@ select option{background:#14171c;color:#fff}
   <div class="top">
     <a class="back" href="/" title="返回主站">←</a>
     <h1>重庆超大城市数字化治理学院<span class="sub">早自习出勤记录</span></h1>
+    <button class="exp-btn" id="btnExport">📥 导出数据</button>
     <a class="top-link" id="lnkDash" href="/dashboard#early">📊 全院数据大屏</a>
     <div class="who" id="who"></div>
   </div>
@@ -544,6 +554,42 @@ select option{background:#14171c;color:#fff}
   </div>
 </div>
 
+<div class="modal" id="expModal">
+  <div class="modal-box" style="max-width:520px">
+    <div class="modal-head">
+      <h3>导出早自习数据</h3>
+      <div class="modal-x" onclick="closeExport()">×</div>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>时间范围</label>
+        <div class="exp-quick" id="expQuick">
+          <button class="btn sm" data-r="today">今日</button>
+          <button class="btn sm on" data-r="week">近 7 天</button>
+          <button class="btn sm" data-r="month">本月</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="field"><label>开始日期</label><input type="date" id="expStart"></div>
+        <div class="field"><label>结束日期</label><input type="date" id="expEnd"></div>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label>分类方式</label>
+        <div class="exp-quick" id="expGroup">
+          <button class="btn sm on" data-g="counselor">按辅导员</button>
+          <button class="btn sm" data-g="grade">按年级</button>
+          <button class="btn sm" data-g="class">按班级</button>
+        </div>
+      </div>
+      <div class="exp-note">
+        导出内容：<b>汇总</b>（出勤率 / 迟报 / 未报）、<b>班级明细</b>（每天每班）、<b>异常人员</b>（缺勤、请假、迟到逐个列名）。
+        默认按辅导员分类，出勤率只统计已上报班级。
+      </div>
+      <button class="btn primary" id="btnExpGo" style="width:100%;padding:13px;margin-top:10px">导出 Excel</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="planModal">
   <div class="modal-box" style="max-height:84vh;overflow:auto">
     <div class="modal-head">
@@ -588,6 +634,79 @@ async function api(path, opt={}){
   if (!r.ok) throw new Error(data.detail || data.message || ('请求失败 '+r.status));
   return data;
 }
+
+/* ---------- 导出数据 ---------- */
+let EXP_GROUP = 'counselor';
+const expFmt = d => {
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+};
+function closeExport(){ $('expModal').classList.remove('on'); }
+function openExport(){
+  const now = new Date();
+  const s0 = new Date(now); s0.setDate(s0.getDate() - 6);
+  $('expStart').value = expFmt(s0);
+  $('expEnd').value = expFmt(now);
+  document.querySelectorAll('#expQuick .btn').forEach(b => b.classList.toggle('on', b.dataset.r === 'week'));
+  EXP_GROUP = 'counselor';
+  document.querySelectorAll('#expGroup .btn').forEach(b => b.classList.toggle('on', b.dataset.g === EXP_GROUP));
+  $('expModal').classList.add('on');
+}
+document.querySelectorAll('#expQuick .btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#expQuick .btn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    const now = new Date();
+    let st = new Date(now);
+    if (b.dataset.r === 'today') { /* 今天 */ }
+    else if (b.dataset.r === 'week') { st.setDate(st.getDate() - 6); }
+    else if (b.dataset.r === 'month') { st = new Date(now.getFullYear(), now.getMonth(), 1); }
+    $('expStart').value = expFmt(st);
+    $('expEnd').value = expFmt(now);
+  };
+});
+document.querySelectorAll('#expGroup .btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#expGroup .btn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    EXP_GROUP = b.dataset.g;
+  };
+});
+async function doExport(){
+  const st = $('expStart').value, en = $('expEnd').value;
+  if (!st || !en) { alert('请选择时间范围'); return; }
+  if (st > en) { alert('开始日期不能晚于结束日期'); return; }
+  const btn = $('btnExpGo'), old = btn.textContent;
+  btn.disabled = true; btn.textContent = '生成中…';
+  try {
+    const r = await fetch(API + '/api/early/export?start=' + encodeURIComponent(st) +
+      '&end=' + encodeURIComponent(en) + '&group=' + EXP_GROUP,
+      { headers: { Authorization: 'Bearer ' + TOKEN } });
+    if (!r.ok) {
+      let msg = '导出失败（' + r.status + '）';
+      try { const j = await r.json(); if (j.detail) msg = j.detail; } catch (e) {}
+      throw new Error(msg);
+    }
+    const blob = await r.blob();
+    const cd = r.headers.get('Content-Disposition') || '';
+    let name = '早自习考勤.xlsx';
+    const m = cd.match(/filename\*=UTF-8''([^;]+)/i);
+    if (m) { try { name = decodeURIComponent(m[1]); } catch (e) {} }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    closeExport();
+  } catch (err) {
+    alert(err.message || '导出失败，请稍后重试');
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+$('btnExport').onclick = openExport;
+$('btnExpGo').onclick = doExport;
 
 /* ---------- 初始化 ---------- */
 function buildTabs(){

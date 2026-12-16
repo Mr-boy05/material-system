@@ -124,8 +124,8 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.41.0"
-VERSION_DATE = "2026-12-15"
+VERSION = "3.42.0"
+VERSION_DATE = "2026-12-16"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
 def load_env():
@@ -5387,6 +5387,341 @@ def early_trend_all(days: int = 14, conn=Depends(get_db), user=Depends(get_curre
             "rate": round(actual * 100.0 / should, 1) if should else None,
         })
     return out
+
+
+# ==================== 早自习 · 数据导出 ====================
+EARLY_EXPORT_GROUPS = {"counselor": "辅导员", "grade": "年级", "class": "班级", "date": "日期"}
+_EARLY_WEEK_CN = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+_EARLY_STATUS_COLOR = {
+    "正常": ("E9F7EF", "1B7A46"),
+    "迟报": ("FFF4E5", "B45309"),
+    "补报": ("E8F1FE", "1D4ED8"),
+    "未上报": ("FDECEC", "B42318"),
+}
+
+
+def _early_ab_list(raw):
+    """把 early_reports.abnormal 的 JSON 解析成 [{name,type}]，脏数据一律丢弃。"""
+    try:
+        data = json.loads(raw or "[]")
+    except Exception:
+        return []
+    if not isinstance(data, list):
+        return []
+    out = []
+    for a in data:
+        if isinstance(a, dict):
+            nm = str(a.get("name") or "").strip()
+            tp = str(a.get("type") or "").strip() or "缺勤"
+            if nm:
+                out.append({"name": nm, "type": tp})
+    return out
+
+
+@app.get("/api/early/export")
+def early_export(start: str = "", end: str = "", group: str = "counselor",
+                 class_id: str = "", conn=Depends(get_db), user=Depends(get_current_user)):
+    """导出早自习考勤 Excel：默认按辅导员分类，可切换年级 / 班级 / 日期。"""
+    if user["role"] == "class_admin":
+        class_id = user["class_id"] or ""
+        if not class_id:
+            raise HTTPException(status_code=400, detail="该账号尚未绑定班级")
+
+    grp = (group or "counselor").strip().lower()
+    if grp not in EARLY_EXPORT_GROUPS:
+        grp = "counselor"
+
+    try:
+        e_day = datetime.strptime((end or "").strip()[:10], "%Y-%m-%d").date()
+    except Exception:
+        e_day = datetime.now().date()
+    try:
+        s_day = datetime.strptime((start or "").strip()[:10], "%Y-%m-%d").date()
+    except Exception:
+        s_day = e_day - timedelta(days=6)
+    if s_day > e_day:
+        s_day, e_day = e_day, s_day
+    if (e_day - s_day).days > 366:
+        s_day = e_day - timedelta(days=366)
+    start_s = s_day.strftime("%Y-%m-%d")
+    end_s = e_day.strftime("%Y-%m-%d")
+
+    cur = conn.cursor()
+    if class_id:
+        cur.execute("SELECT * FROM early_classes WHERE id = ?", (class_id,))
+        one = cur.fetchone()
+        classes = {one["id"]: dict(one)} if one else {}
+    else:
+        cur.execute("SELECT * FROM early_classes ORDER BY grade DESC, class_name ASC")
+        classes = {c["id"]: dict(c) for c in cur.fetchall()}
+
+    where = ["r.report_date >= ?", "r.report_date <= ?"]
+    params = [start_s, end_s]
+    if class_id:
+        where.append("r.class_id = ?")
+        params.append(class_id)
+    cur.execute(
+        "SELECT r.*, c.class_name, c.grade, c.major, c.counselor, c.headcount "
+        "FROM early_reports r LEFT JOIN early_classes c ON c.id = r.class_id "
+        "WHERE " + " AND ".join(where) + " "
+        "ORDER BY r.report_date ASC, c.grade DESC, c.class_name ASC",
+        params,
+    )
+    reports = [dict(x) for x in cur.fetchall()]
+    rmap = {(r["report_date"], r["class_id"]): r for r in reports}
+
+    # 只铺「当天有人上报」的日期，避免周末 / 假期导出一堆无意义的未上报行
+    dates = sorted({r["report_date"] for r in reports})
+    today_s = datetime.now().strftime("%Y-%m-%d")
+    if start_s <= today_s <= end_s and today_s not in dates:
+        dates.append(today_s)
+        dates.sort()
+
+    rows = []
+    for d in dates:
+        wd = _EARLY_WEEK_CN[datetime.strptime(d, "%Y-%m-%d").weekday()]
+        for cid, c in classes.items():
+            rep = rmap.get((d, cid))
+            ab = _early_ab_list(rep.get("abnormal")) if rep else []
+            cnt = {"缺勤": 0, "请假": 0, "迟到": 0}
+            for x in ab:
+                if x["type"] in cnt:
+                    cnt[x["type"]] += 1
+                elif "假" in x["type"]:
+                    cnt["请假"] += 1
+            should = (rep.get("should_count") if rep else c.get("headcount")) or 0
+            actual = rep.get("actual_count") if rep else None
+            if not rep:
+                status = "未上报"
+            elif rep.get("is_makeup"):
+                status = "补报"
+            elif rep.get("is_late"):
+                status = "迟报"
+            else:
+                status = "正常"
+            rows.append({
+                "date": d, "week": wd,
+                "grade": (c.get("grade") or "").strip(),
+                "class_name": (c.get("class_name") or "").strip(),
+                "major": (c.get("major") or "").strip(),
+                "counselor": "" if (c.get("counselor") or "").strip() in ("", "__TMP__") else (c.get("counselor") or "").strip(),
+                "should": int(should or 0),
+                "actual": (int(actual) if actual is not None else None),
+                "rate": (round(actual * 100.0 / should, 1) if (rep and should) else None),
+                "status": status,
+                "submitter": (rep.get("submitter_name") if rep else "") or "",
+                "submit_time": (rep.get("updated_at") if rep else "") or "",
+                "abnormal": ab,
+                "absent": cnt["缺勤"], "leave": cnt["请假"], "late_p": cnt["迟到"],
+                "note": (rep.get("note") if rep else "") or "",
+                "cid": cid,
+            })
+
+    def gkey(r):
+        if grp == "counselor":
+            return r["counselor"] or "未设置辅导员"
+        if grp == "grade":
+            return r["grade"] or "未分年级"
+        if grp == "class":
+            return r["class_name"] or "未命名班级"
+        return r["date"]
+
+    agg = {}
+    keys = []
+    for r in rows:
+        k = gkey(r)
+        if k not in agg:
+            agg[k] = {"name": k, "cls": set(), "should_n": 0, "reported": 0,
+                      "normal": 0, "late_n": 0, "makeup": 0, "none": 0,
+                      "should_p": 0, "actual_p": 0, "ab": 0,
+                      "absent": 0, "leave": 0, "late_p": 0}
+            keys.append(k)
+        a = agg[k]
+        a["cls"].add(r["cid"])
+        a["should_n"] += 1
+        if r["status"] == "未上报":
+            a["none"] += 1
+        else:
+            a["reported"] += 1
+            if r["status"] == "正常":
+                a["normal"] += 1
+            elif r["status"] == "迟报":
+                a["late_n"] += 1
+            else:
+                a["makeup"] += 1
+        if r["status"] != "未上报":
+            a["should_p"] += r["should"]
+            if r["actual"] is not None:
+                a["actual_p"] += r["actual"]
+        a["ab"] += len(r["abnormal"])
+        a["absent"] += r["absent"]
+        a["leave"] += r["leave"]
+        a["late_p"] += r["late_p"]
+
+    keys.sort(key=lambda x: (x == "未设置辅导员", x))
+
+    # ---------------- 生成 Excel ----------------
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    thin = Side(style="thin", color="DAE6EE")
+    BD = Border(left=thin, right=thin, top=thin, bottom=thin)
+    HEAD_FILL = PatternFill("solid", fgColor="12415A")
+    HEAD_FONT = Font(name="微软雅黑", size=10, bold=True, color="FFFFFF")
+    BODY_FONT = Font(name="微软雅黑", size=10, color="22333F")
+    MUTE_FONT = Font(name="微软雅黑", size=9, color="6B7F8C")
+    TOTAL_FILL = PatternFill("solid", fgColor="EEF5F9")
+
+    def head(ws, row, cols):
+        for i, t in enumerate(cols, start=1):
+            c = ws.cell(row=row, column=i, value=t)
+            c.fill = HEAD_FILL
+            c.font = HEAD_FONT
+            c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            c.border = BD
+        ws.row_dimensions[row].height = 30
+        ws.freeze_panes = ws.cell(row=row + 1, column=1)
+        ws.auto_filter.ref = "A%d:%s%d" % (row, get_column_letter(len(cols)), row)
+
+    def widths(ws, arr):
+        for i, w in enumerate(arr, start=1):
+            ws.column_dimensions[get_column_letter(i)].width = w
+
+    def body(cell, align="center", bold=False, fill=None, color=None):
+        cell.font = Font(name="微软雅黑", size=10, bold=bold, color=(color or "22333F"))
+        cell.alignment = Alignment(horizontal=align, vertical="center")
+        cell.border = BD
+        if fill:
+            cell.fill = PatternFill("solid", fgColor=fill)
+
+    wb = Workbook()
+
+    # ===== Sheet1 汇总 =====
+    ws1 = wb.active
+    ws1.title = "汇总"
+    cols1 = ["分类", "班级数", "应报次数", "已上报", "正常", "迟报", "补报", "未上报",
+             "应到人次", "实到人次", "出勤率", "异常人次", "缺勤", "请假", "迟到"]
+    ws1.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(cols1))
+    t = ws1.cell(row=1, column=1, value="早自习考勤数据汇总")
+    t.font = Font(name="微软雅黑", size=16, bold=True, color="0E2A38")
+    t.alignment = Alignment(horizontal="left", vertical="center")
+    ws1.row_dimensions[1].height = 32
+
+    ws1.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(cols1))
+    who = user.get("real_name") or user.get("username") or ""
+    sub = ("统计区间：%s ~ %s　|　分类方式：按%s　|　班级数：%d　|　导出人：%s　|　生成时间：%s"
+           "　|　出勤率仅统计已上报班级"
+           % (start_s, end_s, EARLY_EXPORT_GROUPS[grp], len(classes), who,
+              datetime.now().strftime("%Y-%m-%d %H:%M")))
+    c2 = ws1.cell(row=2, column=1, value=sub)
+    c2.font = MUTE_FONT
+    c2.alignment = Alignment(horizontal="left", vertical="center")
+    ws1.row_dimensions[2].height = 20
+
+    head(ws1, 4, cols1)
+    r_i = 5
+    tot = {"cls": set(), "should_n": 0, "reported": 0, "normal": 0, "late_n": 0,
+           "makeup": 0, "none": 0, "should_p": 0, "actual_p": 0, "ab": 0,
+           "absent": 0, "leave": 0, "late_p": 0}
+    for k in keys:
+        a = agg[k]
+        for kk in ("should_n", "reported", "normal", "late_n", "makeup", "none",
+                   "should_p", "actual_p", "ab", "absent", "leave", "late_p"):
+            tot[kk] += a[kk]
+        tot["cls"] |= a["cls"]
+        rate = round(a["actual_p"] * 100.0 / a["should_p"], 1) if a["should_p"] else None
+        vals = [a["name"], len(a["cls"]), a["should_n"], a["reported"], a["normal"],
+                a["late_n"], a["makeup"], a["none"], a["should_p"], a["actual_p"],
+                (rate / 100.0 if rate is not None else None),
+                a["ab"], a["absent"], a["leave"], a["late_p"]]
+        for ci, v in enumerate(vals, start=1):
+            cell = ws1.cell(row=r_i, column=ci, value=v)
+            body(cell, align="left" if ci == 1 else "center")
+            if ci == 11:
+                cell.number_format = "0.0%"
+                if rate is not None and rate < 85:
+                    cell.font = Font(name="微软雅黑", size=10, bold=True, color="B42318")
+        r_i += 1
+
+    rate_all = round(tot["actual_p"] * 100.0 / tot["should_p"], 1) if tot["should_p"] else None
+    vals = ["合计", len(tot["cls"]), tot["should_n"], tot["reported"], tot["normal"],
+            tot["late_n"], tot["makeup"], tot["none"], tot["should_p"], tot["actual_p"],
+            (rate_all / 100.0 if rate_all is not None else None),
+            tot["ab"], tot["absent"], tot["leave"], tot["late_p"]]
+    for ci, v in enumerate(vals, start=1):
+        cell = ws1.cell(row=r_i, column=ci, value=v)
+        body(cell, align="left" if ci == 1 else "center", bold=True, fill="EEF5F9")
+        if ci == 11:
+            cell.number_format = "0.0%"
+    widths(ws1, [22, 9, 11, 10, 9, 9, 9, 10, 11, 11, 10, 11, 9, 9, 9])
+
+    # ===== Sheet2 明细 =====
+    ws2 = wb.create_sheet("班级明细")
+    cols2 = ["日期", "星期", "年级", "班级", "专业", "辅导员", "应到", "实到",
+             "出勤率", "上报状态", "上报人", "上报时间", "异常明细", "备注"]
+    head(ws2, 1, cols2)
+    r_i = 2
+    for r in rows:
+        ab_txt = "、".join("%s(%s)" % (x["name"], x["type"]) for x in r["abnormal"])
+        vals = [r["date"], r["week"], r["grade"], r["class_name"], r["major"], r["counselor"] or "—",
+                r["should"], ("—" if r["actual"] is None else r["actual"]),
+                (r["rate"] / 100.0 if r["rate"] is not None else None),
+                r["status"], r["submitter"], r["submit_time"][:16].replace("T", " "),
+                ab_txt, r["note"]]
+        for ci, v in enumerate(vals, start=1):
+            cell = ws2.cell(row=r_i, column=ci, value=v)
+            body(cell, align="left" if ci in (3, 4, 5, 6, 11, 13, 14) else "center")
+            if ci == 9:
+                cell.number_format = "0.0%"
+                if r["rate"] is not None and r["rate"] < 85:
+                    cell.font = Font(name="微软雅黑", size=10, bold=True, color="B42318")
+            if ci == 10:
+                fill, color = _EARLY_STATUS_COLOR.get(r["status"], ("FFFFFF", "22333F"))
+                cell.fill = PatternFill("solid", fgColor=fill)
+                cell.font = Font(name="微软雅黑", size=10, bold=True, color=color)
+        r_i += 1
+    widths(ws2, [12, 7, 8, 26, 20, 12, 7, 7, 9, 10, 10, 17, 40, 22])
+
+    # ===== Sheet3 异常人员 =====
+    ws3 = wb.create_sheet("异常人员")
+    cols3 = ["日期", "星期", "年级", "班级", "辅导员", "姓名", "类型", "备注"]
+    head(ws3, 1, cols3)
+    r_i = 2
+    for r in rows:
+        for x in r["abnormal"]:
+            vals = [r["date"], r["week"], r["grade"], r["class_name"], r["counselor"] or "—",
+                    x["name"], x["type"], r["note"]]
+            for ci, v in enumerate(vals, start=1):
+                cell = ws3.cell(row=r_i, column=ci, value=v)
+                body(cell, align="left" if ci in (3, 4, 5, 6, 8) else "center")
+                if ci == 7:
+                    fill, color = _EARLY_STATUS_COLOR.get("未上报" if v == "缺勤" else "迟报",
+                                                          ("FFFFFF", "22333F"))
+                    cell.fill = PatternFill("solid", fgColor=fill)
+                    cell.font = Font(name="微软雅黑", size=10, bold=True, color=color)
+            r_i += 1
+    if r_i == 2:
+        ws3.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(cols3))
+        cell = ws3.cell(row=2, column=1, value="该时间段没有登记异常人员")
+        body(cell, align="center")
+    widths(ws3, [12, 7, 8, 26, 12, 12, 9, 24])
+
+    bio = BytesIO()
+    wb.save(bio)
+    bio.seek(0)
+    fname = "早自习考勤_%s_%s_按%s.xlsx" % (start_s, end_s, EARLY_EXPORT_GROUPS[grp])
+    headers = {
+        "Content-Disposition": "attachment; filename=\"early_export_%s_%s.xlsx\"; filename*=UTF-8''%s"
+                               % (start_s, end_s, quote(fname)),
+        "Cache-Control": "no-store",
+    }
+    return StreamingResponse(
+        bio,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers=headers,
+    )
+
 
 
 # ==================== 青春歌舞秀 · 现场投票 ====================
