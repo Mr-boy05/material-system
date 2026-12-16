@@ -654,6 +654,22 @@ async function api(path, opt={}){
 /* ---------- 出勤趋势 ---------- */
 let TREND_DAYS = 14;
 
+function fillNaturalDays(list, days){
+  const m = {};
+  (list || []).forEach(x => { if (x && x.date) m[x.date] = x; });
+  const now = new Date();
+  const res = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+              String(d.getDate()).padStart(2, '0');
+    const hit = m[k];
+    res.push(hit ? { date: k, should: hit.should || 0, actual: hit.actual || 0, rate: hit.rate }
+                 : { date: k, should: 0, actual: 0, rate: null });
+  }
+  return res;
+}
+
 function trendSvg(arr){
   const W = 720, H = 190, PL = 44, PR = 16, PT = 16, PB = 28;
   const iw = W - PL - PR, ih = H - PT - PB, n = arr.length;
@@ -740,7 +756,10 @@ async function loadTrend(){
     } else {
       arr = (await api('/api/early/trend_all?days=' + TREND_DAYS)) || [];
     }
-    if (!arr.length) { box.innerHTML = '<div class="empty">暂无趋势数据</div>'; return; }
+    arr = fillNaturalDays(arr, TREND_DAYS);
+    if (!arr.filter(x => x.rate != null).length) {
+      box.innerHTML = '<div class="empty">这段时间还没有上报记录</div>'; return;
+    }
     const vals = arr.filter(x => x.rate != null).map(x => x.rate);
     const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     const hi = vals.length ? Math.max.apply(null, vals) : null;
