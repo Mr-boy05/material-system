@@ -124,7 +124,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.42.1"
+VERSION = "3.42.2"
 VERSION_DATE = "2026-12-16"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -5400,6 +5400,17 @@ _EARLY_STATUS_COLOR = {
 }
 
 
+def _early_none_txt(m, limit=6):
+    """把 {班级: 未报天数} 压成一行文字，用于汇总表。"""
+    if not m:
+        return ""
+    items = sorted(m.items(), key=lambda x: (-x[1], x[0]))
+    out = "、".join(("%s×%d" % (k, v)) if v > 1 else k for k, v in items[:limit])
+    if len(items) > limit:
+        out += " 等 %d 个班" % len(items)
+    return out
+
+
 def _early_ab_list(raw):
     """把 early_reports.abnormal 的 JSON 解析成 [{name,type}]，脏数据一律丢弃。"""
     try:
@@ -5534,13 +5545,15 @@ def early_export(start: str = "", end: str = "", group: str = "counselor",
             agg[k] = {"name": k, "cls": set(), "should_n": 0, "reported": 0,
                       "normal": 0, "late_n": 0, "makeup": 0, "none": 0,
                       "should_p": 0, "actual_p": 0, "ab": 0,
-                      "absent": 0, "leave": 0, "late_p": 0}
+                      "absent": 0, "leave": 0, "late_p": 0, "none_map": {}}
             keys.append(k)
         a = agg[k]
         a["cls"].add(r["cid"])
         a["should_n"] += 1
         if r["status"] == "未上报":
             a["none"] += 1
+            nm = r["class_name"] or "未命名班级"
+            a["none_map"][nm] = a["none_map"].get(nm, 0) + 1
         else:
             a["reported"] += 1
             if r["status"] == "正常":
@@ -5601,7 +5614,8 @@ def early_export(start: str = "", end: str = "", group: str = "counselor",
     ws1 = wb.active
     ws1.title = "汇总"
     cols1 = ["分类", "班级数", "应报次数", "已上报", "正常", "迟报", "补报", "未上报",
-             "应到人次", "实到人次", "出勤率", "异常人次", "缺勤", "请假", "迟到"]
+             "应到人次", "实到人次", "出勤率", "异常人次", "缺勤", "请假", "迟到",
+             "未上报班级（未报天数）"]
     ws1.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(cols1))
     t = ws1.cell(row=1, column=1, value="早自习考勤数据汇总")
     t.font = Font(name="微软雅黑", size=16, bold=True, color="0E2A38")
@@ -5611,7 +5625,7 @@ def early_export(start: str = "", end: str = "", group: str = "counselor",
     ws1.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(cols1))
     who = user.get("real_name") or user.get("username") or ""
     sub = ("统计区间：%s ~ %s　|　分类方式：按%s　|　班级数：%d　|　导出人：%s　|　生成时间：%s"
-           "　|　出勤率仅统计已上报班级"
+           "　|　出勤率仅统计已上报班级　|　未上报班级见「未上报清单」"
            % (start_s, end_s, EARLY_EXPORT_GROUPS[grp], len(classes), who,
               datetime.now().strftime("%Y-%m-%d %H:%M")))
     c2 = ws1.cell(row=2, column=1, value=sub)
@@ -5624,37 +5638,49 @@ def early_export(start: str = "", end: str = "", group: str = "counselor",
     tot = {"cls": set(), "should_n": 0, "reported": 0, "normal": 0, "late_n": 0,
            "makeup": 0, "none": 0, "should_p": 0, "actual_p": 0, "ab": 0,
            "absent": 0, "leave": 0, "late_p": 0}
+    tot_none = {}
     for k in keys:
         a = agg[k]
         for kk in ("should_n", "reported", "normal", "late_n", "makeup", "none",
                    "should_p", "actual_p", "ab", "absent", "leave", "late_p"):
             tot[kk] += a[kk]
         tot["cls"] |= a["cls"]
+        for _nm, _ct in a["none_map"].items():
+            tot_none[_nm] = tot_none.get(_nm, 0) + _ct
         rate = round(a["actual_p"] * 100.0 / a["should_p"], 1) if a["should_p"] else None
         vals = [a["name"], len(a["cls"]), a["should_n"], a["reported"], a["normal"],
                 a["late_n"], a["makeup"], a["none"], a["should_p"], a["actual_p"],
                 (rate / 100.0 if rate is not None else None),
-                a["ab"], a["absent"], a["leave"], a["late_p"]]
+                a["ab"], a["absent"], a["leave"], a["late_p"],
+                _early_none_txt(a["none_map"])]
         for ci, v in enumerate(vals, start=1):
             cell = ws1.cell(row=r_i, column=ci, value=v)
-            body(cell, align="left" if ci == 1 else "center")
+            body(cell, align="left" if ci in (1, 16) else "center")
+            if ci == 16:
+                cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
             if ci == 11:
                 cell.number_format = "0.0%"
                 if rate is not None and rate < 85:
                     cell.font = Font(name="微软雅黑", size=10, bold=True, color="B42318")
+        _nt = len(_early_none_txt(a["none_map"]))
+        if _nt > 22:
+            ws1.row_dimensions[r_i].height = max(18, 16 * ((_nt // 22) + 1))
         r_i += 1
 
     rate_all = round(tot["actual_p"] * 100.0 / tot["should_p"], 1) if tot["should_p"] else None
     vals = ["合计", len(tot["cls"]), tot["should_n"], tot["reported"], tot["normal"],
             tot["late_n"], tot["makeup"], tot["none"], tot["should_p"], tot["actual_p"],
             (rate_all / 100.0 if rate_all is not None else None),
-            tot["ab"], tot["absent"], tot["leave"], tot["late_p"]]
+            tot["ab"], tot["absent"], tot["leave"], tot["late_p"],
+            _early_none_txt(tot_none)]
     for ci, v in enumerate(vals, start=1):
         cell = ws1.cell(row=r_i, column=ci, value=v)
-        body(cell, align="left" if ci == 1 else "center", bold=True, fill="EEF5F9")
+        body(cell, align="left" if ci in (1, 16) else "center", bold=True, fill="EEF5F9")
+        if ci == 16:
+            cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
         if ci == 11:
             cell.number_format = "0.0%"
-    widths(ws1, [22, 9, 11, 10, 9, 9, 9, 10, 11, 11, 10, 11, 9, 9, 9])
+    widths(ws1, [22, 9, 11, 10, 9, 9, 9, 10, 11, 11, 10, 11, 9, 9, 9, 46])
 
     # ===== Sheet2 明细 =====
     ws2 = wb.create_sheet("班级明细")
@@ -5669,9 +5695,12 @@ def early_export(start: str = "", end: str = "", group: str = "counselor",
                 (r["rate"] / 100.0 if r["rate"] is not None else None),
                 r["status"], r["submitter"], r["submit_time"][:16].replace("T", " "),
                 ab_txt, r["note"]]
+        _is_none = (r["status"] == "未上报")
         for ci, v in enumerate(vals, start=1):
             cell = ws2.cell(row=r_i, column=ci, value=v)
-            body(cell, align="left" if ci in (3, 4, 5, 6, 11, 13, 14) else "center")
+            body(cell, align="left" if ci in (3, 4, 5, 6, 11, 13, 14) else "center",
+                 fill=("FDF2F1" if _is_none else None),
+                 color=("7C8B98" if _is_none else None))
             if ci == 9:
                 cell.number_format = "0.0%"
                 if r["rate"] is not None and r["rate"] < 85:
@@ -5767,6 +5796,67 @@ def early_export(start: str = "", end: str = "", group: str = "counselor",
             ws4.add_chart(ch, "A%d" % (r_i + 1))
         except Exception:
             pass
+
+    # ===== Sheet5 未上报清单 =====
+    all_days = []
+    _d = s_day
+    while _d <= e_day:
+        all_days.append(_d.strftime("%Y-%m-%d"))
+        _d += timedelta(days=1)
+    date_set = set(dates)
+    streak = {cid: 0 for cid in classes}
+    streak_at = {}
+    for _day in all_days:
+        for _cid in classes:
+            if (_day, _cid) in rmap:
+                streak[_cid] = 0
+            else:
+                streak[_cid] += 1
+            streak_at[(_day, _cid)] = streak[_cid]
+
+    ws5 = wb.create_sheet("未上报清单")
+    cols5 = ["日期", "星期", "年级", "班级", "专业", "辅导员", "应到", "连续未报天数", "说明"]
+    head(ws5, 1, cols5)
+    r_i = 2
+    none_rows = 0
+    for _day in all_days:
+        _wd = _EARLY_WEEK_CN[datetime.strptime(_day, "%Y-%m-%d").weekday()]
+        if _day not in date_set:
+            _dow = datetime.strptime(_day, "%Y-%m-%d").weekday()
+            _weekend = _dow >= 5
+            tot_hc = sum(int(c.get("headcount") or 0) for c in classes.values())
+            vals = [_day, _wd, "—", "全部 %d 个班" % len(classes), "—", "—", tot_hc, "—",
+                    ("周末，通常不安排早自习" if _weekend else "该日全院无任何班级上报")]
+            for ci, v in enumerate(vals, start=1):
+                cell = ws5.cell(row=r_i, column=ci, value=v)
+                body(cell, align="left" if ci in (3, 4, 5, 6, 9) else "center",
+                     bold=not _weekend,
+                     fill=("F2F5F7" if _weekend else "FDECEC"),
+                     color=("8A9BA8" if _weekend else "B42318"))
+            ws5.merge_cells(start_row=r_i, start_column=9, end_row=r_i, end_column=9)
+            r_i += 1
+            none_rows += 1
+            continue
+        for _cid, _c in classes.items():
+            if (_day, _cid) in rmap:
+                continue
+            vals = [_day, _wd, (_c.get("grade") or "").strip(), (_c.get("class_name") or "").strip(),
+                    (_c.get("major") or "").strip(),
+                    "" if (_c.get("counselor") or "").strip() in ("", "__TMP__") else (_c.get("counselor") or "").strip(),
+                    int(_c.get("headcount") or 0), streak_at.get((_day, _cid), 1), "未上报"]
+            for ci, v in enumerate(vals, start=1):
+                cell = ws5.cell(row=r_i, column=ci, value=v)
+                body(cell, align="left" if ci in (3, 4, 5, 6) else "center",
+                     fill="FDF2F1", color="7C8B98")
+                if ci == 8 and isinstance(v, int) and v >= 3:
+                    cell.font = Font(name="微软雅黑", size=10, bold=True, color="B42318")
+            r_i += 1
+            none_rows += 1
+    if r_i == 2:
+        ws5.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(cols5))
+        cell = ws5.cell(row=2, column=1, value="区间内所有班级均已上报")
+        body(cell, align="center", color="1B7A46", fill="E9F7EF")
+    widths(ws5, [12, 7, 8, 26, 20, 12, 8, 13, 30])
 
     bio = BytesIO()
     wb.save(bio)

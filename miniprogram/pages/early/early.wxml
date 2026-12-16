@@ -171,6 +171,8 @@
       <view class="xp-pv"><text class="xp-pv-k">汇总</text><text class="xp-pv-v">按{{expGroupName}}统计出勤率与上报状态</text></view>
       <view class="xp-pv"><text class="xp-pv-k">班级明细</text><text class="xp-pv-v">每天每班的应到 / 实到 / 异常</text></view>
       <view class="xp-pv"><text class="xp-pv-k">异常人员</text><text class="xp-pv-v">缺勤、请假、迟到逐个列名</text></view>
+      <view class="xp-pv"><text class="xp-pv-k">按天趋势</text><text class="xp-pv-v">每天全院应到 / 实到 / 出勤率</text></view>
+      <view class="xp-pv"><text class="xp-pv-k">未上报清单</text><text class="xp-pv-v">谁没报、连续漏了几天</text></view>
     </view>
     <view class="sheet-tip">导出为 Excel，打开后可直接转发给身边人或保存到手机。</view>
   </view>
