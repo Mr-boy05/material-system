@@ -124,7 +124,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.42.0"
+VERSION = "3.42.1"
 VERSION_DATE = "2026-12-16"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -5706,6 +5706,67 @@ def early_export(start: str = "", end: str = "", group: str = "counselor",
         cell = ws3.cell(row=2, column=1, value="该时间段没有登记异常人员")
         body(cell, align="center")
     widths(ws3, [12, 7, 8, 26, 12, 12, 9, 24])
+
+    # ===== Sheet4 按天趋势 =====
+    if grp != "date":
+        ws4 = wb.create_sheet("按天趋势")
+        cols4 = ["日期", "星期", "应报班级", "已上报", "上报率", "应到人次", "实到人次",
+                 "出勤率", "异常人次", "缺勤", "请假", "迟到"]
+        head(ws4, 1, cols4)
+        day = {}
+        for r in rows:
+            d = r["date"]
+            if d not in day:
+                day[d] = {"should_n": 0, "reported": 0, "should_p": 0, "actual_p": 0,
+                          "ab": 0, "absent": 0, "leave": 0, "late": 0, "week": r["week"]}
+            a = day[d]
+            a["should_n"] += 1
+            if r["status"] != "未上报":
+                a["reported"] += 1
+                a["should_p"] += r["should"]
+                if r["actual"] is not None:
+                    a["actual_p"] += r["actual"]
+            a["ab"] += len(r["abnormal"])
+            a["absent"] += r["absent"]
+            a["leave"] += r["leave"]
+            a["late"] += r["late_p"]
+        r_i = 2
+        for d in sorted(day):
+            a = day[d]
+            up_rate = a["reported"] * 100.0 / a["should_n"] if a["should_n"] else None
+            at_rate = a["actual_p"] * 100.0 / a["should_p"] if a["should_p"] else None
+            vals = [d, a["week"], a["should_n"], a["reported"],
+                    (up_rate / 100.0 if up_rate is not None else None),
+                    a["should_p"], a["actual_p"],
+                    (at_rate / 100.0 if at_rate is not None else None),
+                    a["ab"], a["absent"], a["leave"], a["late"]]
+            for ci, v in enumerate(vals, start=1):
+                cell = ws4.cell(row=r_i, column=ci, value=v)
+                body(cell, align="left" if ci == 1 else "center")
+                if ci in (5, 8):
+                    cell.number_format = "0.0%"
+                    if ci == 8 and at_rate is not None and at_rate < 85:
+                        cell.font = Font(name="微软雅黑", size=10, bold=True, color="B42318")
+            r_i += 1
+        widths(ws4, [12, 7, 10, 10, 9, 11, 11, 10, 10, 9, 9, 9])
+
+        try:
+            from openpyxl.chart import LineChart, Reference
+            ch = LineChart()
+            ch.title = "每日出勤率趋势"
+            ch.style = 12
+            ch.height = 7.5
+            ch.width = 21
+            ch.y_axis.numFmt = "0%"
+            ch.y_axis.scaling.min = 0
+            ch.y_axis.scaling.max = 1
+            data = Reference(ws4, min_col=8, min_row=1, max_row=r_i - 1)
+            cats = Reference(ws4, min_col=1, min_row=2, max_row=r_i - 1)
+            ch.add_data(data, titles_from_data=True)
+            ch.set_categories(cats)
+            ws4.add_chart(ch, "A%d" % (r_i + 1))
+        except Exception:
+            pass
 
     bio = BytesIO()
     wb.save(bio)
