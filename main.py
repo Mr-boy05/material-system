@@ -15,7 +15,11 @@ import re
 import string
 import smtplib
 import threading
-from urllib.parse import quote
+import shutil
+import tempfile
+import zipfile
+from contextlib import contextmanager
+from urllib.parse import quote, unquote, urlsplit
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta
@@ -124,8 +128,8 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.42.2"
-VERSION_DATE = "2026-12-16"
+VERSION = "3.43.0"
+VERSION_DATE = "2026-12-25"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
 def load_env():
@@ -148,6 +152,7 @@ load_env()
 from fastapi import FastAPI, Depends, HTTPException, status, Header, UploadFile, File, Form, Query, Body, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, StreamingResponse, Response
+from starlette.background import BackgroundTask
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from jose import JWTError, jwt
@@ -165,7 +170,13 @@ except Exception:
 
 # ==================== 配置 ====================
 DATABASE_FILE = os.environ.get("DATABASE_FILE", "data/material.db")
-UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "static/uploads")
+DATABASE_DIR_ABS = os.path.dirname(os.path.abspath(DATABASE_FILE))
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+UPLOAD_DIR = (os.path.abspath(os.environ["UPLOAD_DIR"]) if os.environ.get("UPLOAD_DIR")
+              else os.path.join(DATABASE_DIR_ABS, "uploads"))
+LEGACY_UPLOAD_DIR = os.path.join(PROJECT_ROOT, "static", "uploads")
+FILE_TRASH_DIR = os.path.join(DATABASE_DIR_ABS, "file_trash")
+BACKUP_DIR = os.path.join(DATABASE_DIR_ABS, "backups")
 MAX_UPLOAD_SIZE = 500 * 1024 * 1024  # 活动/技能文档上传上限：500MB
 
 # 图片压缩参数：原图长边 1600、JPEG 质量 82；列表用 360 长边缩略图
@@ -795,15 +806,94 @@ def init_db():
 init_db()
 
 # ==================== 数据库连接 ====================
+# 追踪活动数据库会话：平时不串行化并发；仅在“恢复换库”时短暂拦住新请求并等待旧请求释放。
+_DB_TRACK_COND = threading.Condition()
+_DB_ACTIVE_SESSIONS = 0
+_DB_SESSIONS_BY_ID = {}
+_DB_MAINTENANCE_MODE = False
+
+
+@contextmanager
+def _db_session_guard():
+    global _DB_ACTIVE_SESSIONS
+    with _DB_TRACK_COND:
+        deadline = time.time() + 120
+        while _DB_MAINTENANCE_MODE:
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                raise HTTPException(status_code=503, detail="系统正在执行数据库恢复，请稍后重试")
+            _DB_TRACK_COND.wait(min(remaining, 0.5))
+        _DB_ACTIVE_SESSIONS += 1
+    try:
+        yield
+    finally:
+        with _DB_TRACK_COND:
+            _DB_ACTIVE_SESSIONS -= 1
+            if _DB_ACTIVE_SESSIONS == 0:
+                _DB_TRACK_COND.notify_all()
+
+
+@contextmanager
+def _db_maintenance_guard(timeout=120):
+    global _DB_MAINTENANCE_MODE
+    with _DB_TRACK_COND:
+        deadline = time.time() + timeout
+        while _DB_MAINTENANCE_MODE or _DB_ACTIVE_SESSIONS > 0:
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                raise HTTPException(status_code=503, detail="当前仍有进行中的数据库操作，请稍后重试恢复")
+            _DB_TRACK_COND.wait(min(remaining, 0.5))
+        _DB_MAINTENANCE_MODE = True
+    try:
+        yield
+    finally:
+        with _DB_TRACK_COND:
+            _DB_MAINTENANCE_MODE = False
+            _DB_TRACK_COND.notify_all()
+
+
+def _release_request_db_connection(conn):
+    """恢复接口在换库前先释放本请求及鉴权共用的连接，避免等待自己。"""
+    if conn is None:
+        return
+    with _DB_TRACK_COND:
+        tracked = _DB_SESSIONS_BY_ID.pop(id(conn), None)
+        if tracked is not None:
+            try:
+                conn.close()
+            finally:
+                globals()["_DB_ACTIVE_SESSIONS"] -= 1
+                if _DB_ACTIVE_SESSIONS == 0:
+                    _DB_TRACK_COND.notify_all()
+
+
 def get_db():
     # check_same_thread=False：FastAPI 用线程池执行同步接口，连接可能跨线程使用
-    # timeout=30：并发写时等待数据库锁，避免 "database is locked"
-    conn = sqlite3.connect(DATABASE_FILE, check_same_thread=False, timeout=30)
-    conn.row_factory = sqlite3.Row
+    # timeout=30 / busy_timeout=30s：并发写时等待数据库锁；foreign_keys=ON：让新表外键真正生效
+    global _DB_ACTIVE_SESSIONS
+    with _DB_TRACK_COND:
+        deadline = time.time() + 120
+        while _DB_MAINTENANCE_MODE:
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                raise HTTPException(status_code=503, detail="系统正在执行数据库恢复，请稍后重试")
+            _DB_TRACK_COND.wait(min(remaining, 0.5))
+        _DB_ACTIVE_SESSIONS += 1
     try:
+        conn = sqlite3.connect(DATABASE_FILE, check_same_thread=False, timeout=30)
+    except Exception:
+        with _DB_TRACK_COND:
+            _DB_ACTIVE_SESSIONS -= 1
+        raise
+    conn.row_factory = sqlite3.Row
+    with _DB_TRACK_COND:
+        _DB_SESSIONS_BY_ID[id(conn)] = True
+    try:
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("PRAGMA busy_timeout=30000")
         yield conn
     finally:
-        conn.close()
+        _release_request_db_connection(conn)
 
 # ==================== 数据模型 ====================
 class LoginRequest(BaseModel):
@@ -3037,7 +3127,9 @@ def update_material(material_id: str, req: MaterialUpdate, conn=Depends(get_db),
         params.append(material_id)
         cur.execute(f"UPDATE materials SET {', '.join(updates)} WHERE id=?", params)
         conn.commit()
-    
+
+    if req.image is not None and (material["image"] or "") != (req.image or "") and material["image"]:
+        _auto_quarantine_urls([material["image"]], conn, "物资图片被替换（自动隔离旧图）")
     return {"success": True, "message": "物资更新成功"}
 
 # ---------- 删除物资 ----------
@@ -3050,9 +3142,14 @@ def delete_material(material_id: str, conn=Depends(get_db), user=Depends(get_cur
     cur.execute("SELECT COALESCE(SUM(quantity),0) FROM transactions WHERE material_id=? AND status='active'", (material_id,))
     if tuple(cur.fetchone())[0] > 0:
         raise HTTPException(status_code=400, detail="该物资还有未归还的领用记录，无法删除")
+    old_urls = [material_image[0]] if (material_image := cur.execute("SELECT image FROM materials WHERE id=?", (material_id,)).fetchone()) and material_image[0] else []
+    for r in cur.execute("SELECT borrow_image, return_image FROM transactions WHERE material_id=?", (material_id,)).fetchall():
+        old_urls.extend([v for v in r if v])
     cur.execute("DELETE FROM materials WHERE id=?", (material_id,))
+    cur.execute("DELETE FROM material_locations WHERE material_id=?", (material_id,))
     cur.execute("DELETE FROM transactions WHERE material_id=?", (material_id,))
     conn.commit()
+    _auto_quarantine_urls(old_urls, conn, "物资删除后清理无主图片")
     return {"success": True, "message": "物资已删除"}
 
 # ---------- 批量删除物资 ----------
@@ -3066,15 +3163,24 @@ def batch_delete_materials(req: dict, conn=Depends(get_db), user=Depends(get_cur
     cur = conn.cursor()
     deleted = 0
     skipped = []
+    removed_urls = []
     for mid in ids:
         cur.execute("SELECT COALESCE(SUM(quantity),0) FROM transactions WHERE material_id=? AND status='active'", (mid,))
         if tuple(cur.fetchone())[0] > 0:
             skipped.append(mid)
             continue
+        img_row = cur.execute("SELECT image FROM materials WHERE id=?", (mid,)).fetchone()
+        if img_row and img_row[0]:
+            removed_urls.append(img_row[0])
+        for rr in cur.execute("SELECT borrow_image, return_image FROM transactions WHERE material_id=?", (mid,)).fetchall():
+            removed_urls.extend([v for v in rr if v])
         cur.execute("DELETE FROM materials WHERE id=?", (mid,))
+        cur.execute("DELETE FROM material_locations WHERE material_id=?", (mid,))
         cur.execute("DELETE FROM transactions WHERE material_id=?", (mid,))
         deleted += 1
     conn.commit()
+    if removed_urls:
+        _auto_quarantine_urls(removed_urls, conn, "批量删除物资后清理无主图片")
     msg = f"成功删除 {deleted} 条"
     if skipped:
         msg += f"，{len(skipped)} 条因有未归还记录跳过"
@@ -3091,52 +3197,746 @@ def update_material_image(material_id: str, file: UploadFile = File(...), conn=D
     ext = os.path.splitext(file.filename)[1] or ".jpg"
     saved = _save_uploaded_image(raw, ext)
     cur = conn.cursor()
+    old_row = cur.execute("SELECT image FROM materials WHERE id=?", (material_id,)).fetchone()
+    if not old_row:
+        raise HTTPException(status_code=404, detail="物资不存在")
     cur.execute("UPDATE materials SET image=? WHERE id=?", (saved["url"], material_id))
     conn.commit()
+    if old_row["image"] and old_row["image"] != saved["url"]:
+        _auto_quarantine_urls([old_row["image"]], conn, "物资直传换图（自动隔离旧图）")
     return {"success": True, "message": "图片更新成功", "image": saved["url"], "thumb_url": saved["thumb_url"]}
 
-# ---------- 数据备份 ----------
+# ---------- 数据治理、孤儿巡检、安全备份恢复与文件回收区 ----------
+_FILE_OP_LOCK = threading.RLock()
+TRASH_RETENTION_DAYS = 7
+ORPHAN_GRACE_HOURS = 24
+MAX_RESTORE_DB_SIZE = 2 * 1024 * 1024 * 1024  # 2GB，流式落临时文件，不整库读进内存
+_URL_PATH_RE = re.compile(r"(?:/static/uploads|/uploads)/([A-Za-z0-9_\-./%]+)")
+
+
+def _require_admin(user):
+    if not user or user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="只有管理员可以执行数据管理操作")
+
+
+def _skill_dir_path():
+    return globals().get("SKILL_DIR") or os.path.join(DATABASE_DIR_ABS, "skills")
+
+
+def _managed_roots():
+    """文件根白名单：所有隔离、还原、删除都只允许发生在这些目录内。"""
+    roots = [
+        ("uploads", os.path.realpath(UPLOAD_DIR), "主上传目录（图片/缩略图/活动附件）"),
+    ]
+    legacy = os.path.realpath(LEGACY_UPLOAD_DIR)
+    if legacy != roots[0][1]:
+        roots.append(("legacy_uploads", legacy, "旧版图片目录（static/uploads）"))
+    skills = os.path.realpath(_skill_dir_path())
+    if skills not in [r[1] for r in roots]:
+        roots.append(("skills", skills, "技能文档目录"))
+    return roots
+
+
+def _managed_root_map():
+    return {k: (p, label) for k, p, label in _managed_roots()}
+
+
+def _display_path(p):
+    try:
+        return os.path.relpath(p, PROJECT_ROOT).replace("\\", "/")
+    except ValueError:
+        return os.path.abspath(p)
+
+
+def _safe_join(root, rel):
+    rel = str(rel or "").replace("\\", "/").lstrip("/")
+    candidate = os.path.realpath(os.path.abspath(os.path.join(root, rel)))
+    root_real = os.path.realpath(os.path.abspath(root))
+    if os.path.commonpath([candidate, root_real]) != root_real:
+        raise ValueError("非法文件路径")
+    return candidate
+
+
+def _extract_upload_urls(value):
+    """从字符串、字典、JSON 数组中递归提取本系统上传链接。"""
+    found = []
+    if isinstance(value, str):
+        txt = value.strip()
+        if not txt:
+            return found
+        if (txt.startswith("[") or txt.startswith("{")) and ("uploads" in txt):
+            try:
+                return _extract_upload_urls(json.loads(txt))
+            except Exception:
+                pass
+        for m in _URL_PATH_RE.finditer(txt):
+            found.append(m.group(0))
+        if txt.startswith("/uploads/") or txt.startswith("/static/uploads/"):
+            found.append(txt.split("?", 1)[0].split("#", 1)[0])
+    elif isinstance(value, dict):
+        for v in value.values():
+            found.extend(_extract_upload_urls(v))
+    elif isinstance(value, (list, tuple, set)):
+        for v in value:
+            found.extend(_extract_upload_urls(v))
+    return found
+
+
+def _upload_url_to_files(url):
+    """URL 同时映射原图与对应缩略图路径（仅返回磁盘路径，不要求存在）。"""
+    try:
+        clean = unquote(urlsplit(str(url)).path)
+    except Exception:
+        return []
+    out = []
+    if clean.startswith("/uploads/"):
+        rel = clean[len("/uploads/"):]
+        p = _safe_join(UPLOAD_DIR, rel)
+        out.append(p)
+        if not rel.startswith("thumbs/") and "/" not in rel.replace("\\", "/"):
+            stem = os.path.splitext(os.path.basename(rel))[0]
+            out.append(os.path.join(UPLOAD_DIR, "thumbs", stem + "_thumb.jpg"))
+    elif clean.startswith("/static/uploads/"):
+        rel = clean[len("/static/uploads/"):]
+        out.append(_safe_join(LEGACY_UPLOAD_DIR, rel))
+    return out
+
+
+def _collect_referenced_files(conn):
+    """全库文本字段扫描 + 技能文件 stored_name：宁可多保留，不可误删。"""
+    refs = set()
+    tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()]
+    for t in tables:
+        qt = '"' + str(t).replace('"', '""') + '"'
+        cols = conn.execute(f"PRAGMA table_info({qt})").fetchall()
+        text_cols = []
+        for c in cols:
+            ctype = (c[2] or "").upper()
+            if any(k in ctype for k in ("TEXT", "CHAR", "CLOB")) or not ctype:
+                text_cols.append('"' + c[1].replace('"', '""') + '"')
+        if not text_cols:
+            continue
+        cur = conn.execute(f"SELECT {', '.join(text_cols)} FROM {qt}")
+        while True:
+            rows = cur.fetchmany(500)
+            if not rows:
+                break
+            for row in rows:
+                for v in row:
+                    if isinstance(v, str) and ("uploads/" in v):
+                        for u in _extract_upload_urls(v):
+                            for p in _upload_url_to_files(u):
+                                refs.add(os.path.normcase(os.path.realpath(p)))
+    try:
+        for r in conn.execute("SELECT stored_name FROM skill_files WHERE COALESCE(stored_name,'')<>''").fetchall():
+            refs.add(os.path.normcase(os.path.realpath(os.path.join(_skill_dir_path(), r[0]))))
+    except Exception:
+        pass
+    return refs
+
+
+def _scan_managed_files(conn, min_age_hours=ORPHAN_GRACE_HOURS):
+    refs = _collect_referenced_files(conn)
+    now = time.time()
+    root_map = _managed_root_map()
+    files = []
+    for root_key, root_path, _label in _managed_roots():
+        if not os.path.isdir(root_path):
+            continue
+        for dp, dns, fns in os.walk(root_path):
+            dns[:] = [d for d in dns if not os.path.islink(os.path.join(dp, d))]
+            for fn in fns:
+                full = os.path.realpath(os.path.join(dp, fn))
+                if os.path.commonpath([full, root_path]) != root_path:
+                    continue
+                try:
+                    st = os.stat(full)
+                except OSError:
+                    continue
+                rel = os.path.relpath(full, root_path).replace("\\", "/")
+                if root_key == "uploads":
+                    if rel.startswith("activities/"):
+                        bucket = "uploads_activities"
+                    elif rel.startswith("thumbs/"):
+                        bucket = "uploads_thumbs"
+                    else:
+                        bucket = "uploads_root"
+                elif root_key == "legacy_uploads":
+                    bucket = "legacy_uploads"
+                else:
+                    bucket = "skills"
+                referenced = os.path.normcase(full) in refs
+                age_hours = max(0.0, (now - st.st_mtime) / 3600.0)
+                files.append({
+                    "root_key": root_key, "rel_path": rel, "full_path": full,
+                    "bucket": bucket, "size": st.st_size, "mtime": st.st_mtime,
+                    "age_hours": age_hours, "referenced": referenced,
+                    "cleanable": (not referenced and age_hours >= min_age_hours),
+                    "protected_recent": (not referenced and age_hours < min_age_hours),
+                })
+    # 供体检汇总展示
+    for f in files:
+        f.pop("full_path", None)
+    return files
+
+
+BUCKET_META = [
+    ("uploads_root", "主目录根层图片", "图片主文件（更换、删除后最容易残留的地方）"),
+    ("uploads_thumbs", "图片缩略图", "长边 360px 列表缩略图"),
+    ("uploads_activities", "活动附件目录", "活动上传的文件，单文件上限 500MB"),
+    ("legacy_uploads", "旧版图片目录", "static/uploads 下的历史遗留文件"),
+    ("skills", "技能文档目录", "技能分享文档；正常按 skill_files 表引用"),
+]
+
+
+# 关系巡检不依赖数据库是否声明 FK：旧表也能查。表不存在时自动跳过（后续就业表建好即自动纳入）。
+ORPHAN_RELATION_RULES = [
+    ("early_students", "class_id", "early_classes", "id", "名册学生 → 所属班级", "到早自习「班级管理」核对班级是否已删"),
+    ("early_reports", "class_id", "early_classes", "id", "早自习上报 → 所属班级", "确认是否为历史遗留孤儿记录"),
+    ("users", "class_id", "early_classes", "id", "学委账号 → 绑定班级", "到学委账号管理重新绑定或解绑"),
+    ("materials", "cabinet_id", "cabinets", "id", "物资 → 所属柜子", "到物资编辑中重新选择柜子或清空柜号"),
+    ("material_locations", "material_id", "materials", "id", "存放位置 → 所属物资", "物资已不存在，可核对清理"),
+    ("transactions", "material_id", "materials", "id", "领还记录 → 物资", "涉及历史凭证，先人工核对再处理"),
+    ("transactions", "user_id", "users", "id", "领还记录 → 使用人", "涉及历史凭证，建议先核对再处理"),
+    ("sessions", "user_id", "users", "id", "登录会话 → 用户", "可点上方「清理无主登录会话」安全删除"),
+    ("attendance", "activity_id", "activities", "id", "考勤记录 → 活动", "核对活动是否已删除"),
+    ("activity_plans", "activity_id", "activities", "id", "活动计划 → 已转活动", "核对对应活动状态"),
+    ("emp_submissions", "user_id", "users", "id", "就业材料 → 上传人", "就业材料建议将账号停用而非物理删除"),
+    ("emp_images", "submission_id", "emp_submissions", "id", "就业截图 → 所属材料", "检查外键与图片台账"),
+    ("emp_links", "submission_id", "emp_submissions", "id", "就业链接 → 所属材料", "检查外键与链接台账"),
+]
+
+
+def _table_names(conn):
+    return {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+
+
+def _scan_orphan_relations(conn):
+    existing = _table_names(conn)
+    items = []
+    for child, ccol, parent, pcol, label, advice in ORPHAN_RELATION_RULES:
+        if child not in existing or parent not in existing:
+            continue
+        pks = [r[1] for r in conn.execute(f'PRAGMA table_info("{child}")').fetchall() if r[5]]
+        pk = pks[0] if pks else "rowid"
+        base_sql = (
+            f'FROM "{child}" c LEFT JOIN "{parent}" p ON c."{ccol}" = p."{pcol}" '
+            f'WHERE COALESCE(CAST(c."{ccol}" AS TEXT), \'\') <> \'\' AND p."{pcol}" IS NULL'
+        )
+        cnt = conn.execute(f"SELECT COUNT(*) {base_sql}").fetchone()[0]
+        samples = []
+        if cnt:
+            for r in conn.execute(f'SELECT CAST(c."{pk}" AS TEXT), CAST(c."{ccol}" AS TEXT) {base_sql} LIMIT 5').fetchall():
+                samples.append({"record_id": r[0], "ref_value": r[1]})
+        items.append({
+            "key": f"{child}.{ccol}->{parent}.{pcol}", "child_table": child, "parent_table": parent,
+            "label": label, "count": cnt, "samples": samples, "advice": advice,
+        })
+    fk_rows = [list(r) for r in conn.execute("PRAGMA foreign_key_check").fetchall()]
+    return {
+        "relations": items,
+        "business_orphan_count": sum(x["count"] for x in items),
+        "declared_fk_violation_count": len(fk_rows),
+        "declared_fk_samples": [{"table": r[0], "rowid": r[1], "parent_table": r[2]} for r in fk_rows[:20]],
+        "checked_relation_rules": len(items),
+    }
+
+
+def _list_trash_batches():
+    os.makedirs(FILE_TRASH_DIR, exist_ok=True)
+    batches = []
+    for name in os.listdir(FILE_TRASH_DIR):
+        bp = os.path.join(FILE_TRASH_DIR, name)
+        mp = os.path.join(bp, "manifest.json")
+        if not os.path.isdir(bp) or not os.path.isfile(mp) or not re.match(r"^[0-9A-Za-z_\-]+$", name):
+            continue
+        try:
+            with io.open(mp, "r", encoding="utf-8") as f:
+                m = json.load(f)
+            entries = m.get("entries", [])
+            batches.append({
+                "batch_id": name, "created_at": m.get("created_at", ""),
+                "created_ts": m.get("created_ts", 0), "reason": m.get("reason", "手动清理"),
+                "file_count": len(entries), "size_bytes": sum(e.get("size", 0) for e in entries),
+            })
+        except Exception:
+            continue
+    batches.sort(key=lambda x: x["created_ts"], reverse=True)
+    return batches
+
+
+def _write_trash_manifest(batch_dir, manifest):
+    mp = os.path.join(batch_dir, "manifest.json")
+    tmp = mp + ".tmp"
+    with io.open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(json.dumps(manifest, ensure_ascii=False, indent=2))
+    os.replace(tmp, mp)
+
+
+def _purge_expired_trash_locked():
+    cutoff = time.time() - TRASH_RETENTION_DAYS * 86400
+    for b in _list_trash_batches():
+        if b["created_ts"] and b["created_ts"] < cutoff:
+            bp = os.path.realpath(os.path.join(FILE_TRASH_DIR, b["batch_id"]))
+            if os.path.commonpath([bp, os.path.realpath(FILE_TRASH_DIR)]) == os.path.realpath(FILE_TRASH_DIR):
+                shutil.rmtree(bp, ignore_errors=True)
+
+
+def _quarantine_abs_files(abs_paths, reason, conn, min_age_hours=0):
+    """把不再被数据库引用的文件移入回收区，不直接删除；返回统计。"""
+    candidates = {}
+    root_map = _managed_root_map()
+    for p in abs_paths:
+        if not p:
+            continue
+        rp = os.path.realpath(os.path.abspath(p))
+        for rk, (rroot, _label) in root_map.items():
+            if os.path.commonpath([rp, rroot]) == rroot and rp != rroot:
+                rel = os.path.relpath(rp, rroot).replace("\\", "/")
+                candidates[(rk, rel)] = (rp, rel)
+                break
+    stats = {"moved": 0, "bytes": 0, "skipped": 0, "batch_id": ""}
+    if not candidates:
+        return stats
+    with _FILE_OP_LOCK:
+        _purge_expired_trash_locked()
+        refs = _collect_referenced_files(conn)
+        now = time.time()
+        verified = []
+        for key, (full, rel) in candidates.items():
+            if not os.path.isfile(full):
+                stats["skipped"] += 1
+                continue
+            if os.path.normcase(full) in refs:
+                stats["skipped"] += 1
+                continue
+            try:
+                st = os.stat(full)
+            except OSError:
+                stats["skipped"] += 1
+                continue
+            if (now - st.st_mtime) / 3600.0 < min_age_hours:
+                stats["skipped"] += 1
+                continue
+            verified.append((key[0], rel, full, st))
+        if not verified:
+            return stats
+        batch_id = datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:6]
+        batch_dir = os.path.join(FILE_TRASH_DIR, batch_id)
+        manifest = {"batch_id": batch_id, "created_at": datetime.now().isoformat(timespec="seconds"),
+                    "created_ts": now, "reason": reason, "entries": []}
+        for rk, rel, full, st in verified:
+            dest = _safe_join(os.path.join(batch_dir, "files", rk), rel)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            try:
+                shutil.move(full, dest)
+            except OSError:
+                stats["skipped"] += 1
+                continue
+            manifest["entries"].append({"root_key": rk, "rel_path": rel, "size": st.st_size, "mtime": st.st_mtime})
+            stats["moved"] += 1
+            stats["bytes"] += st.st_size
+        if manifest["entries"]:
+            _write_trash_manifest(batch_dir, manifest)
+            stats["batch_id"] = batch_id
+            # 清理因文件移走留下的空子目录（只限主上传目录内部，根目录保留）
+            uploads_root = os.path.realpath(UPLOAD_DIR)
+            for sub in ("thumbs", "activities"):
+                sp = os.path.join(uploads_root, sub)
+                # 非空时 rmdir 自动失败，不会删文件
+                try:
+                    os.rmdir(sp)
+                except OSError:
+                    pass
+        else:
+            shutil.rmtree(batch_dir, ignore_errors=True)
+    return stats
+
+
+def _auto_quarantine_urls(urls, conn, reason):
+    paths = []
+    for u in urls or []:
+        paths.extend(_upload_url_to_files(u))
+    if not paths:
+        return {"moved": 0, "bytes": 0}
+    return _quarantine_abs_files(paths, reason, conn, min_age_hours=0)
+
+
+def _extract_files_urls(files_json):
+    try:
+        obj = json.loads(files_json) if isinstance(files_json, str) and files_json else (files_json or [])
+    except Exception:
+        obj = []
+    return _extract_upload_urls(obj)
+
+
+def _snapshot_database_to(dst_path):
+    """用 SQLite Online Backup API 生成一致性快照，包含 WAL 中已提交事务。"""
+    os.makedirs(os.path.dirname(os.path.abspath(dst_path)), exist_ok=True)
+    src_uri = "file:" + os.path.abspath(DATABASE_FILE).replace("\\", "/") + "?mode=ro"
+    src = sqlite3.connect(src_uri, uri=True, timeout=30)
+    dst = sqlite3.connect(dst_path, timeout=30)
+    try:
+        src.backup(dst, pages=1000, sleep=0.05)
+        dst.execute("PRAGMA journal_mode=DELETE")
+        ok = dst.execute("PRAGMA integrity_check").fetchone()[0]
+        if ok != "ok":
+            raise RuntimeError(f"备份完整性检查未通过：{ok}")
+    finally:
+        dst.close()
+        src.close()
+
+
+def _cleanup_temp_tree(path):
+    try:
+        shutil.rmtree(path, ignore_errors=True)
+    except Exception:
+        pass
+
+
 @app.get("/api/backup")
-def backup_database(user=Depends(get_current_user)):
-    if user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="只有管理员可以备份数据")
+def backup_database(include_files: bool = Query(False), user=Depends(get_current_user)):
+    """默认下载一致性数据库快照；include_files=true 时下载数据库+图片/附件完整包。"""
+    _require_admin(user)
     if not os.path.exists(DATABASE_FILE):
         raise HTTPException(status_code=404, detail="数据库文件不存在")
-    from datetime import datetime as dt
-    filename = f"物资管理系统_备份_{dt.now().strftime('%Y%m%d_%H%M%S')}.db"
-    with open(DATABASE_FILE, "rb") as f:
-        content = f.read()
-    return Response(
-        content=content,
-        media_type="application/octet-stream",
-        headers={"Content-Disposition": f"attachment; filename=backup.db; filename*=UTF-8''{quote(filename)}"}
-    )
-
-# ---------- 数据恢复 ----------
-@app.post("/api/restore")
-def restore_database(file: UploadFile = File(...), user=Depends(get_current_user)):
-    if user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="只有管理员可以恢复数据")
-    if not file.filename.endswith('.db'):
-        raise HTTPException(status_code=400, detail="请上传 .db 格式的备份文件")
+    tmp_dir = tempfile.mkdtemp(prefix="material_backup_")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     try:
-        content = file.file.read()
-        # 验证是否是有效的 SQLite 数据库文件（前16字节是 SQLite header）
-        if not content.startswith(b"SQLite format 3"):
-            raise HTTPException(status_code=400, detail="文件不是有效的 SQLite 数据库备份")
-        # 先备份当前数据库
-        backup_path = DATABASE_FILE + ".bak_" + str(int(time.time()))
-        if os.path.exists(DATABASE_FILE):
-            import shutil
-            shutil.copy2(DATABASE_FILE, backup_path)
-        # 写入新数据库
-        with open(DATABASE_FILE, "wb") as f:
-            f.write(content)
-        return {"success": True, "message": "数据恢复成功，请刷新页面。当前数据库已自动备份为 " + os.path.basename(backup_path)}
+        snap_path = os.path.join(tmp_dir, "material.db")
+        _snapshot_database_to(snap_path)
+        if not include_files:
+            fname = f"数据库快照_{stamp}.db"
+            return FileResponse(snap_path, media_type="application/octet-stream", filename=fname,
+                                background=BackgroundTask(_cleanup_temp_tree, tmp_dir))
+
+        zip_path = os.path.join(tmp_dir, "full_backup.zip")
+        manifest = {
+            "format_version": 1, "created_at": datetime.now().isoformat(timespec="seconds"),
+            "app_version": VERSION, "database_entry": "material.db",
+            "note": "数据库为一致性快照；目录前缀 data/uploads、data/skills、static/uploads。",
+        }
+        seen_names = {"material.db", "manifest.json"}
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as zf:
+            zf.write(snap_path, "material.db")
+            for root_key, root_path, _label in _managed_roots():
+                if not os.path.isdir(root_path):
+                    continue
+                arc_prefix = {"uploads": "data/uploads", "skills": "data/skills", "legacy_uploads": "static/uploads"}.get(root_key, root_key)
+                for dp, dns, fns in os.walk(root_path):
+                    dns[:] = [d for d in dns if not os.path.islink(os.path.join(dp, d))]
+                    for fn in fns:
+                        full = os.path.join(dp, fn)
+                        rel = os.path.relpath(full, root_path).replace("\\", "/")
+                        arc = f"{arc_prefix}/{rel}"
+                        if arc not in seen_names and os.path.isfile(full):
+                            seen_names.add(arc)
+                            zf.write(full, arc)
+            zf.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+        fname = f"完整资料备份_{stamp}.zip"
+        return FileResponse(zip_path, media_type="application/zip", filename=fname,
+                            background=BackgroundTask(_cleanup_temp_tree, tmp_dir))
+    except HTTPException:
+        _cleanup_temp_tree(tmp_dir)
+        raise
+    except Exception as e:
+        _cleanup_temp_tree(tmp_dir)
+        raise HTTPException(status_code=500, detail=f"备份生成失败：{str(e)}")
+
+
+def _stream_upload_to_temp(file, dst_path, limit_bytes):
+    total = 0
+    with open(dst_path, "wb") as out:
+        while True:
+            chunk = file.file.read(1024 * 1024)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > limit_bytes:
+                raise HTTPException(status_code=413, detail="上传的备份文件过大")
+            out.write(chunk)
+    return total
+
+
+def _validate_restore_candidate(db_path):
+    with open(db_path, "rb") as f:
+        if not f.read(16).startswith(b"SQLite format 3"):
+            raise HTTPException(status_code=400, detail="文件不是有效的 SQLite 数据库")
+    c = sqlite3.connect(db_path)
+    try:
+        ok = c.execute("PRAGMA integrity_check").fetchone()[0]
+        if ok != "ok":
+            raise HTTPException(status_code=400, detail=f"备份库完整性检查失败：{ok}")
+        tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        if not {"users", "materials", "config"}.issubset(tables):
+            raise HTTPException(status_code=400, detail="备份库缺少核心表（users/materials/config），不是本系统的数据库")
+        fk_bad = len(c.execute("PRAGMA foreign_key_check").fetchall())
+        if fk_bad:
+            raise HTTPException(status_code=400, detail=f"备份库存在 {fk_bad} 条外键违规记录，已拒绝恢复")
+        c.execute("PRAGMA journal_mode=DELETE")
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"恢复失败: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"备份库无法读取：{str(e)}")
+    finally:
+        c.close()
+
+
+@app.post("/api/restore")
+def restore_database(file: UploadFile = File(...), conn=Depends(get_db), user=Depends(get_current_user)):
+    """安全恢复：先释放本请求连接、验证备份、留恢复前快照，再独占换库并原子替换。"""
+    _require_admin(user)
+    fname = (file.filename or "").lower()
+    if not (fname.endswith(".db") or fname.endswith(".zip")):
+        raise HTTPException(status_code=400, detail="请上传 .db 数据库快照或 .zip 完整备份包")
+
+    tmp_dir = tempfile.mkdtemp(prefix="material_restore_")
+    uploaded_path = os.path.join(tmp_dir, "uploaded" + (".zip" if fname.endswith(".zip") else ".db"))
+    candidate_db = os.path.join(tmp_dir, "candidate.db")
+    try:
+        _stream_upload_to_temp(file, uploaded_path, MAX_RESTORE_DB_SIZE)
+        is_zip = fname.endswith(".zip")
+        if is_zip:
+            with zipfile.ZipFile(uploaded_path, "r") as zf:
+                infos = [i for i in zf.infolist() if i.filename == "material.db" and not i.is_dir()]
+                if not infos:
+                    raise HTTPException(status_code=400, detail="zip 包根目录中未找到 material.db（请使用本系统下载的完整备份包）")
+                if infos[0].file_size > MAX_RESTORE_DB_SIZE:
+                    raise HTTPException(status_code=413, detail="备份包内数据库超过 2GB")
+                with zf.open(infos[0], "r") as src, open(candidate_db, "wb") as dst:
+                    shutil.copyfileobj(src, dst, length=1024 * 1024)
+        else:
+            shutil.copy2(uploaded_path, candidate_db)
+        _validate_restore_candidate(candidate_db)
+        # 预检空间：恢复前保险快照 + 暂存库 + 原库至少约 3 倍候选库体积
+        candidate_size = os.path.getsize(candidate_db)
+        free_now = shutil.disk_usage(DATABASE_DIR_ABS).free
+        if free_now < candidate_size * 3 + 64 * 1024 * 1024:
+            raise HTTPException(status_code=507, detail="磁盘剩余空间不足，无法安全完成备份与换库，请先清理空间")
+
+        # 关键：本请求 conn 与 get_current_user 共用同一条连接，必须先主动释放，否则会等待自己。
+        _release_request_db_connection(conn)
+        os.makedirs(BACKUP_DIR, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        safety_path = os.path.join(BACKUP_DIR, f"pre_restore_{stamp}.db")
+
+        with _db_maintenance_guard(timeout=120):
+            _snapshot_database_to(safety_path)
+            staged = os.path.abspath(DATABASE_FILE) + ".restore_staged"
+            if os.path.exists(staged):
+                os.remove(staged)
+            shutil.copy2(candidate_db, staged)
+            for suffix in ("-wal", "-shm"):
+                side = os.path.abspath(DATABASE_FILE) + suffix
+                if os.path.exists(side):
+                    os.remove(side)
+            try:
+                os.replace(staged, os.path.abspath(DATABASE_FILE))
+                chk = sqlite3.connect(os.path.abspath(DATABASE_FILE), timeout=30)
+                try:
+                    ok = chk.execute("PRAGMA quick_check").fetchone()[0]
+                    chk.execute("PRAGMA journal_mode=WAL")
+                    if ok != "ok":
+                        raise RuntimeError(ok)
+                finally:
+                    chk.close()
+            except Exception:
+                if os.path.exists(staged):
+                    os.remove(staged)
+                # 换回前自动回滚到恢复前快照
+                rb_src = sqlite3.connect(safety_path)
+                rb_dst = sqlite3.connect(os.path.abspath(DATABASE_FILE))
+                try:
+                    rb_src.backup(rb_dst)
+                finally:
+                    rb_dst.close()
+                    rb_src.close()
+                raise
+
+        note = "（备份包内图片未自动覆盖线上文件，防止覆盖更新图片；如需找回被删文件请在回收区还原）" if is_zip else ""
+        return {"success": True, "message": "数据库已安全恢复并通过完整性检查" + note,
+                "pre_restore_backup": os.path.basename(safety_path)}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"恢复失败：{str(e)}")
+    finally:
+        _cleanup_temp_tree(tmp_dir)
+
+
+@app.get("/api/admin/data-health")
+def admin_data_health(conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    rows = _scan_managed_files(conn)
+    summaries = []
+    for key, label, desc in BUCKET_META:
+        sub = [r for r in rows if r["bucket"] == key]
+        summaries.append({
+            "key": key, "label": label, "desc": desc,
+            "path": (_display_path(UPLOAD_DIR).rstrip("/") + ({"uploads_root": "", "uploads_thumbs": "/thumbs", "uploads_activities": "/activities"}.get(key, ""))) if key.startswith("uploads") else (_display_path(LEGACY_UPLOAD_DIR) if key == "legacy_uploads" else os.path.basename(DATABASE_DIR_ABS) + "/skills"),
+            "file_count": len(sub), "size_bytes": sum(r["size"] for r in sub),
+            "cleanable_count": sum(1 for r in sub if r["cleanable"]),
+            "cleanable_bytes": sum(r["size"] for r in sub if r["cleanable"]),
+            "protected_recent_count": sum(1 for r in sub if r["protected_recent"]),
+        })
+    cleanable = [r for r in rows if r["cleanable"]]
+    cleanable.sort(key=lambda r: -r["size"])
+    recent_unref = [r for r in rows if r["protected_recent"]]
+    samples = []
+    for r in cleanable[:60]:
+        root_label = _managed_root_map().get(r["root_key"], ("", r["root_key"]))[1]
+        samples.append({
+            "root_key": r["root_key"], "rel_path": r["rel_path"],
+            "label": f"{root_label} / {r['rel_path']}", "size_bytes": r["size"],
+            "age_days": round(r["age_hours"] / 24.0, 1), "modified": datetime.fromtimestamp(r["mtime"]).strftime("%Y-%m-%d %H:%M"),
+        })
+
+    db_bytes = os.path.getsize(DATABASE_FILE) if os.path.exists(DATABASE_FILE) else 0
+    wal_path = os.path.abspath(DATABASE_FILE) + "-wal"
+    wal_bytes = os.path.getsize(wal_path) if os.path.exists(wal_path) else 0
+    du = shutil.disk_usage(DATABASE_DIR_ABS)
+    fk = conn.execute("PRAGMA foreign_keys").fetchone()[0]
+    jm = conn.execute("PRAGMA journal_mode").fetchone()[0]
+    quick = conn.execute("PRAGMA quick_check").fetchone()[0]
+    page_count = conn.execute("PRAGMA page_count").fetchone()[0]
+    freelist = conn.execute("PRAGMA freelist_count").fetchone()[0]
+    tcount = len(_table_names(conn) - {"sqlite_sequence"})
+    trash = _list_trash_batches()
+    orphans = _scan_orphan_relations(conn)
+    return {
+        "checked_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "db": {"size_bytes": db_bytes, "wal_bytes": wal_bytes, "journal_mode": jm, "foreign_keys": int(fk),
+               "quick_check": quick, "business_table_count": tcount, "free_page_ratio": round(freelist / page_count * 100, 1) if page_count else 0},
+        "disk": {"total_bytes": du.total, "used_bytes": du.used, "free_bytes": du.free,
+                 "used_percent": round(du.used / du.total * 100, 1) if du.total else 0},
+        "paths": {"database": os.path.basename(DATABASE_DIR_ABS) + "/" + os.path.basename(DATABASE_FILE),
+                  "uploads": os.path.basename(os.path.dirname(UPLOAD_DIR.rstrip("\\/"))) + "/uploads",
+                  "legacy_uploads": "static/uploads", "skills": os.path.basename(DATABASE_DIR_ABS) + "/skills",
+                  "trash": os.path.basename(DATABASE_DIR_ABS) + "/file_trash"},
+        "buckets": summaries,
+        "totals": {
+            "managed_files": len(rows), "managed_bytes": sum(r["size"] for r in rows),
+            "cleanable_count": len(cleanable), "cleanable_bytes": sum(r["size"] for r in cleanable),
+            "protected_recent_count": len(recent_unref), "protected_recent_bytes": sum(r["size"] for r in recent_unref),
+            "trash_batches": len(trash), "trash_files": sum(b["file_count"] for b in trash),
+            "trash_bytes": sum(b["size_bytes"] for b in trash),
+            "orphan_sessions": next((x["count"] for x in orphans["relations"] if x["child_table"] == "sessions" and x["key"].startswith("sessions.user_id")), 0),
+            "orphan_locations": next((x["count"] for x in orphans["relations"] if x["key"] == "material_locations.material_id->materials.id"), 0),
+        },
+        "cleanable_samples": samples, "trash": trash, "orphans": orphans,
+        "policy": {"grace_hours": ORPHAN_GRACE_HOURS, "trash_days": TRASH_RETENTION_DAYS},
+    }
+
+
+@app.post("/api/admin/storage/quarantine")
+def admin_storage_quarantine(req: dict = Body(default={}), conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    if not isinstance(req, dict):
+        raise HTTPException(status_code=400, detail="参数错误")
+    move_all = bool(req.get("all", False))
+    wanted = set()
+    if not move_all:
+        for it in req.get("items", [])[:500]:
+            if isinstance(it, dict) and it.get("root_key") and it.get("rel_path"):
+                wanted.add((str(it["root_key"]), str(it["rel_path"])))
+    if not move_all and not wanted:
+        raise HTTPException(status_code=400, detail="请先勾选要移入回收区的文件")
+
+    # 统一按 root_key/rel_path 从全量文件定位真实路径，绝不直接拼接客户端传来的任意路径
+    rows = _scan_managed_files(conn)
+    selected_abs = []
+    for r in rows:
+        if not r["cleanable"]:
+            continue
+        if move_all or (r["root_key"], r["rel_path"]) in wanted:
+            root_path = _managed_root_map()[r["root_key"]][0]
+            selected_abs.append(_safe_join(root_path, r["rel_path"]))
+    st = _quarantine_abs_files(selected_abs, "后台存储体检手动清理", conn, min_age_hours=ORPHAN_GRACE_HOURS)
+    return {"success": True, **st, "message": f"已将 {st['moved']} 个无主文件移入回收区（{round(st['bytes']/1024/1024,2)} MB），{TRASH_RETENTION_DAYS} 天内可还原"}
+
+
+def _valid_batch_dir(batch_id):
+    if not re.match(r"^[0-9]{8}_[0-9]{6}_[0-9a-f]{6}$", str(batch_id or "")):
+        raise HTTPException(status_code=400, detail="无效的回收批次编号")
+    bp = os.path.realpath(os.path.join(FILE_TRASH_DIR, str(batch_id)))
+    if os.path.commonpath([bp, os.path.realpath(FILE_TRASH_DIR)]) != os.path.realpath(FILE_TRASH_DIR) or not os.path.isdir(bp):
+        raise HTTPException(status_code=404, detail="回收批次不存在")
+    return bp
+
+
+@app.post("/api/admin/storage/trash/restore")
+def admin_trash_restore(req: dict = Body(...), user=Depends(get_current_user)):
+    _require_admin(user)
+    bp = _valid_batch_dir(req.get("batch_id") if isinstance(req, dict) else None)
+    with _FILE_OP_LOCK:
+        mp = os.path.join(bp, "manifest.json")
+        try:
+            with io.open(mp, "r", encoding="utf-8") as f:
+                manifest = json.load(f)
+        except Exception:
+            raise HTTPException(status_code=400, detail="回收批次清单损坏")
+        remaining, restored = [], 0
+        root_map = _managed_root_map()
+        for e in manifest.get("entries", []):
+            rk, rel = e.get("root_key"), e.get("rel_path")
+            if rk not in root_map:
+                remaining.append(e)
+                continue
+            try:
+                src = _safe_join(os.path.join(bp, "files", rk), rel)
+                dst = _safe_join(root_map[rk][0], rel)
+            except Exception:
+                remaining.append(e)
+                continue
+            if os.path.exists(dst) or not os.path.isfile(src):
+                remaining.append(e)
+                continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.move(src, dst)
+            restored += 1
+        manifest["entries"] = remaining
+        if remaining:
+            _write_trash_manifest(bp, manifest)
+        else:
+            shutil.rmtree(bp, ignore_errors=True)
+    return {"success": True, "restored": restored, "remaining": len(remaining), "message": f"已还原 {restored} 个文件" + (f"，{len(remaining)} 个因原位置已有同名文件跳过" if remaining else "")}
+
+
+@app.post("/api/admin/storage/trash/purge")
+def admin_trash_purge(req: dict = Body(...), user=Depends(get_current_user)):
+    _require_admin(user)
+    bp = _valid_batch_dir(req.get("batch_id") if isinstance(req, dict) else None)
+    with _FILE_OP_LOCK:
+        size = 0
+        for dp, _dn, fns in os.walk(bp):
+            for fn in fns:
+                try:
+                    size += os.path.getsize(os.path.join(dp, fn))
+                except OSError:
+                    pass
+        shutil.rmtree(bp)
+    return {"success": True, "freed_bytes": size, "message": "该批次已彻底删除"}
+
+
+@app.post("/api/admin/data-health/clean-orphan-locations")
+def admin_clean_orphan_locations(conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    cur = conn.cursor()
+    cur.execute("DELETE FROM material_locations WHERE COALESCE(material_id,'')='' OR material_id NOT IN (SELECT id FROM materials)")
+    n = cur.rowcount
+    conn.commit()
+    return {"success": True, "deleted": n, "message": f"已清理 {n} 条无主存放位置记录"}
+
+
+@app.post("/api/admin/data-health/clean-orphan-sessions")
+def admin_clean_orphan_sessions(conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    cur = conn.cursor()
+    cur.execute("DELETE FROM sessions WHERE COALESCE(user_id,'')='' OR user_id NOT IN (SELECT id FROM users)")
+    n = cur.rowcount
+    conn.commit()
+    return {"success": True, "deleted": n, "message": f"已清理 {n} 条无主登录会话"}
+
 
 # ---------- 从 Excel 导入物资 ----------
 @app.post("/api/materials/import")
@@ -3520,7 +4320,7 @@ def create_activity(req: ActivityCreate, conn=Depends(get_db), user=Depends(get_
 def update_activity(activity_id: str, req: ActivityUpdate, conn=Depends(get_db), user=Depends(get_current_user)):
     cur = conn.cursor()
     cur.execute("""
-        SELECT a.id, a.creator_id, p.department as plan_dept, u.department as creator_dept
+        SELECT a.files as old_files, a.id, a.creator_id, p.department as plan_dept, u.department as creator_dept
         FROM activities a
         LEFT JOIN activity_plans p ON p.activity_id = a.id
         LEFT JOIN users u ON a.creator_id = u.id
@@ -3553,10 +4353,17 @@ def update_activity(activity_id: str, req: ActivityUpdate, conn=Depends(get_db),
         updates.append("status=?"); params.append(req.status)
     if req.extra_fields is not None:
         updates.append("extra_fields=?"); params.append(json.dumps(req.extra_fields, ensure_ascii=False))
+    removed_file_urls = []
+    if req.files is not None and act_row["old_files"]:
+        old_set = set(_extract_files_urls(act_row["old_files"]))
+        new_set = set(_extract_files_urls(req.files))
+        removed_file_urls = list(old_set - new_set)
     if updates:
         params.append(activity_id)
         cur.execute(f"UPDATE activities SET {', '.join(updates)} WHERE id=?", params)
         conn.commit()
+    if removed_file_urls:
+        _auto_quarantine_urls(removed_file_urls, conn, "活动移除附件（自动隔离旧文件）")
     return {"success": True, "message": "活动更新成功"}
 
 @app.delete("/api/activities/{activity_id}")
@@ -3580,10 +4387,13 @@ def delete_activity(activity_id: str, conn=Depends(get_db), user=Depends(get_cur
     cur.execute("SELECT plan_id FROM activities WHERE id=?", (activity_id,))
     row = cur.fetchone()
     linked_plan_id = (row["plan_id"] if row and row["plan_id"] else "")
+    act_files_row = cur.execute("SELECT files FROM activities WHERE id=?", (activity_id,)).fetchone()
+    removed_urls = _extract_files_urls(act_files_row["files"] if act_files_row else "")
     cur.execute("DELETE FROM activities WHERE id=?", (activity_id,))
     if linked_plan_id:
         cur.execute("DELETE FROM activity_plans WHERE id=?", (linked_plan_id,))
     conn.commit()
+    _auto_quarantine_urls(removed_urls, conn, "活动删除后自动隔离无主附件")
     return {"success": True, "message": "活动已删除（已同步删除对应活动规划）" if linked_plan_id else "活动已删除"}
 
 # 活动文件上传（上限500MB，流式写入，支持大文件）
@@ -3592,7 +4402,7 @@ async def upload_activity_file(file: UploadFile = File(...), user=Depends(get_cu
     if not file.filename:
         raise HTTPException(status_code=400, detail="请选择文件")
     # 确保上传目录存在
-    upload_dir = os.path.join(os.path.dirname(DATABASE_FILE), "uploads", "activities")
+    upload_dir = os.path.join(UPLOAD_DIR, "activities")
     os.makedirs(upload_dir, exist_ok=True)
     # 生成唯一文件名
     ext = os.path.splitext(file.filename)[1]
@@ -4355,11 +5165,10 @@ def delete_skill_file(file_id: str, conn=Depends(get_db), user=Depends(get_curre
     if not row:
         raise HTTPException(status_code=404, detail="文件不存在")
     filepath = os.path.join(SKILL_DIR, row["stored_name"])
-    if os.path.exists(filepath):
-        os.remove(filepath)
     cur.execute("DELETE FROM skill_files WHERE id=?", (file_id,))
     conn.commit()
-    return {"success": True, "message": "已删除"}
+    _quarantine_abs_files([filepath], "技能文档删除后移入回收区", conn, min_age_hours=0)
+    return {"success": True, "message": "已删除（旧文件已移入 7 天回收区）"}
 
 @app.put("/api/skills/{file_id}")
 def update_skill_file(
@@ -4378,6 +5187,7 @@ def update_skill_file(
     row = cur.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="文件不存在")
+    old_file_to_clean = None
     try:
         updates = []
         params = []
@@ -4416,16 +5226,15 @@ def update_skill_file(
                 if os.path.exists(new_path):
                     os.remove(new_path)
                 raise
-            # 删除旧文件
-            old_path = os.path.join(SKILL_DIR, row["stored_name"])
-            if os.path.exists(old_path):
-                os.remove(old_path)
+            old_file_to_clean = os.path.join(SKILL_DIR, row["stored_name"])
             updates.extend(["original_name=?", "stored_name=?", "file_size=?", "file_type=?"])
             params.extend([file.filename, new_stored, size, ext.lower()])
         if updates:
             params.append(file_id)
             cur.execute(f"UPDATE skill_files SET {', '.join(updates)} WHERE id=?", params)
             conn.commit()
+        if old_file_to_clean:
+            _quarantine_abs_files([old_file_to_clean], "技能文档换版后移入回收区", conn, min_age_hours=0)
         return {"success": True, "message": "已更新"}
     except Exception as e:
         conn.rollback()
@@ -4559,8 +5368,7 @@ def get_thumbnail(filename: str):
 
 app.mount("/static", CachedStaticFiles(directory="static", max_age=86400), name="static")
 
-# 上传文件目录
-UPLOAD_DIR = os.path.join(os.path.dirname(DATABASE_FILE), "uploads")
+# 上传文件目录（UPLOAD_DIR 在顶部统一配置，支持环境变量覆盖）
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 app.mount("/uploads", CachedStaticFiles(directory=UPLOAD_DIR, max_age=31536000), name="uploads")
 
@@ -6919,44 +7727,51 @@ async def early_import_plan(file: UploadFile = File(...), conn=Depends(get_db), 
 
 
 # ==================== 超期未归还提醒（后台定时任务） ====================
-def overdue_reminder_worker():
-    """后台线程：每小时检查一次超期24小时未归还的记录，发邮件提醒"""
-    while True:
+def _overdue_tick_once():
+    with _db_session_guard():
         try:
-            if not SMTP_ENABLED:
-                time.sleep(3600)
-                continue
             conn = sqlite3.connect(DATABASE_FILE)
             conn.row_factory = sqlite3.Row
-            cur = conn.cursor()
-            cutoff = (datetime.now() - timedelta(hours=24)).isoformat()
-            cur.execute("""
-                SELECT t.id, t.material_id, t.quantity, t.borrowed_at, t.user_id,
-                       t.reminded_at, m.name as material_name,
-                       u.real_name, u.email
-                FROM transactions t
-                JOIN materials m ON t.material_id = m.id
-                JOIN users u ON t.user_id = u.id
-                WHERE t.type='borrow' AND t.status='active' AND t.need_return=1
-                  AND t.borrowed_at < ?
-                  AND (t.reminded_at = '' OR t.reminded_at IS NULL OR t.reminded_at < ?)
-                  AND u.email != '' AND u.email IS NOT NULL
-            """, (cutoff, cutoff))
-            rows = cur.fetchall()
-            for row in rows:
-                send_overdue_remind_async(
-                    row["email"], row["real_name"] or "用户",
-                    row["material_name"], row["quantity"], row["borrowed_at"]
-                )
-                cur.execute("UPDATE transactions SET reminded_at=? WHERE id=?",
-                            (datetime.now().isoformat(), row["id"]))
-            conn.commit()
-            conn.close()
+            try:
+                conn.execute("PRAGMA foreign_keys=ON")
+                cur = conn.cursor()
+                cutoff = (datetime.now() - timedelta(hours=24)).isoformat()
+                cur.execute("""
+                    SELECT t.id, t.material_id, t.quantity, t.borrowed_at, t.user_id,
+                           t.reminded_at, m.name as material_name,
+                           u.real_name, u.email
+                    FROM transactions t
+                    JOIN materials m ON t.material_id = m.id
+                    JOIN users u ON t.user_id = u.id
+                    WHERE t.type='borrow' AND t.status='active' AND t.need_return=1
+                      AND t.borrowed_at < ?
+                      AND (t.reminded_at = '' OR t.reminded_at IS NULL OR t.reminded_at < ?)
+                      AND u.email != '' AND u.email IS NOT NULL
+                """, (cutoff, cutoff))
+                rows = cur.fetchall()
+                for row in rows:
+                    send_overdue_remind_async(
+                        row["email"], row["real_name"] or "用户",
+                        row["material_name"], row["quantity"], row["borrowed_at"]
+                    )
+                    cur.execute("UPDATE transactions SET reminded_at=? WHERE id=?",
+                                (datetime.now().isoformat(), row["id"]))
+                conn.commit()
+            finally:
+                conn.close()
             if rows:
                 print(f"[超期提醒] 已发送 {len(rows)} 封提醒邮件")
         except Exception as e:
             print(f"[超期提醒任务异常] {e}")
+
+
+def overdue_reminder_worker():
+    """后台线程：每小时检查一次超期24小时未归还的记录，发邮件提醒"""
+    while True:
         time.sleep(3600)
+        if SMTP_ENABLED:
+            _overdue_tick_once()
+
 
 # 启动后台提醒线程（守护线程，随主进程退出）
 _overdue_thread = threading.Thread(target=overdue_reminder_worker, daemon=True)
