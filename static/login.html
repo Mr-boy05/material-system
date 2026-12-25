@@ -14,17 +14,17 @@
             overflow: hidden;
             color: #133847;
             background:
-                radial-gradient(1000px 620px at 15% 12%, rgba(20,184,166,0.22), transparent 62%),
-                radial-gradient(900px 560px at 88% 78%, rgba(14,165,233,0.18), transparent 60%),
-                radial-gradient(700px 320px at 50% 100%, rgba(245,183,113,0.14), transparent 70%),
-                linear-gradient(160deg, #04232e 0%, #073846 48%, #0b5563 100%);
+                radial-gradient(1000px 620px at 15% 12%, rgba(59,130,246,0.28), transparent 62%),
+                radial-gradient(900px 560px at 88% 78%, rgba(56,189,248,0.22), transparent 60%),
+                radial-gradient(700px 320px at 50% 100%, rgba(125,211,252,0.16), transparent 70%),
+                linear-gradient(160deg, #061838 0%, #0a2a5e 48%, #0f4088 100%);
         }
         /* 极淡经纬网格，呼应城市数字化底图 */
         .bg-grid {
             position: fixed; inset: 0; z-index: 1; pointer-events: none;
             background-image:
-                linear-gradient(rgba(148,233,224,0.045) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(148,233,224,0.045) 1px, transparent 1px);
+                linear-gradient(rgba(191,219,254,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(191,219,254,0.05) 1px, transparent 1px);
             background-size: 64px 64px;
             -webkit-mask-image: radial-gradient(ellipse at 50% 70%, black 20%, transparent 80%);
             mask-image: radial-gradient(ellipse at 50% 70%, black 20%, transparent 80%);
@@ -33,7 +33,7 @@
         #bgCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
         .bg-overlay {
             position: fixed; inset: 0; z-index: 3; pointer-events: none;
-            background: radial-gradient(ellipse at center, rgba(4,32,43,0.10) 0%, rgba(3,24,34,0.38) 100%);
+            background: radial-gradient(ellipse at center, rgba(6,24,56,0.08) 0%, rgba(4,18,48,0.38) 100%);
         }
         @keyframes floatSlow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
         @keyframes breatheDot { 0%,100% { transform: scale(1); opacity:.8; } 50% { transform: scale(1.25); opacity:1; } }
@@ -43,8 +43,8 @@
             position: fixed; top: 28px; left: 40px; transform: none;
             z-index: 20; display: flex; align-items: center; gap: 12px;
             padding: 9px 16px 9px 12px; border-radius: 14px;
-            background: rgba(5,42,55,0.42);
-            border: 1px solid rgba(167,243,235,0.18);
+            background: rgba(10,34,82,0.48);
+            border: 1px solid rgba(191,219,254,0.22);
             box-shadow: 0 10px 30px rgba(2,20,30,0.22);
             backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
             width: auto; max-width: calc(100% - 32px);
@@ -52,11 +52,11 @@
         }
         .topbar .brand {
             display: flex; align-items: center; gap: 10px;
-            color: #e8fffb; font-weight: 600; font-size: 14px; letter-spacing: 0.06em;
+            color: #eff6ff; font-weight: 600; font-size: 14px; letter-spacing: 0.06em;
         }
         .topbar .brand img { height: 26px; width: 26px; object-fit: contain; border-radius: 7px; }
-        .topbar .brand .brand-divider { width: 1px; height: 15px; background: rgba(167,243,235,0.25); margin: 0 2px; }
-        .topbar .brand .brand-sub { font-size: 12px; font-weight: 400; color: rgba(204,251,241,0.72); letter-spacing: 0.03em; }
+        .topbar .brand .brand-divider { width: 1px; height: 15px; background: rgba(191,219,254,0.3); margin: 0 2px; }
+        .topbar .brand .brand-sub { font-size: 12px; font-weight: 400; color: rgba(191,219,254,0.82); letter-spacing: 0.03em; }
 
         /* 登录卡：保持居中容器不变 */
         .main {
@@ -79,7 +79,7 @@
         }
         .login-card::before {
             content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
-            background: linear-gradient(90deg, #0d9488 0%, #06b6d4 50%, #f59e0b 100%);
+            background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 50%, #38bdf8 100%);
         }
         .card-scan { display: none; }
         .logo-row { display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
@@ -87,51 +87,51 @@
         .badge-pill {
             display: inline-flex; align-items: center; gap: 7px;
             margin-bottom: 12px; padding: 4px 11px; border-radius: 999px;
-            background: #e8f7f4; border: 1px solid #cdeee7;
-            color: #0f766e; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+            background: #eff6ff; border: 1px solid #dbeafe;
+            color: #1d4ed8; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
         }
         .badge-pill .dot {
-            width: 6px; height: 6px; border-radius: 50%; background: #14b8a6;
-            box-shadow: 0 0 0 3px rgba(20,184,166,0.14); animation: breatheDot 2.6s ease-in-out infinite;
+            width: 6px; height: 6px; border-radius: 50%; background: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.16); animation: breatheDot 2.6s ease-in-out infinite;
         }
         .title {
             font-size: 23px; font-weight: 800; letter-spacing: 0.03em;
-            color: #0e3644; margin-bottom: 7px; text-shadow: none;
+            color: #102c5c; margin-bottom: 7px; text-shadow: none;
             background: none; -webkit-background-clip: initial; background-clip: initial; -webkit-text-fill-color: currentColor;
         }
-        .subtitle { font-size: 13px; color: #6d8b96; font-weight: 400; margin-bottom: 22px; letter-spacing: 0.06em; }
+        .subtitle { font-size: 13px; color: #6b82a3; font-weight: 400; margin-bottom: 22px; letter-spacing: 0.06em; }
         .form-group { margin-bottom: 12px; text-align: left; }
         .form-group input {
             width: 100%; padding: 12px 15px;
-            background: #f3f8f9;
-            border: 1.5px solid #dfecef;
+            background: #f3f6fc;
+            border: 1.5px solid #dfe8f6;
             border-radius: 12px;
-            font-size: 14px; color: #133847; text-align: left;
+            font-size: 14px; color: #102c5c; text-align: left;
             transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
             outline: none;
         }
-        .form-group input::placeholder { color: #96aeb8; }
+        .form-group input::placeholder { color: #8ea3c2; }
         .form-group input:focus {
-            border-color: #14b8a6; background: #ffffff;
-            box-shadow: 0 0 0 4px rgba(20,184,166,0.12);
+            border-color: #3b82f6; background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(59,130,246,0.13);
         }
         .remember-row {
             display: flex; align-items: center; justify-content: flex-start;
             gap: 7px; margin: 2px 0 16px;
-            font-size: 12.5px; color: #5c7c88;
+            font-size: 12.5px; color: #5b7395;
         }
-        .remember-row input { accent-color: #0d9488; width: 14px; height: 14px; cursor: pointer; }
+        .remember-row input { accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer; }
         .btn-login {
             width: 100%; padding: 13px;
-            background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);
+            background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
             color: #fff;
             border: none; border-radius: 12px;
             font-size: 15px; font-weight: 700; letter-spacing: 4px;
             cursor: pointer;
-            box-shadow: 0 10px 22px rgba(13,148,136,0.25);
+            box-shadow: 0 10px 22px rgba(37,99,235,0.28);
             transition: transform 0.16s, box-shadow 0.2s, filter 0.2s;
         }
-        .btn-login:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(13,148,136,0.34); filter: brightness(1.04); }
+        .btn-login:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(37,99,235,0.36); filter: brightness(1.04); }
         .btn-login:active { transform: translateY(0); }
         .error-msg {
             color: #be123c; font-size: 12.5px; text-align: center;
@@ -140,18 +140,18 @@
             padding: 8px 10px; border-radius: 10px;
         }
         .links { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 16px; position: relative; }
-        .links a { color: #0f766e; text-decoration: none; font-size: 12.5px; font-weight: 500; transition: color 0.2s; }
-        .links a:hover { color: #115e59; text-decoration: underline; }
+        .links a { color: #1d4ed8; text-decoration: none; font-size: 12.5px; font-weight: 500; transition: color 0.2s; }
+        .links a:hover { color: #1e40af; text-decoration: underline; }
         .college-note {
             margin-top: 16px; padding-top: 14px;
-            border-top: 1px solid #e7f0f2;
-            color: #7f98a2; font-size: 11.5px; letter-spacing: 0.04em;
+            border-top: 1px solid #e6eef8;
+            color: #7c91ad; font-size: 11.5px; letter-spacing: 0.04em;
         }
         .tip { text-align: center; margin-top: 8px; color: #94a3b8; font-size: 11px; }
         .login-footer {
             position: fixed; bottom: 16px; left: 0; right: 0; z-index: 4;
             text-align: center; font-size: 11px; letter-spacing: 0.22em;
-            color: rgba(204,251,241,0.42); pointer-events: none;
+            color: rgba(191,219,254,0.45); pointer-events: none;
         }
 
         /* 弹窗与浅色卡片保持同一套视觉 */
@@ -163,7 +163,7 @@
         }
         .modal {
             background: rgba(255,255,255,0.98);
-            border: 1px solid #e2eef0;
+            border: 1px solid #e3ebf8;
             box-shadow: 0 28px 80px rgba(2,24,34,0.4);
             border-radius: 20px;
             padding: 26px 28px 24px;
@@ -171,17 +171,17 @@
             max-height: 90vh; overflow-y: auto;
             color: #133847;
         }
-        .modal h3 { margin-bottom: 18px; font-size: 17px; text-align: center; color: #0e3644; }
-        .modal .form-group label { display: block; font-size: 12.5px; color: #52727e; margin-bottom: 6px; padding-left: 2px; font-weight: 500; }
-        .modal .form-group input { background: #f3f8f9; border: 1.5px solid #dfecef; border-radius: 10px; padding: 10px 14px; color: #133847; font-size: 14px; width: 100%; outline: none; }
-        .modal .form-group input:focus { border-color: #14b8a6; background: #fff; box-shadow: 0 0 0 3px rgba(20,184,166,0.12); }
+        .modal h3 { margin-bottom: 18px; font-size: 17px; text-align: center; color: #102c5c; }
+        .modal .form-group label { display: block; font-size: 12.5px; color: #526b8c; margin-bottom: 6px; padding-left: 2px; font-weight: 500; }
+        .modal .form-group input { background: #f3f6fc; border: 1.5px solid #dfe8f6; border-radius: 10px; padding: 10px 14px; color: #102c5c; font-size: 14px; width: 100%; outline: none; }
+        .modal .form-group input:focus { border-color: #3b82f6; background: #fff; box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
         .modal .error-msg { color: #be123c !important; background: #fff1f2; border: 1px solid #fecdd3; }
         .modal #pwdSuccess { color: #16a34a !important; background: #f0fdf4; border: 1px solid #bbf7d0; }
         .modal #forgotSuccess { color: #16a34a !important; background: #f0fdf4; border: 1px solid #bbf7d0; }
         .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
         .btn-cancel { flex: 1; padding: 11px; background: #f1f5f7; border: 1px solid #e2eaee; border-radius: 10px; cursor: pointer; font-size: 14px; color: #47646f; font-weight: 500; }
-        .btn-submit { flex: 1; padding: 11px; background: linear-gradient(135deg, #0d9488, #0891b2); color: #fff; border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; box-shadow: 0 8px 18px rgba(13,148,136,0.2); }
-        .send-code-btn { padding: 0 14px; background: #e6f7f4; color: #0f766e; border: 1px solid #b8ece2; border-radius: 10px; cursor: pointer; font-size: 12px; white-space: nowrap; font-weight: 600; }
+        .btn-submit { flex: 1; padding: 11px; background: linear-gradient(135deg, #2563eb, #0284c7); color: #fff; border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; box-shadow: 0 8px 18px rgba(37,99,235,0.24); }
+        .send-code-btn { padding: 0 14px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 10px; cursor: pointer; font-size: 12px; white-space: nowrap; font-weight: 600; }
         @media (max-width: 640px) {
             .topbar { top: 14px; left: 50%; transform: translateX(-50%); padding: 7px 14px; }
             .topbar .brand { font-size: 13px; }
@@ -335,10 +335,10 @@
                 }));
                 // 四条不同高度与弧度的城市数据光带（二次贝塞尔曲线）
                 streams = [
-                    { y0: h * 0.56, cy: h * 0.28, y1: h * 0.62, dur: 13, color: '103,232,224' },
-                    { y0: h * 0.72, cy: h * 0.46, y1: h * 0.48, dur: 18, color: '56,189,248' },
-                    { y0: h * 0.42, cy: h * 0.66, y1: h * 0.76, dur: 21, color: '94,234,212' },
-                    { y0: h * 0.82, cy: h * 0.58, y1: h * 0.66, dur: 15, color: '251,191,36' }
+                    { y0: h * 0.56, cy: h * 0.28, y1: h * 0.62, dur: 13, color: '147,197,253' },
+                    { y0: h * 0.72, cy: h * 0.46, y1: h * 0.48, dur: 18, color: '96,165,250' },
+                    { y0: h * 0.42, cy: h * 0.66, y1: h * 0.76, dur: 21, color: '125,211,252' },
+                    { y0: h * 0.82, cy: h * 0.58, y1: h * 0.66, dur: 15, color: '59,130,246' }
                 ].map(s => Object.assign({}, s, { offset: Math.random() }));
             }
 
@@ -356,9 +356,9 @@
                 mouse.y += (mouse.ty - mouse.y) * 0.06;
                 if (mouse.active) {
                     const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 240);
-                    g.addColorStop(0, 'rgba(94,234,212,0.12)');
-                    g.addColorStop(0.5, 'rgba(45,212,191,0.05)');
-                    g.addColorStop(1, 'rgba(45,212,191,0)');
+                    g.addColorStop(0, 'rgba(96,165,250,0.16)');
+                    g.addColorStop(0.5, 'rgba(59,130,246,0.07)');
+                    g.addColorStop(1, 'rgba(59,130,246,0)');
                     ctx.fillStyle = g;
                     ctx.fillRect(mouse.x - 240, mouse.y - 240, 480, 480);
                 }
@@ -391,14 +391,14 @@
                         if (m.y < -6) { m.y = h + 6; m.x = Math.random() * w; }
                     }
                     const alpha = 0.22 + 0.2 * Math.sin(t * 4 + m.phase);
-                    ctx.fillStyle = m.warm ? `rgba(253,211,77,${alpha})` : `rgba(153,246,228,${alpha})`;
+                    ctx.fillStyle = m.warm ? `rgba(125,211,252,${alpha})` : `rgba(191,219,254,${alpha})`;
                     ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
                 });
 
                 // 底部城市天际线（两层景深）
                 const layers = [
-                    { scale: 1.28, yOff: 10, fillTop: 'rgba(6,58,72,0.32)', fillBot: 'rgba(4,38,50,0.55)', winAlpha: 0.0 },
-                    { scale: 1.0, yOff: 0, fillTop: 'rgba(4,42,55,0.62)', fillBot: 'rgba(3,28,39,0.88)', winAlpha: 0.42 }
+                    { scale: 1.28, yOff: 10, fillTop: 'rgba(14,52,118,0.34)', fillBot: 'rgba(8,32,80,0.55)', winAlpha: 0.0 },
+                    { scale: 1.0, yOff: 0, fillTop: 'rgba(8,38,88,0.68)', fillBot: 'rgba(4,22,56,0.92)', winAlpha: 0.42 }
                 ];
                 layers.forEach((layer, li) => {
                     buildings.forEach(b => {
@@ -410,16 +410,16 @@
                         ctx.fillStyle = grad;
                         ctx.fillRect(bx, by, bw, bh + 40);
                         // 楼顶细边与天线
-                        ctx.strokeStyle = 'rgba(94,234,212,0.16)';
+                        ctx.strokeStyle = 'rgba(147,197,253,0.22)';
                         ctx.lineWidth = 1;
                         ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + bw, by); ctx.stroke();
                         if (b.antenna) {
                             ctx.beginPath(); ctx.moveTo(bx + bw * 0.5, by); ctx.lineTo(bx + bw * 0.5, by - 14); ctx.stroke();
-                            ctx.fillStyle = 'rgba(251,191,36,0.5)';
+                            ctx.fillStyle = 'rgba(147,197,253,0.6)';
                             ctx.beginPath(); ctx.arc(bx + bw * 0.5, by - 14, 1.6, 0, Math.PI * 2); ctx.fill();
                         }
                         if (layer.winAlpha > 0) {
-                            ctx.fillStyle = 'rgba(163,243,231,' + layer.winAlpha + ')';
+                            ctx.fillStyle = 'rgba(191,219,254,' + layer.winAlpha + ')';
                             b.lit.forEach(p => ctx.fillRect(bx + p.x, by + p.y, 3, 4));
                         }
                     });
