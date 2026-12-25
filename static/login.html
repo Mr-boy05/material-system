@@ -12,222 +12,210 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
             min-height: 100vh;
             overflow: hidden;
-            color: #fff;
+            color: #133847;
             background:
-                radial-gradient(1100px 700px at 78% -10%, rgba(56,102,255,0.28), transparent 60%),
-                radial-gradient(900px 600px at -8% 105%, rgba(34,211,238,0.16), transparent 55%),
-                linear-gradient(150deg, #04081c 0%, #071130 52%, #0a1a3f 100%);
+                radial-gradient(1000px 620px at 15% 12%, rgba(20,184,166,0.22), transparent 62%),
+                radial-gradient(900px 560px at 88% 78%, rgba(14,165,233,0.18), transparent 60%),
+                radial-gradient(700px 320px at 50% 100%, rgba(245,183,113,0.14), transparent 70%),
+                linear-gradient(160deg, #04232e 0%, #073846 48%, #0b5563 100%);
         }
+        /* 极淡经纬网格，呼应城市数字化底图 */
         .bg-grid {
             position: fixed; inset: 0; z-index: 1; pointer-events: none;
             background-image:
-                linear-gradient(rgba(103,232,249,0.045) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(103,232,249,0.045) 1px, transparent 1px);
-            background-size: 44px 44px;
-            -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
-            mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+                linear-gradient(rgba(148,233,224,0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148,233,224,0.045) 1px, transparent 1px);
+            background-size: 64px 64px;
+            -webkit-mask-image: radial-gradient(ellipse at 50% 70%, black 20%, transparent 80%);
+            mask-image: radial-gradient(ellipse at 50% 70%, black 20%, transparent 80%);
         }
-        .light-beam {
-            position: fixed; left: 0; right: 0; height: 1px; z-index: 1; pointer-events: none;
-            background: linear-gradient(90deg, transparent, rgba(34,211,238,0.5), rgba(99,102,241,0.35), transparent);
-        }
-        .beam1 { top: 34%; opacity: .55; animation: lgDrift 11s linear infinite; }
-        .beam2 { top: 68%; opacity: .42; animation: lgDrift 15s linear infinite reverse; }
-        #bgCanvas {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            z-index: 2; pointer-events: none;
-        }
+        .light-beam { display: none; }
+        #bgCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
         .bg-overlay {
-            position: fixed; inset: 0; z-index: 3;
-            background: radial-gradient(ellipse at center, rgba(4,8,28,0.22) 0%, rgba(4,8,28,0.58) 100%);
-            pointer-events: none;
+            position: fixed; inset: 0; z-index: 3; pointer-events: none;
+            background: radial-gradient(ellipse at center, rgba(4,32,43,0.10) 0%, rgba(3,24,34,0.38) 100%);
         }
-        @keyframes lgDrift { 0% { transform: translateX(-30%); } 100% { transform: translateX(130%); } }
-        @keyframes lgPulse { 0%,100% { opacity:.55; } 50% { opacity:1; } }
-        @keyframes cardShimmer { 0% { transform: translateX(-120%); } 100% { transform: translateX(360%); } }
+        @keyframes floatSlow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+        @keyframes breatheDot { 0%,100% { transform: scale(1); opacity:.8; } 50% { transform: scale(1.25); opacity:1; } }
 
-        /* 顶部浮动品牌胶囊 */
+        /* 左上角品牌署名（自主布局） */
         .topbar {
-            position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
-            z-index: 20;
-            display: flex; align-items: center; gap: 20px;
-            padding: 10px 22px;
-            border-radius: 999px;
-            border: 1px solid rgba(103,232,249,0.22);
-            background: rgba(13,23,52,0.58);
-            box-shadow: 0 12px 32px rgba(2,6,23,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            width: calc(100% - 32px);
-            max-width: 420px;
-            justify-content: center;
+            position: fixed; top: 28px; left: 40px; transform: none;
+            z-index: 20; display: flex; align-items: center; gap: 12px;
+            padding: 9px 16px 9px 12px; border-radius: 14px;
+            background: rgba(5,42,55,0.42);
+            border: 1px solid rgba(167,243,235,0.18);
+            box-shadow: 0 10px 30px rgba(2,20,30,0.22);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            width: auto; max-width: calc(100% - 32px);
+            justify-content: flex-start;
         }
         .topbar .brand {
-            display: flex; align-items: center; gap: 9px;
-            color: #e8fbff; font-weight: 600; font-size: 14px; letter-spacing: 0.5px;
-            text-shadow: 0 0 18px rgba(34,211,238,0.25);
+            display: flex; align-items: center; gap: 10px;
+            color: #e8fffb; font-weight: 600; font-size: 14px; letter-spacing: 0.06em;
         }
-        .topbar .brand img { height: 24px; border-radius: 6px; }
+        .topbar .brand img { height: 26px; width: 26px; object-fit: contain; border-radius: 7px; }
+        .topbar .brand .brand-divider { width: 1px; height: 15px; background: rgba(167,243,235,0.25); margin: 0 2px; }
+        .topbar .brand .brand-sub { font-size: 12px; font-weight: 400; color: rgba(204,251,241,0.72); letter-spacing: 0.03em; }
 
-        /* 登录卡：保留原页面居中位置（.main flex 居中） */
+        /* 登录卡：保持居中容器不变 */
         .main {
             position: relative; z-index: 10;
             min-height: 100vh;
             display: flex; align-items: center; justify-content: center;
-            padding: 100px 20px 44px;
+            padding: 92px 20px 48px;
         }
         .login-card {
-            width: 100%; max-width: 404px;
+            width: 100%; max-width: 410px;
             position: relative;
             text-align: center;
-            background: rgba(13,23,52,0.64);
-            border: 1px solid rgba(103,232,249,0.18);
-            border-radius: 22px;
-            padding: 30px 32px 24px;
-            box-shadow: 0 24px 70px rgba(2,6,23,0.55), inset 0 1px 0 rgba(255,255,255,0.06), 0 0 50px rgba(34,211,238,0.06);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            background: rgba(252,254,253,0.94);
+            border: 1px solid rgba(255,255,255,0.85);
+            border-radius: 24px;
+            padding: 28px 34px 22px;
+            box-shadow: 0 28px 70px rgba(2,24,34,0.42), 0 4px 18px rgba(2,24,34,0.16);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
             overflow: hidden;
         }
-        .login-card::before, .login-card::after {
-            content: ''; position: absolute; width: 22px; height: 22px; pointer-events: none;
+        .login-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+            background: linear-gradient(90deg, #0d9488 0%, #06b6d4 50%, #f59e0b 100%);
         }
-        .login-card::before { top: 10px; left: 10px; border-top: 1.5px solid rgba(34,211,238,0.55); border-left: 1.5px solid rgba(34,211,238,0.55); border-top-left-radius: 10px; }
-        .login-card::after { bottom: 10px; right: 10px; border-bottom: 1.5px solid rgba(129,140,248,0.55); border-right: 1.5px solid rgba(129,140,248,0.55); border-bottom-right-radius: 10px; }
-        .card-scan { position: absolute; top: 0; left: 18px; right: 18px; height: 2px; overflow: hidden; pointer-events: none; }
-        .card-scan i { display: block; width: 36%; height: 100%; background: linear-gradient(90deg, transparent, #22d3ee, #818cf8, transparent); animation: cardShimmer 4.2s linear infinite; }
+        .card-scan { display: none; }
+        .logo-row { display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+        .logo-row img.school { height: 40px; max-width: 100%; animation: floatSlow 5s ease-in-out infinite; }
         .badge-pill {
-            display: inline-flex; align-items: center; gap: 8px;
-            margin-bottom: 16px; padding: 5px 12px; border-radius: 999px;
-            background: rgba(34,211,238,0.09); border: 1px solid rgba(34,211,238,0.28);
-            color: #7de3f4; font-size: 10.5px; letter-spacing: 0.12em; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 7px;
+            margin-bottom: 12px; padding: 4px 11px; border-radius: 999px;
+            background: #e8f7f4; border: 1px solid #cdeee7;
+            color: #0f766e; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
         }
         .badge-pill .dot {
-            width: 6px; height: 6px; border-radius: 50%; background: #22d3ee;
-            box-shadow: 0 0 8px #22d3ee; animation: lgPulse 2.2s ease-in-out infinite;
+            width: 6px; height: 6px; border-radius: 50%; background: #14b8a6;
+            box-shadow: 0 0 0 3px rgba(20,184,166,0.14); animation: breatheDot 2.6s ease-in-out infinite;
         }
-        .logo-row { display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-        .logo-row img.school { height: 40px; max-width: 100%; opacity: 0.95; filter: drop-shadow(0 4px 16px rgba(34,211,238,0.18)); }
         .title {
-            font-size: 29px; font-weight: 700; letter-spacing: 0.2px;
-            margin-bottom: 8px; color: #f0faff;
-            background: linear-gradient(90deg, #f0faff 20%, #67e8f9 90%);
-            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-            text-shadow: 0 0 28px rgba(34,211,238,0.18);
+            font-size: 23px; font-weight: 800; letter-spacing: 0.03em;
+            color: #0e3644; margin-bottom: 7px; text-shadow: none;
+            background: none; -webkit-background-clip: initial; background-clip: initial; -webkit-text-fill-color: currentColor;
         }
-        .subtitle { font-size: 14px; color: rgba(148,197,233,0.8); font-weight: 400; margin-bottom: 26px; letter-spacing: 0.04em; }
-        .form-group { margin-bottom: 14px; text-align: left; }
+        .subtitle { font-size: 13px; color: #6d8b96; font-weight: 400; margin-bottom: 22px; letter-spacing: 0.06em; }
+        .form-group { margin-bottom: 12px; text-align: left; }
         .form-group input {
-            width: 100%;
-            padding: 13px 16px;
-            background: rgba(6,14,34,0.58);
-            border: 1px solid rgba(103,232,249,0.18);
+            width: 100%; padding: 12px 15px;
+            background: #f3f8f9;
+            border: 1.5px solid #dfecef;
             border-radius: 12px;
-            font-size: 14px; color: #e8fbff;
-            text-align: left;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            font-size: 14px; color: #133847; text-align: left;
             transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
             outline: none;
         }
-        .form-group input::placeholder { color: rgba(148,197,233,0.38); }
+        .form-group input::placeholder { color: #96aeb8; }
         .form-group input:focus {
-            border-color: rgba(34,211,238,0.65);
-            background: rgba(8,20,48,0.78);
-            box-shadow: 0 0 0 3px rgba(34,211,238,0.12), 0 0 22px rgba(34,211,238,0.08);
+            border-color: #14b8a6; background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(20,184,166,0.12);
         }
         .remember-row {
             display: flex; align-items: center; justify-content: flex-start;
-            gap: 7px; margin: 4px 0 20px;
-            font-size: 12.5px; color: rgba(148,197,233,0.72);
+            gap: 7px; margin: 2px 0 16px;
+            font-size: 12.5px; color: #5c7c88;
         }
-        .remember-row input { accent-color: #22d3ee; width: 14px; height: 14px; cursor: pointer; }
+        .remember-row input { accent-color: #0d9488; width: 14px; height: 14px; cursor: pointer; }
         .btn-login {
             width: 100%; padding: 13px;
-            background: linear-gradient(135deg, #22d3ee 0%, #6366f1 100%);
+            background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);
             color: #fff;
-            border: 1px solid rgba(165,243,252,0.32);
-            border-radius: 12px;
-            font-size: 15px; font-weight: 600; letter-spacing: 4px;
+            border: none; border-radius: 12px;
+            font-size: 15px; font-weight: 700; letter-spacing: 4px;
             cursor: pointer;
-            box-shadow: 0 10px 26px rgba(34,211,238,0.18);
+            box-shadow: 0 10px 22px rgba(13,148,136,0.25);
             transition: transform 0.16s, box-shadow 0.2s, filter 0.2s;
         }
-        .btn-login:hover { transform: translateY(-1px); box-shadow: 0 14px 32px rgba(34,211,238,0.3); filter: brightness(1.06); }
+        .btn-login:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(13,148,136,0.34); filter: brightness(1.04); }
         .btn-login:active { transform: translateY(0); }
         .error-msg {
-            color: #fecdd3; font-size: 12.5px; text-align: center;
-            margin-top: 14px; display: none;
-            background: rgba(244,63,94,0.12); border: 1px solid rgba(251,113,133,0.28);
-            padding: 9px 10px; border-radius: 10px;
+            color: #be123c; font-size: 12.5px; text-align: center;
+            margin-top: 12px; display: none;
+            background: #fff1f2; border: 1px solid #fecdd3;
+            padding: 8px 10px; border-radius: 10px;
         }
-        .links { display: flex; justify-content: center; gap: 24px; margin-top: 18px; }
-        .links a { color: rgba(103,232,249,0.75); text-decoration: none; font-size: 12.5px; transition: color 0.2s; }
-        .links a:hover { color: #a5f3fc; }
+        .links { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 16px; position: relative; }
+        .links a { color: #0f766e; text-decoration: none; font-size: 12.5px; font-weight: 500; transition: color 0.2s; }
+        .links a:hover { color: #115e59; text-decoration: underline; }
         .college-note {
-            margin-top: 18px; padding-top: 14px;
-            border-top: 1px solid rgba(103,232,249,0.11);
-            color: rgba(148,197,233,0.62); font-size: 11.5px; letter-spacing: 0.04em;
+            margin-top: 16px; padding-top: 14px;
+            border-top: 1px solid #e7f0f2;
+            color: #7f98a2; font-size: 11.5px; letter-spacing: 0.04em;
         }
-        .tip { text-align: center; margin-top: 8px; color: rgba(148,197,233,0.3); font-size: 11px; }
+        .tip { text-align: center; margin-top: 8px; color: #94a3b8; font-size: 11px; }
         .login-footer {
             position: fixed; bottom: 16px; left: 0; right: 0; z-index: 4;
-            text-align: center; font-size: 11px; letter-spacing: 0.18em;
-            color: rgba(103,232,249,0.32); pointer-events: none;
+            text-align: center; font-size: 11px; letter-spacing: 0.22em;
+            color: rgba(204,251,241,0.42); pointer-events: none;
         }
 
-        /* 弹窗同步深蓝玻璃风 */
+        /* 弹窗与浅色卡片保持同一套视觉 */
         .modal-mask {
             display: none; position: fixed; inset: 0;
-            background: rgba(2,6,23,0.72); z-index: 1000;
+            background: rgba(3,25,35,0.52); z-index: 1000;
             align-items: center; justify-content: center;
             backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
         }
         .modal {
-            background: rgba(11,21,48,0.97);
-            border: 1px solid rgba(103,232,249,0.22);
-            box-shadow: 0 28px 80px rgba(0,0,0,0.55);
-            border-radius: 18px;
-            padding: 28px;
+            background: rgba(255,255,255,0.98);
+            border: 1px solid #e2eef0;
+            box-shadow: 0 28px 80px rgba(2,24,34,0.4);
+            border-radius: 20px;
+            padding: 26px 28px 24px;
             width: 380px; max-width: 92%;
             max-height: 90vh; overflow-y: auto;
-            color: #f0faff;
+            color: #133847;
         }
-        .modal h3 { margin-bottom: 20px; font-size: 17px; text-align: center; color: #e8fbff; }
-        .modal .form-group label { display: block; font-size: 12px; color: rgba(148,197,233,0.75); margin-bottom: 6px; padding-left: 2px; }
-        .modal .form-group input { background: rgba(6,14,34,0.65); border: 1px solid rgba(103,232,249,0.2); border-radius: 10px; padding: 10px 14px; color: #e8fbff; font-size: 14px; width: 100%; outline: none; }
+        .modal h3 { margin-bottom: 18px; font-size: 17px; text-align: center; color: #0e3644; }
+        .modal .form-group label { display: block; font-size: 12.5px; color: #52727e; margin-bottom: 6px; padding-left: 2px; font-weight: 500; }
+        .modal .form-group input { background: #f3f8f9; border: 1.5px solid #dfecef; border-radius: 10px; padding: 10px 14px; color: #133847; font-size: 14px; width: 100%; outline: none; }
+        .modal .form-group input:focus { border-color: #14b8a6; background: #fff; box-shadow: 0 0 0 3px rgba(20,184,166,0.12); }
+        .modal .error-msg { color: #be123c !important; background: #fff1f2; border: 1px solid #fecdd3; }
+        .modal #pwdSuccess { color: #16a34a !important; background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .modal #forgotSuccess { color: #16a34a !important; background: #f0fdf4; border: 1px solid #bbf7d0; }
         .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
-        .btn-cancel { flex: 1; padding: 11px; background: rgba(148,163,184,0.1); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; cursor: pointer; font-size: 14px; color: #cbd5e1; }
-        .btn-submit { flex: 1; padding: 11px; background: linear-gradient(135deg, #22d3ee, #6366f1); color: #fff; border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
-        .send-code-btn { padding: 0 14px; background: rgba(34,211,238,0.16); color: #67e8f9; border: 1px solid rgba(34,211,238,0.35); border-radius: 10px; cursor: pointer; font-size: 12px; white-space: nowrap; font-weight: 600; }
+        .btn-cancel { flex: 1; padding: 11px; background: #f1f5f7; border: 1px solid #e2eaee; border-radius: 10px; cursor: pointer; font-size: 14px; color: #47646f; font-weight: 500; }
+        .btn-submit { flex: 1; padding: 11px; background: linear-gradient(135deg, #0d9488, #0891b2); color: #fff; border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; box-shadow: 0 8px 18px rgba(13,148,136,0.2); }
+        .send-code-btn { padding: 0 14px; background: #e6f7f4; color: #0f766e; border: 1px solid #b8ece2; border-radius: 10px; cursor: pointer; font-size: 12px; white-space: nowrap; font-weight: 600; }
+        @media (max-width: 640px) {
+            .topbar { top: 14px; left: 50%; transform: translateX(-50%); padding: 7px 14px; }
+            .topbar .brand { font-size: 13px; }
+            .topbar .brand .brand-sub, .topbar .brand .brand-divider { display: none; }
+            .main { padding: 76px 16px 40px; }
+            .login-card { padding: 24px 24px 20px; }
+        }
         @media (prefers-reduced-motion: reduce) {
-            .beam1, .beam2, .card-scan i, .badge-pill .dot { animation: none !important; }
+            .logo-row img.school, .badge-pill .dot { animation: none !important; }
         }
     </style>
 </head>
 <body>
     <div class="bg-grid"></div>
-    <div class="light-beam beam1"></div>
-    <div class="light-beam beam2"></div>
     <canvas id="bgCanvas"></canvas>
     <div class="bg-overlay"></div>
 
     <div class="topbar">
         <div class="brand">
             <img src="/static/logo.png" alt="logo">
-            <span>城治学生会综合管理系统</span>
+            <span>城治学生会</span>
+            <span class="brand-divider"></span>
+            <span class="brand-sub">数字团学 · 协同办公</span>
         </div>
-            </div>
+    </div>
 
     <div class="main">
         <div class="login-card">
-            <div class="card-scan"><i></i></div>
-            <div class="badge-pill"><span class="dot"></span>CHENGZHI · DIGITAL CAMPUS</div>
             <div class="logo-row">
-                <img class="school" src="/static/college_logo_white.png" alt="重庆超大城市数字化治理学院">
+                <img class="school" src="/static/college_logo_color.png" alt="重庆超大城市数字化治理学院">
             </div>
-            <div class="title">Welcome Back</div>
-            <div class="subtitle">城治学生会综合管理系统</div>
+            <div class="badge-pill"><span class="dot"></span>城治青年 · 一站式服务平台</div>
+            <div class="title">城治学生会综合管理系统</div>
+            <div class="subtitle">让每一次协作，都有迹可循</div>
 
             <div class="form-group">
                 <input type="text" id="username" placeholder="请输入账号" autocomplete="username">
@@ -244,11 +232,11 @@
             <div class="links">
                 <a href="javascript:void(0)" onclick="openChangePwd()">修改密码</a>
                 <a href="javascript:void(0)" onclick="openForgotPwd()">忘记密码</a>
-                            </div>
+            </div>
             <div class="college-note">重庆超大城市数字化治理学院 · 城治学院</div>
         </div>
     </div>
-    <div class="login-footer">CHENGZHI COLLEGE · DIGITAL STUDENT UNION</div>
+    <div class="login-footer">城治学生会 · 数字化团学协同</div>
 
     <!-- 修改密码弹窗 -->
     <div class="modal-mask" id="pwdModal">
@@ -312,68 +300,148 @@
     </div>
 
     <script>
-        // ===== 参考「九个一」登录页：青色/紫色星点连线 + 鼠标连线互动 =====
+        // ===== 原创「数字城市光流」画布：城市天际线剪影 + 贝塞尔数据流带 + 暖色光尘 + 鼠标柔光 =====
         (function() {
             const canvas = document.getElementById('bgCanvas');
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
-            let w = 0, h = 0, pts = [], raf = 0;
-            const dpr = Math.min(2, window.devicePixelRatio || 1);
-            const mouse = { x: -9999, y: -9999 };
+            let w = 0, h = 0, dpr = 1, raf = 0, t = 0;
+            let buildings = [], motes = [], streams = [];
             const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            function resize() {
+            const mouse = { x: 0, y: 0, tx: 0, ty: 0, active: false };
+
+            function buildCity() {
+                // 用确定性伪随机，避免缩放时建筑乱跳
+                let seed = 20261225;
+                function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+                const count = Math.ceil(w / 42) + 2;
+                buildings = [];
+                for (let i = 0; i < count; i++) {
+                    const bw = 26 + rnd() * 34;
+                    const bh = h * (0.06 + rnd() * 0.14) + (i % 7 === 3 ? h * 0.05 : 0);
+                    const winCols = Math.floor(bw / 10);
+                    const lit = [];
+                    for (let c = 0; c < winCols; c++) {
+                        for (let r = 0; r < Math.floor(bh / 16); r++) {
+                            if (rnd() > 0.82) lit.push({ x: 5 + c * 10, y: 10 + r * 16 });
+                        }
+                    }
+                    buildings.push({ x: i * 42 + (rnd() - 0.5) * 8, w: bw, h: bh, lit: lit, antenna: rnd() > 0.86 });
+                }
+                motes = Array.from({ length: Math.min(46, Math.max(24, Math.round(w * h / 32000))) }, () => ({
+                    x: Math.random() * w, y: Math.random() * h,
+                    r: 0.8 + Math.random() * 2.0, speed: 0.12 + Math.random() * 0.3,
+                    warm: Math.random() > 0.65, phase: Math.random() * Math.PI * 2
+                }));
+                // 四条不同高度与弧度的城市数据光带（二次贝塞尔曲线）
+                streams = [
+                    { y0: h * 0.56, cy: h * 0.28, y1: h * 0.62, dur: 13, color: '103,232,224' },
+                    { y0: h * 0.72, cy: h * 0.46, y1: h * 0.48, dur: 18, color: '56,189,248' },
+                    { y0: h * 0.42, cy: h * 0.66, y1: h * 0.76, dur: 21, color: '94,234,212' },
+                    { y0: h * 0.82, cy: h * 0.58, y1: h * 0.66, dur: 15, color: '251,191,36' }
+                ].map(s => Object.assign({}, s, { offset: Math.random() }));
+            }
+
+            function bezier(p0, p1, p2, u) {
+                const v = 1 - u;
+                return { x: v * v * p0.x + 2 * v * u * p1.x + u * u * p2.x, y: v * v * p0.y + 2 * v * u * p1.y + u * u * p2.y };
+            }
+
+            function draw() {
+                t += 0.008;
+                ctx.clearRect(0, 0, w, h);
+
+                // 鼠标柔光追随
+                mouse.x += (mouse.tx - mouse.x) * 0.06;
+                mouse.y += (mouse.ty - mouse.y) * 0.06;
+                if (mouse.active) {
+                    const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 240);
+                    g.addColorStop(0, 'rgba(94,234,212,0.12)');
+                    g.addColorStop(0.5, 'rgba(45,212,191,0.05)');
+                    g.addColorStop(1, 'rgba(45,212,191,0)');
+                    ctx.fillStyle = g;
+                    ctx.fillRect(mouse.x - 240, mouse.y - 240, 480, 480);
+                }
+
+                // 数据光带（柔和半透明弧线 + 流光点）
+                streams.forEach(s => {
+                    const p0 = { x: -80, y: s.y0 }, p1 = { x: w * 0.5, y: s.cy }, p2 = { x: w + 80, y: s.y1 };
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y);
+                    ctx.strokeStyle = `rgba(${s.color},0.08)`;
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+
+                    // 沿曲线滑动的彗星光段
+                    const head = ((t * (8 / s.dur)) + s.offset) % 1;
+                    for (let k = 0; k < 16; k++) {
+                        const u = head - k * 0.0045;
+                        if (u < 0 || u > 1) continue;
+                        const pt = bezier(p0, p1, p2, u);
+                        ctx.fillStyle = `rgba(${s.color},${(1 - k / 16) * 0.42})`;
+                        ctx.beginPath(); ctx.arc(pt.x, pt.y, 1.5 + (1 - k / 16) * 1.4, 0, Math.PI * 2); ctx.fill();
+                    }
+                });
+
+                // 漂浮光尘
+                motes.forEach(m => {
+                    if (!reduced) {
+                        m.y -= m.speed; m.x += Math.sin(t * 3 + m.phase) * 0.12;
+                        if (m.y < -6) { m.y = h + 6; m.x = Math.random() * w; }
+                    }
+                    const alpha = 0.22 + 0.2 * Math.sin(t * 4 + m.phase);
+                    ctx.fillStyle = m.warm ? `rgba(253,211,77,${alpha})` : `rgba(153,246,228,${alpha})`;
+                    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+                });
+
+                // 底部城市天际线（两层景深）
+                const layers = [
+                    { scale: 1.28, yOff: 10, fillTop: 'rgba(6,58,72,0.32)', fillBot: 'rgba(4,38,50,0.55)', winAlpha: 0.0 },
+                    { scale: 1.0, yOff: 0, fillTop: 'rgba(4,42,55,0.62)', fillBot: 'rgba(3,28,39,0.88)', winAlpha: 0.42 }
+                ];
+                layers.forEach((layer, li) => {
+                    buildings.forEach(b => {
+                        const bw = b.w * layer.scale, bh = b.h * layer.scale;
+                        const bx = b.x * layer.scale - w * 0.08 + (mouse.active ? (mouse.x - w / 2) * (li === 0 ? -0.006 : -0.012) : 0);
+                        const by = h - bh + layer.yOff;
+                        const grad = ctx.createLinearGradient(0, by, 0, h);
+                        grad.addColorStop(0, layer.fillTop); grad.addColorStop(1, layer.fillBot);
+                        ctx.fillStyle = grad;
+                        ctx.fillRect(bx, by, bw, bh + 40);
+                        // 楼顶细边与天线
+                        ctx.strokeStyle = 'rgba(94,234,212,0.16)';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + bw, by); ctx.stroke();
+                        if (b.antenna) {
+                            ctx.beginPath(); ctx.moveTo(bx + bw * 0.5, by); ctx.lineTo(bx + bw * 0.5, by - 14); ctx.stroke();
+                            ctx.fillStyle = 'rgba(251,191,36,0.5)';
+                            ctx.beginPath(); ctx.arc(bx + bw * 0.5, by - 14, 1.6, 0, Math.PI * 2); ctx.fill();
+                        }
+                        if (layer.winAlpha > 0) {
+                            ctx.fillStyle = 'rgba(163,243,231,' + layer.winAlpha + ')';
+                            b.lit.forEach(p => ctx.fillRect(bx + p.x, by + p.y, 3, 4));
+                        }
+                    });
+                });
+
+                if (!reduced) raf = requestAnimationFrame(draw);
+            }
+            resizeInit();
+            function resizeInit() {
                 w = canvas.clientWidth || window.innerWidth;
                 h = canvas.clientHeight || window.innerHeight;
+                dpr = Math.min(2, window.devicePixelRatio || 1);
                 canvas.width = Math.max(1, Math.floor(w * dpr));
                 canvas.height = Math.max(1, Math.floor(h * dpr));
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                const n = Math.min(108, Math.max(40, Math.round(w * h / 15000)));
-                pts = Array.from({ length: n }, () => ({
-                    x: Math.random() * w, y: Math.random() * h,
-                    vx: (Math.random() - 0.5) * 0.38, vy: (Math.random() - 0.5) * 0.38,
-                    r: Math.random() * 1.4 + 0.75,
-                    purple: Math.random() > 0.84
-                }));
+                mouse.x = mouse.tx = w / 2; mouse.y = mouse.ty = h / 2;
+                buildCity();
             }
-            function draw() {
-                ctx.clearRect(0, 0, w, h);
-                for (const p of pts) {
-                    if (!reduced) {
-                        p.x += p.vx; p.y += p.vy;
-                        if (p.x < -8 || p.x > w + 8) p.vx *= -1;
-                        if (p.y < -8 || p.y > h + 8) p.vy *= -1;
-                    }
-                }
-                for (let i = 0; i < pts.length; i++) {
-                    const a = pts[i];
-                    for (let j = i + 1; j < pts.length; j++) {
-                        const b = pts[j];
-                        const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
-                        if (d2 < 17424) {
-                            const alpha = (1 - Math.sqrt(d2) / 132) * 0.32;
-                            ctx.strokeStyle = (a.purple || b.purple) ? `rgba(148,120,255,${alpha})` : `rgba(56,189,248,${alpha})`;
-                            ctx.lineWidth = 1;
-                            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-                        }
-                    }
-                    const mx = a.x - mouse.x, my = a.y - mouse.y, md2 = mx * mx + my * my;
-                    if (md2 < 32400) {
-                        const alpha = (1 - Math.sqrt(md2) / 180) * 0.52;
-                        ctx.strokeStyle = `rgba(103,232,249,${alpha})`;
-                        ctx.lineWidth = 1;
-                        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
-                    }
-                }
-                for (const p of pts) {
-                    ctx.fillStyle = p.purple ? 'rgba(167,139,250,0.9)' : 'rgba(103,232,249,0.88)';
-                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-                }
-                if (!reduced) raf = requestAnimationFrame(draw);
-            }
-            resize(); draw();
-            window.addEventListener('resize', () => { cancelAnimationFrame(raf); resize(); draw(); });
-            window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-            window.addEventListener('mouseout', () => { mouse.x = -9999; mouse.y = -9999; });
+            draw();
+            window.addEventListener('resize', () => { cancelAnimationFrame(raf); resizeInit(); draw(); });
+            window.addEventListener('mousemove', e => { mouse.tx = e.clientX; mouse.ty = e.clientY; mouse.active = true; });
+            window.addEventListener('mouseout', () => { mouse.active = false; });
         })();
 
         // ===== 登录逻辑 =====
