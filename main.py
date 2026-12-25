@@ -128,7 +128,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.43.0"
+VERSION = "3.43.1"
 VERSION_DATE = "2026-12-25"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -3129,7 +3129,7 @@ def update_material(material_id: str, req: MaterialUpdate, conn=Depends(get_db),
         conn.commit()
 
     if req.image is not None and (material["image"] or "") != (req.image or "") and material["image"]:
-        _auto_quarantine_urls([material["image"]], conn, "物资图片被替换（自动隔离旧图）")
+        _auto_quarantine_urls([material["image"]], conn, "换物资图片后换下来的旧图")
     return {"success": True, "message": "物资更新成功"}
 
 # ---------- 删除物资 ----------
@@ -3149,7 +3149,7 @@ def delete_material(material_id: str, conn=Depends(get_db), user=Depends(get_cur
     cur.execute("DELETE FROM material_locations WHERE material_id=?", (material_id,))
     cur.execute("DELETE FROM transactions WHERE material_id=?", (material_id,))
     conn.commit()
-    _auto_quarantine_urls(old_urls, conn, "物资删除后清理无主图片")
+    _auto_quarantine_urls(old_urls, conn, "删除物资后不再使用的图片")
     return {"success": True, "message": "物资已删除"}
 
 # ---------- 批量删除物资 ----------
@@ -3180,7 +3180,7 @@ def batch_delete_materials(req: dict, conn=Depends(get_db), user=Depends(get_cur
         deleted += 1
     conn.commit()
     if removed_urls:
-        _auto_quarantine_urls(removed_urls, conn, "批量删除物资后清理无主图片")
+        _auto_quarantine_urls(removed_urls, conn, "批量删除物资后不再使用的图片")
     msg = f"成功删除 {deleted} 条"
     if skipped:
         msg += f"，{len(skipped)} 条因有未归还记录跳过"
@@ -3203,7 +3203,7 @@ def update_material_image(material_id: str, file: UploadFile = File(...), conn=D
     cur.execute("UPDATE materials SET image=? WHERE id=?", (saved["url"], material_id))
     conn.commit()
     if old_row["image"] and old_row["image"] != saved["url"]:
-        _auto_quarantine_urls([old_row["image"]], conn, "物资直传换图（自动隔离旧图）")
+        _auto_quarantine_urls([old_row["image"]], conn, "直接换图后换下来的旧图")
     return {"success": True, "message": "图片更新成功", "image": saved["url"], "thumb_url": saved["thumb_url"]}
 
 # ---------- 数据治理、孤儿巡检、安全备份恢复与文件回收区 ----------
@@ -3214,9 +3214,17 @@ MAX_RESTORE_DB_SIZE = 2 * 1024 * 1024 * 1024  # 2GB，流式落临时文件，�
 _URL_PATH_RE = re.compile(r"(?:/static/uploads|/uploads)/([A-Za-z0-9_\-./%]+)")
 
 
+DATA_OWNER_USERNAME = "zhouxinyue"  # 仅“周新越”本人的管理员账号可使用文件与备份管理
+
+
 def _require_admin(user):
     if not user or user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="只有管理员可以执行数据管理操作")
+
+
+def _require_data_owner(user):
+    if not user or user.get("role") != "admin" or user.get("username") != DATA_OWNER_USERNAME:
+        raise HTTPException(status_code=403, detail="只有周新越本人的管理员账号才能查看或操作文件与备份管理")
 
 
 def _skill_dir_path():
@@ -3226,14 +3234,14 @@ def _skill_dir_path():
 def _managed_roots():
     """文件根白名单：所有隔离、还原、删除都只允许发生在这些目录内。"""
     roots = [
-        ("uploads", os.path.realpath(UPLOAD_DIR), "主上传目录（图片/缩略图/活动附件）"),
+        ("uploads", os.path.realpath(UPLOAD_DIR), "主图片文件夹（含小图和活动附件）"),
     ]
     legacy = os.path.realpath(LEGACY_UPLOAD_DIR)
     if legacy != roots[0][1]:
-        roots.append(("legacy_uploads", legacy, "旧版图片目录（static/uploads）"))
+        roots.append(("legacy_uploads", legacy, "以前的老图片文件夹（static/uploads）"))
     skills = os.path.realpath(_skill_dir_path())
     if skills not in [r[1] for r in roots]:
-        roots.append(("skills", skills, "技能文档目录"))
+        roots.append(("skills", skills, "技能文档文件夹"))
     return roots
 
 
@@ -3381,29 +3389,29 @@ def _scan_managed_files(conn, min_age_hours=ORPHAN_GRACE_HOURS):
 
 
 BUCKET_META = [
-    ("uploads_root", "主目录根层图片", "图片主文件（更换、删除后最容易残留的地方）"),
-    ("uploads_thumbs", "图片缩略图", "长边 360px 列表缩略图"),
-    ("uploads_activities", "活动附件目录", "活动上传的文件，单文件上限 500MB"),
-    ("legacy_uploads", "旧版图片目录", "static/uploads 下的历史遗留文件"),
-    ("skills", "技能文档目录", "技能分享文档；正常按 skill_files 表引用"),
+    ("uploads_root", "主图片文件夹", "平时上传的物资图片大多直接放在这里"),
+    ("uploads_thumbs", "列表小图", "为了让列表打开更快而自动生成的小图"),
+    ("uploads_activities", "活动附件文件夹", "活动上传的压缩包、表格、文档等"),
+    ("legacy_uploads", "以前的老图片文件夹", "旧版本留下的图片文件夹（static/uploads）"),
+    ("skills", "技能文档文件夹", "技能分享板块上传的文档"),
 ]
 
 
 # 关系巡检不依赖数据库是否声明 FK：旧表也能查。表不存在时自动跳过（后续就业表建好即自动纳入）。
 ORPHAN_RELATION_RULES = [
-    ("early_students", "class_id", "early_classes", "id", "名册学生 → 所属班级", "到早自习「班级管理」核对班级是否已删"),
-    ("early_reports", "class_id", "early_classes", "id", "早自习上报 → 所属班级", "确认是否为历史遗留孤儿记录"),
-    ("users", "class_id", "early_classes", "id", "学委账号 → 绑定班级", "到学委账号管理重新绑定或解绑"),
-    ("materials", "cabinet_id", "cabinets", "id", "物资 → 所属柜子", "到物资编辑中重新选择柜子或清空柜号"),
-    ("material_locations", "material_id", "materials", "id", "存放位置 → 所属物资", "物资已不存在，可核对清理"),
-    ("transactions", "material_id", "materials", "id", "领还记录 → 物资", "涉及历史凭证，先人工核对再处理"),
-    ("transactions", "user_id", "users", "id", "领还记录 → 使用人", "涉及历史凭证，建议先核对再处理"),
-    ("sessions", "user_id", "users", "id", "登录会话 → 用户", "可点上方「清理无主登录会话」安全删除"),
-    ("attendance", "activity_id", "activities", "id", "考勤记录 → 活动", "核对活动是否已删除"),
-    ("activity_plans", "activity_id", "activities", "id", "活动计划 → 已转活动", "核对对应活动状态"),
-    ("emp_submissions", "user_id", "users", "id", "就业材料 → 上传人", "就业材料建议将账号停用而非物理删除"),
-    ("emp_images", "submission_id", "emp_submissions", "id", "就业截图 → 所属材料", "检查外键与图片台账"),
-    ("emp_links", "submission_id", "emp_submissions", "id", "就业链接 → 所属材料", "检查外键与链接台账"),
+    ("early_students", "class_id", "early_classes", "id", "学生名册里挂的班级", "去「早自习 · 班级管理」看看这个班是不是已经删了"),
+    ("early_reports", "class_id", "early_classes", "id", "早自习上报里挂的班级", "确认是不是删班后留下的历史上报记录"),
+    ("users", "class_id", "early_classes", "id", "学委账号绑定的班级", "去「学委账号」重新绑定班级或解除绑定"),
+    ("materials", "cabinet_id", "cabinets", "id", "物资选择的柜子", "编辑这个物资，重新选柜子或清空柜号"),
+    ("material_locations", "material_id", "materials", "id", "库位记录对应的物资", "物资已经删了留下的库位，可点上方「清理多余库位」"),
+    ("transactions", "material_id", "materials", "id", "借用记录对应的物资", "这是历史借用凭证，先人工核对，不要直接删"),
+    ("transactions", "user_id", "users", "id", "借用记录对应的人", "涉及历史凭证，先核对再处理"),
+    ("sessions", "user_id", "users", "id", "登录状态对应的账号", "可点上方「清理已退出账号的登录」安全删除"),
+    ("attendance", "activity_id", "activities", "id", "考勤记录对应的活动", "去活动中心核对这场活动是否已经删除"),
+    ("activity_plans", "activity_id", "activities", "id", "活动计划对应的活动", "核对对应活动现在的状态"),
+    ("emp_submissions", "user_id", "users", "id", "就业材料对应的上传人", "以后做就业板块时建议把离职人员账号改为停用，不直接删号"),
+    ("emp_images", "submission_id", "emp_submissions", "id", "就业截图对应的材料", "核对这条截图对应的主材料是否还在"),
+    ("emp_links", "submission_id", "emp_submissions", "id", "就业链接对应的材料", "核对这条链接对应的主材料是否还在"),
 ]
 
 
@@ -3456,7 +3464,7 @@ def _list_trash_batches():
             entries = m.get("entries", [])
             batches.append({
                 "batch_id": name, "created_at": m.get("created_at", ""),
-                "created_ts": m.get("created_ts", 0), "reason": m.get("reason", "手动清理"),
+                "created_ts": m.get("created_ts", 0), "reason": m.get("reason", "手动放进回收站的文件"),
                 "file_count": len(entries), "size_bytes": sum(e.get("size", 0) for e in entries),
             })
         except Exception:
@@ -3597,7 +3605,7 @@ def _cleanup_temp_tree(path):
 @app.get("/api/backup")
 def backup_database(include_files: bool = Query(False), user=Depends(get_current_user)):
     """默认下载一致性数据库快照；include_files=true 时下载数据库+图片/附件完整包。"""
-    _require_admin(user)
+    _require_data_owner(user)
     if not os.path.exists(DATABASE_FILE):
         raise HTTPException(status_code=404, detail="数据库文件不存在")
     tmp_dir = tempfile.mkdtemp(prefix="material_backup_")
@@ -3606,7 +3614,7 @@ def backup_database(include_files: bool = Query(False), user=Depends(get_current
         snap_path = os.path.join(tmp_dir, "material.db")
         _snapshot_database_to(snap_path)
         if not include_files:
-            fname = f"数据库快照_{stamp}.db"
+            fname = f"台账数据备份_{stamp}.db"
             return FileResponse(snap_path, media_type="application/octet-stream", filename=fname,
                                 background=BackgroundTask(_cleanup_temp_tree, tmp_dir))
 
@@ -3614,7 +3622,7 @@ def backup_database(include_files: bool = Query(False), user=Depends(get_current
         manifest = {
             "format_version": 1, "created_at": datetime.now().isoformat(timespec="seconds"),
             "app_version": VERSION, "database_entry": "material.db",
-            "note": "数据库为一致性快照；目录前缀 data/uploads、data/skills、static/uploads。",
+            "note": "数据库台账备份文件为 material.db；上传文件在 data/uploads、data/skills、static/uploads 目录。",
         }
         seen_names = {"material.db", "manifest.json"}
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as zf:
@@ -3685,10 +3693,10 @@ def _validate_restore_candidate(db_path):
 @app.post("/api/restore")
 def restore_database(file: UploadFile = File(...), conn=Depends(get_db), user=Depends(get_current_user)):
     """安全恢复：先释放本请求连接、验证备份、留恢复前快照，再独占换库并原子替换。"""
-    _require_admin(user)
+    _require_data_owner(user)
     fname = (file.filename or "").lower()
     if not (fname.endswith(".db") or fname.endswith(".zip")):
-        raise HTTPException(status_code=400, detail="请上传 .db 数据库快照或 .zip 完整备份包")
+        raise HTTPException(status_code=400, detail="请上传系统下载的 .db 台账备份或 .zip 完整备份文件")
 
     tmp_dir = tempfile.mkdtemp(prefix="material_restore_")
     uploaded_path = os.path.join(tmp_dir, "uploaded" + (".zip" if fname.endswith(".zip") else ".db"))
@@ -3753,7 +3761,7 @@ def restore_database(file: UploadFile = File(...), conn=Depends(get_db), user=De
                     rb_src.close()
                 raise
 
-        note = "（备份包内图片未自动覆盖线上文件，防止覆盖更新图片；如需找回被删文件请在回收区还原）" if is_zip else ""
+        note = "（压缩包里的旧图片没有覆盖服务器上的新图片；如需找回旧文件请到回收站还原）" if is_zip else ""
         return {"success": True, "message": "数据库已安全恢复并通过完整性检查" + note,
                 "pre_restore_backup": os.path.basename(safety_path)}
     except HTTPException:
@@ -3766,7 +3774,7 @@ def restore_database(file: UploadFile = File(...), conn=Depends(get_db), user=De
 
 @app.get("/api/admin/data-health")
 def admin_data_health(conn=Depends(get_db), user=Depends(get_current_user)):
-    _require_admin(user)
+    _require_data_owner(user)
     rows = _scan_managed_files(conn)
     summaries = []
     for key, label, desc in BUCKET_META:
@@ -3830,7 +3838,7 @@ def admin_data_health(conn=Depends(get_db), user=Depends(get_current_user)):
 
 @app.post("/api/admin/storage/quarantine")
 def admin_storage_quarantine(req: dict = Body(default={}), conn=Depends(get_db), user=Depends(get_current_user)):
-    _require_admin(user)
+    _require_data_owner(user)
     if not isinstance(req, dict):
         raise HTTPException(status_code=400, detail="参数错误")
     move_all = bool(req.get("all", False))
@@ -3840,7 +3848,7 @@ def admin_storage_quarantine(req: dict = Body(default={}), conn=Depends(get_db),
             if isinstance(it, dict) and it.get("root_key") and it.get("rel_path"):
                 wanted.add((str(it["root_key"]), str(it["rel_path"])))
     if not move_all and not wanted:
-        raise HTTPException(status_code=400, detail="请先勾选要移入回收区的文件")
+        raise HTTPException(status_code=400, detail="请先勾选要清理的文件")
 
     # 统一按 root_key/rel_path 从全量文件定位真实路径，绝不直接拼接客户端传来的任意路径
     rows = _scan_managed_files(conn)
@@ -3851,8 +3859,8 @@ def admin_storage_quarantine(req: dict = Body(default={}), conn=Depends(get_db),
         if move_all or (r["root_key"], r["rel_path"]) in wanted:
             root_path = _managed_root_map()[r["root_key"]][0]
             selected_abs.append(_safe_join(root_path, r["rel_path"]))
-    st = _quarantine_abs_files(selected_abs, "后台存储体检手动清理", conn, min_age_hours=ORPHAN_GRACE_HOURS)
-    return {"success": True, **st, "message": f"已将 {st['moved']} 个无主文件移入回收区（{round(st['bytes']/1024/1024,2)} MB），{TRASH_RETENTION_DAYS} 天内可还原"}
+    st = _quarantine_abs_files(selected_abs, "在文件与备份页手动清理的旧文件", conn, min_age_hours=ORPHAN_GRACE_HOURS)
+    return {"success": True, **st, "message": f"已把 {st['moved']} 个旧文件放进回收站（约 {round(st['bytes']/1024/1024,2)} MB），{TRASH_RETENTION_DAYS} 天内可以还原"}
 
 
 def _valid_batch_dir(batch_id):
@@ -3866,7 +3874,7 @@ def _valid_batch_dir(batch_id):
 
 @app.post("/api/admin/storage/trash/restore")
 def admin_trash_restore(req: dict = Body(...), user=Depends(get_current_user)):
-    _require_admin(user)
+    _require_data_owner(user)
     bp = _valid_batch_dir(req.get("batch_id") if isinstance(req, dict) else None)
     with _FILE_OP_LOCK:
         mp = os.path.join(bp, "manifest.json")
@@ -3904,7 +3912,7 @@ def admin_trash_restore(req: dict = Body(...), user=Depends(get_current_user)):
 
 @app.post("/api/admin/storage/trash/purge")
 def admin_trash_purge(req: dict = Body(...), user=Depends(get_current_user)):
-    _require_admin(user)
+    _require_data_owner(user)
     bp = _valid_batch_dir(req.get("batch_id") if isinstance(req, dict) else None)
     with _FILE_OP_LOCK:
         size = 0
@@ -3915,12 +3923,12 @@ def admin_trash_purge(req: dict = Body(...), user=Depends(get_current_user)):
                 except OSError:
                     pass
         shutil.rmtree(bp)
-    return {"success": True, "freed_bytes": size, "message": "该批次已彻底删除"}
+    return {"success": True, "freed_bytes": size, "message": "这一批文件已永久删除"}
 
 
 @app.post("/api/admin/data-health/clean-orphan-locations")
 def admin_clean_orphan_locations(conn=Depends(get_db), user=Depends(get_current_user)):
-    _require_admin(user)
+    _require_data_owner(user)
     cur = conn.cursor()
     cur.execute("DELETE FROM material_locations WHERE COALESCE(material_id,'')='' OR material_id NOT IN (SELECT id FROM materials)")
     n = cur.rowcount
@@ -3930,12 +3938,12 @@ def admin_clean_orphan_locations(conn=Depends(get_db), user=Depends(get_current_
 
 @app.post("/api/admin/data-health/clean-orphan-sessions")
 def admin_clean_orphan_sessions(conn=Depends(get_db), user=Depends(get_current_user)):
-    _require_admin(user)
+    _require_data_owner(user)
     cur = conn.cursor()
     cur.execute("DELETE FROM sessions WHERE COALESCE(user_id,'')='' OR user_id NOT IN (SELECT id FROM users)")
     n = cur.rowcount
     conn.commit()
-    return {"success": True, "deleted": n, "message": f"已清理 {n} 条无主登录会话"}
+    return {"success": True, "deleted": n, "message": f"已清理 {n} 条失效登录状态"}
 
 
 # ---------- 从 Excel 导入物资 ----------
@@ -4363,7 +4371,7 @@ def update_activity(activity_id: str, req: ActivityUpdate, conn=Depends(get_db),
         cur.execute(f"UPDATE activities SET {', '.join(updates)} WHERE id=?", params)
         conn.commit()
     if removed_file_urls:
-        _auto_quarantine_urls(removed_file_urls, conn, "活动移除附件（自动隔离旧文件）")
+        _auto_quarantine_urls(removed_file_urls, conn, "从活动里移除后不再使用的附件")
     return {"success": True, "message": "活动更新成功"}
 
 @app.delete("/api/activities/{activity_id}")
@@ -4393,7 +4401,7 @@ def delete_activity(activity_id: str, conn=Depends(get_db), user=Depends(get_cur
     if linked_plan_id:
         cur.execute("DELETE FROM activity_plans WHERE id=?", (linked_plan_id,))
     conn.commit()
-    _auto_quarantine_urls(removed_urls, conn, "活动删除后自动隔离无主附件")
+    _auto_quarantine_urls(removed_urls, conn, "删除活动后不再使用的附件")
     return {"success": True, "message": "活动已删除（已同步删除对应活动规划）" if linked_plan_id else "活动已删除"}
 
 # 活动文件上传（上限500MB，流式写入，支持大文件）
@@ -5167,8 +5175,8 @@ def delete_skill_file(file_id: str, conn=Depends(get_db), user=Depends(get_curre
     filepath = os.path.join(SKILL_DIR, row["stored_name"])
     cur.execute("DELETE FROM skill_files WHERE id=?", (file_id,))
     conn.commit()
-    _quarantine_abs_files([filepath], "技能文档删除后移入回收区", conn, min_age_hours=0)
-    return {"success": True, "message": "已删除（旧文件已移入 7 天回收区）"}
+    _quarantine_abs_files([filepath], "删除技能文档后放进回收站", conn, min_age_hours=0)
+    return {"success": True, "message": "已删除（旧文件在回收站保留 7 天，可还原）"}
 
 @app.put("/api/skills/{file_id}")
 def update_skill_file(
@@ -5234,7 +5242,7 @@ def update_skill_file(
             cur.execute(f"UPDATE skill_files SET {', '.join(updates)} WHERE id=?", params)
             conn.commit()
         if old_file_to_clean:
-            _quarantine_abs_files([old_file_to_clean], "技能文档换版后移入回收区", conn, min_age_hours=0)
+            _quarantine_abs_files([old_file_to_clean], "技能文档换新版后留下的旧版", conn, min_age_hours=0)
         return {"success": True, "message": "已更新"}
     except Exception as e:
         conn.rollback()

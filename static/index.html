@@ -470,7 +470,7 @@
         .tc-title { font-size:16px; font-weight:700; color:#0f172a; margin-bottom:5px; }
         .tc-desc { font-size:12px; color:#7b8794; line-height:1.6; }
         @media (max-width:767px) { .tutor-grid { grid-template-columns:1fr; } }
-        /* ===== 数据与存储体检（浅色卡片） ===== */
+        /* ===== 文件与备份（浅色卡片） ===== */
         .dm-wrap { display:flex; flex-direction:column; gap:16px; }
         .dm-card { background:#fff; border-radius:18px; padding:20px; box-shadow:0 4px 18px rgba(15,23,42,0.05); border:1px solid #eef2f7; }
         .dm-card h3 { font-size:15px; color:#1e293b; margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
@@ -527,7 +527,7 @@
             <div class="nav-item admin-only" onclick="location.href='/dashboard'"><span class="icon">📊</span>数据大屏</div>
 <div class="nav-item admin-only" onclick="location.href='/vote-board'"><span class="icon">🎤</span>投票大屏</div>
             <div class="nav-item admin-only" onclick="switchPage('page-users',this)"><span class="icon">👥</span>人员管理</div>
-                <div class="nav-item admin-only" id="navDataAdmin" onclick="switchPage('page-data-admin',this)"><span class="icon">🗄️</span>数据与存储</div>
+                <div class="nav-item data-owner-only" id="navDataAdmin" style="display:none;" onclick="switchPage('page-data-admin',this)"><span class="icon">🗂️</span>文件与备份</div>
             <div class="nav-item tutor-hide" onclick="switchPage('page-attendance',this)"><span class="icon">✅</span>考勤记录</div>
             <div class="nav-item" onclick="location.href='/zaoxi'"><span class="icon">🌅</span>早自习检查</div>
             <div class="nav-item nav-dropdown admin-only" onclick="toggleDropdown(this)">
@@ -820,89 +820,89 @@
             </div>
         </div>
 
-        <!-- 数据与存储体检（仅管理员） -->
+        <!-- 文件与备份（仅周新越本人管理员账号可见） -->
         <div class="page" id="page-data-admin">
             <div class="dm-wrap">
                 <div class="toolbar" style="margin-bottom:0;">
                     <div>
-                        <div class="page-title" style="margin-bottom:4px;">数据与存储体检</div>
-                        <div style="font-size:13px;color:#64748b;">看清数据库、图片与附件存在哪里，安全清理无主文件；所有清理先进回收区，不直接永久删除。</div>
+                        <div class="page-title" style="margin-bottom:4px;">文件与备份</div>
+                        <div style="font-size:13px;color:#64748b;">看看图片和文件存在哪、占了多少地方，清理没人再用的旧文件，或者备份和恢复数据。</div>
                     </div>
                     <div class="dm-actions">
-                        <button class="dm-btn dm-btn-soft" id="dmRefreshBtn" onclick="loadDataHealth()">刷新体检</button>
-                        <button class="dm-btn dm-btn-blue" onclick="backupDatabase(false)">下载数据库快照</button>
-                        <button class="dm-btn dm-btn-blue" style="background:#0f766e;" onclick="backupDatabase(true)">下载完整资料包（含图片）</button>
-                        <button class="dm-btn dm-btn-amber" onclick="document.getElementById('dmRestoreInput').click()">恢复数据库</button>
+                        <button class="dm-btn dm-btn-soft" id="dmRefreshBtn" onclick="loadDataHealth()">重新检查空间</button>
+                        <button class="dm-btn dm-btn-blue" onclick="backupDatabase(false)">备份台账（不含图片）</button>
+                        <button class="dm-btn dm-btn-blue" style="background:#0f766e;" onclick="backupDatabase(true)">完整备份（含图片文件）</button>
+                        <button class="dm-btn dm-btn-amber" onclick="document.getElementById('dmRestoreInput').click()">从备份恢复</button>
                         <input type="file" id="dmRestoreInput" accept=".db,.zip" style="display:none" onchange="restoreDatabase(this)">
                     </div>
                 </div>
 
                 <div class="dm-hero">
-                    <b>图片和附件到底存在哪？</b> 数据库里主要存“文件路径”（如 <code>/uploads/xxx.jpg</code>），图片/文件本体放在服务器硬盘目录里。换图、删物资或删活动后，台账删了但旧文件曾经留在硬盘上，这就是“图片越堆越多”的原因。
+                    <b>图片和文件到底放在哪里？</b> 系统记账本里只写图片的“存放地址”，真正的图片和文件放在服务器的这几个文件夹里。以前换图、删物资或删活动时，账删了、旧文件却还留在文件夹里，所以越攒越多。
                     <div class="dm-pills" id="dmPathPills"></div>
                 </div>
 
                 <div class="dm-grid" id="dmStatGrid">
                     <div class="dm-stat"><div class="k">数据库大小</div><div class="v" id="dmDbSize">-</div><div class="f" id="dmDbSub">正在读取…</div></div>
-                    <div class="dm-stat"><div class="k">受管图片 / 附件总量</div><div class="v" id="dmManagedSize">-</div><div class="f" id="dmManagedSub">正在扫描…</div></div>
+                    <div class="dm-stat"><div class="k">图片和文件总占用</div><div class="v" id="dmManagedSize">-</div><div class="f" id="dmManagedSub">正在扫描…</div></div>
                     <div class="dm-stat"><div class="k">服务器磁盘剩余</div><div class="v" id="dmDiskFree">-</div><div class="f" id="dmDiskSub">-</div></div>
-                    <div class="dm-stat"><div class="k">可安全隔离的无主文件</div><div class="v" id="dmCleanable">-</div><div class="f" id="dmCleanSub">-</div></div>
-                    <div class="dm-stat"><div class="k">新上传保护中（&lt;24h）</div><div class="v" id="dmProtected">-</div><div class="f">刚传还没点保存的文件不会被误清</div></div>
-                    <div class="dm-stat"><div class="k">回收区占用（7天还原期）</div><div class="v" id="dmTrashSize">-</div><div class="f" id="dmTrashSub">-</div></div>
+                    <div class="dm-stat"><div class="k">可清理的旧文件</div><div class="v" id="dmCleanable">-</div><div class="f" id="dmCleanSub">-</div></div>
+                    <div class="dm-stat"><div class="k">刚传不到24小时的文件</div><div class="v" id="dmProtected">-</div><div class="f">防止刚传完还没点保存就被清掉</div></div>
+                    <div class="dm-stat"><div class="k">回收站占用空间</div><div class="v" id="dmTrashSize">-</div><div class="f" id="dmTrashSub">-</div></div>
                 </div>
 
                 <div class="dm-card">
-                    <h3><span>各目录空间分布</span><span class="dm-tag dm-info" id="dmCheckedAt">-</span></h3>
-                    <div class="dm-sub">数据库里的文字/台账只占几 MB 到几十 MB；真正占云盘的是活动大附件、未清理旧图和重复备份。下表不含回收区与备份目录，不重复计数。</div>
+                    <h3><span>空间分别被哪些文件夹占了</span><span class="dm-tag dm-info" id="dmCheckedAt">-</span></h3>
+                    <div class="dm-sub">文字台账本身很小，真正占云盘空间的是图片、活动附件和备份包。下面每一行对应一个文件夹，不会重复相加；回收站和备份文件夹不放在这里。</div>
                     <div class="dm-table-wrap"><table class="dm-bucket-table">
-                        <thead><tr><th>目录分类</th><th>位置与说明</th><th>文件数</th><th>总占用</th><th>可隔离无主</th><th>新文件保护</th></tr></thead>
+                        <thead><tr><th>放在哪里</th><th>文件夹位置和用途</th><th>文件个数</th><th>总共占用</th><th>可清理旧文件</th><th>24小时内保护</th></tr></thead>
                         <tbody id="dmBucketRows"></tbody>
                     </table></div>
                 </div>
 
                 <div class="dm-card">
-                    <h3><span>无主图片 / 附件清理（先隔离到回收区）</span>
+                    <h3><span>清理没人再用的旧图片和文件</span>
                         <div class="dm-actions">
-                            <button class="dm-btn dm-btn-soft" id="dmSelBtn" onclick="quarantineDataFiles(false)">移入勾选的文件</button>
-                            <button class="dm-btn dm-btn-amber" id="dmAllBtn" onclick="quarantineDataFiles(true)">一键隔离全部可清理无主文件</button>
+                            <button class="dm-btn dm-btn-soft" id="dmSelBtn" onclick="quarantineDataFiles(false)">清理勾选的文件</button>
+                            <button class="dm-btn dm-btn-amber" id="dmAllBtn" onclick="quarantineDataFiles(true)">一键清理所有可清的旧文件</button>
                         </div>
                     </h3>
-                    <div class="dm-sub">判定规则：① 数据库任何字段（含活动附件 JSON）都不再引用；② 磁盘修改时间已超过 <b>24 小时</b>。点击清理后系统会在服务端重新复核一遍，移入回收区保留 <b>7 天</b>可整批还原。列表最多展示最大的 60 个样本。</div>
+                    <div class="dm-sub">什么文件会出现在这里？必须同时满足两条：<b>① 系统里所有物资、活动、文档记录都不再使用它；② 它已经在服务器上放了超过 24 小时</b>。点清理后还会再检查一遍，先放进回收站，<b>7 天内都能还原</b>。下面只列出占地方最多的前 60 个。</div>
                     <div class="dm-table-wrap"><table>
-                        <thead><tr><th style="width:36px;"><input type="checkbox" id="dmCheckAll" onchange="dmToggleAllFiles(this.checked)" title="全选本页样本"></th><th>文件位置</th><th>大小</th><th>已留存</th><th>最后修改</th></tr></thead>
+                        <thead><tr><th style="width:36px;"><input type="checkbox" id="dmCheckAll" onchange="dmToggleAllFiles(this.checked)" title="全选本页样本"></th><th>是哪个文件</th><th>占多大</th><th>放了多久</th><th>最后上传/修改时间</th></tr></thead>
                         <tbody id="dmCleanRows"></tbody>
                     </table></div>
                 </div>
 
                 <div class="dm-card">
-                    <h3><span>回收区（可还原，7 天自动到期清理）</span><span class="dm-sub" style="margin:0;">所有清理仅作用于受管目录，绝不动代码和备份目录</span></h3>
+                    <h3><span>回收站（删错了 7 天内能拿回来）</span><span class="dm-sub" style="margin:0;">只处理上面列出的图片和附件，绝不动系统代码和备份文件</span></h3>
                     <div class="dm-table-wrap"><table>
-                        <thead><tr><th>批次时间</th><th>来源原因</th><th>文件数</th><th>占用大小</th><th>操作</th></tr></thead>
+                        <thead><tr><th>清理时间</th><th>为什么在这里</th><th>文件个数</th><th>占用空间</th><th>操作</th></tr></thead>
                         <tbody id="dmTrashRows"></tbody>
                     </table></div>
                 </div>
 
                 <div class="dm-card">
-                    <h3><span>数据库关系与完整性体检</span>
+                    <h3><span>数据有没有“对不上”的地方</span>
                         <div class="dm-actions">
-                            <button class="dm-btn dm-btn-soft" id="dmCleanLocationsBtn" onclick="cleanOrphanLocations()">清理无主库位记录</button>
-                            <button class="dm-btn dm-btn-soft" id="dmCleanSessionsBtn" onclick="cleanOrphanSessions()">清理无主登录会话</button>
+                            <button class="dm-btn dm-btn-soft" id="dmCleanLocationsBtn" onclick="cleanOrphanLocations()">清理多余库位记录</button>
+                            <button class="dm-btn dm-btn-soft" id="dmCleanSessionsBtn" onclick="cleanOrphanSessions()">清理已退出账号的登录</button>
                         </div>
                     </h3>
-                    <div class="dm-sub" id="dmFkSummary">正在检查外键与旧表业务关联…</div>
+                    <div class="dm-sub" id="dmFkSummary">正在检查数据有没有对不上的地方…</div>
                     <div class="dm-table-wrap"><table>
-                        <thead><tr><th>关联关系</th><th>孤儿数量</th><th>样本（记录ID → 失效引用）</th><th>处理建议</th></tr></thead>
+                        <thead><tr><th>检查什么</th><th>对不上的条数</th><th>查到的例子（记录编号 → 找不到的对象）</th><th>建议怎么处理</th></tr></thead>
                         <tbody id="dmRelationRows"></tbody>
                     </table></div>
                 </div>
 
                 <div class="dm-card" style="background:#fafbff;">
-                    <h3>日常维护建议（不增加云产品成本）</h3>
+                    <h3>平时怎么维护最省心（不用多花服务器钱）</h3>
                     <div style="font-size:13px;color:#475569;line-height:2;">
-                        1. <b>每月看一次</b>本页：先下载完整资料包到你自己的电脑或 U 盘，再隔离无主文件。<br>
-                        2. <b>磁盘水位</b>建议留至少 20% 或 10GB 空闲；完整备份包和解压恢复都临时占用磁盘，本页会实时显示剩余空间。<br>
-                        3. <b>恢复原则</b>：只恢复数据库；zip 包里的图片不会自动覆盖线上图片，避免把后来的新图片冲掉。覆盖前服务器会自动在 <code>data/backups/</code> 留一份恢复前快照。<br>
-                        4. <b>以后做就业板块</b>：主表外键引用上传人建议 <code>ON DELETE RESTRICT</code>，离职/注销改成“停用账号”，历史材料统计就不会变成孤儿或凭空消失。
+                        1. <b>每月看一次</b>：先点「完整备份」，把文件下载到自己的电脑或 U 盘留一份，再清理没人用的旧文件。<br>
+                        2. <b>云盘别塞太满</b>：建议至少留出 20% 或 10GB 空闲空间，备份和恢复时临时文件也要占地方。<br>
+                        3. <b>恢复备份前不用慌</b>：系统会自动先把恢复前的数据留一份保险（放在服务器的 <code>data/backups/</code> 文件夹）；压缩包里的旧图片不会强行盖掉服务器上的新图片。<br>
+                        4. <b>以后做就业材料板块</b>：如果某人已经交过就业材料，建议把账号改成“停用”而不是直接删除，这样“谁交过材料”的统计一直对得上。
                     </div>
                 </div>
             </div>
@@ -1328,16 +1328,16 @@
 
             <!-- 数据管理（仅管理员） -->
             <div id="dataManageSection" style="display:none;margin-top:20px;padding-top:20px;border-top:1px solid #eee;">
-                <div style="font-weight:600;margin-bottom:12px;color:#333;">💾 数据备份与恢复</div>
+                <div style="font-weight:600;margin-bottom:12px;color:#333;">💾 备份与恢复（仅周新越可见）</div>
                 <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                    <button class="btn" style="background:#4f46e5;color:white;" onclick="backupDatabase(false)">📥 数据库快照(.db)</button>
-                    <button class="btn" style="background:#0f766e;color:white;" onclick="backupDatabase(true)">🗂️ 完整资料包(含图片.zip)</button>
-                    <button class="btn" style="background:#f59e0b;color:white;" onclick="document.getElementById('restoreFileInput').click()">📤 恢复数据库</button>
-                    <button class="btn" style="background:#eef2ff;color:#4338ca;" onclick="closeProfile();var nb=document.getElementById('navDataAdmin');switchPage('page-data-admin',nb);">打开数据体检页</button>
+                    <button class="btn" style="background:#4f46e5;color:white;" onclick="backupDatabase(false)">⬇️ 备份台账数据（不含图片）</button>
+                    <button class="btn" style="background:#0f766e;color:white;" onclick="backupDatabase(true)">⬇️ 完整备份（含图片和文件）</button>
+                    <button class="btn" style="background:#f59e0b;color:white;" onclick="document.getElementById('restoreFileInput').click()">⬆️ 恢复备份</button>
+                    <button class="btn" style="background:#eef2ff;color:#4338ca;" onclick="closeProfile();var nb=document.getElementById('navDataAdmin');switchPage('page-data-admin',nb);">打开「文件与备份」页面</button>
                     <input type="file" id="restoreFileInput" accept=".db,.zip" style="display:none" onchange="restoreDatabase(this)">
                 </div>
                 <div style="font-size:12px;color:#64748b;margin-top:10px;line-height:1.75;background:#f8fafc;padding:10px 12px;border-radius:10px;">
-                    快照采用 SQLite 一致性备份，已提交进 WAL 的数据也会包含；恢复前自动备份当前库并做完整性检查。zip 恢复只还原数据库，不自动覆盖服务器现有图片文件。
+                    这里的“台账数据”指物资、借用、早自习等表格里的文字和数字记录，不含图片本体。恢复前系统会自动先把现在的数据备份一份留底；如果上传的是完整备份压缩包，恢复时只还原文字记录，不会拿旧图片覆盖服务器上的新图片。
                 </div>
             </div>
 
@@ -1527,6 +1527,9 @@
                 switchPage('page-borrow-return', document.querySelector('.user-only'));
             }, 100);
         }
+        // 「文件与备份」只给周新越本人的管理员账号看（用户名 zhouxinyue）
+        const canOpenDataOwner = (user.role === 'admin' && user.username === 'zhouxinyue');
+        document.querySelectorAll('.data-owner-only').forEach(el => { el.style.display = canOpenDataOwner ? '' : 'none'; });
         document.getElementById('borrowUser').value = user.real_name || '';
         document.getElementById('returnUser').value = user.real_name || '';
         document.getElementById('borrowPhone').value = user.phone || '';
@@ -1681,6 +1684,10 @@
         }
 
         function switchPage(id, btn) {
+            if (id === 'page-data-admin' && !(user.role === 'admin' && user.username === 'zhouxinyue')) {
+                showToast('这个页面只有周新越本人的管理员账号可以打开');
+                return;
+            }
             document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
             document.getElementById(id).classList.add('active');
             document.querySelectorAll('.nav-item, .dropdown-item').forEach(b=>b.classList.remove('active'));
@@ -4669,7 +4676,7 @@
             document.getElementById('profileError').style.display = 'none';
             document.getElementById('profileSuccess').style.display = 'none';
             // 管理员显示数据管理
-            document.getElementById('dataManageSection').style.display = (user.role === 'admin') ? 'block' : 'none';
+            document.getElementById('dataManageSection').style.display = (user.role === 'admin' && user.username === 'zhouxinyue') ? 'block' : 'none';
             document.getElementById('profileModal').style.display = 'flex';
         }
 
@@ -4677,15 +4684,15 @@
             document.getElementById('profileModal').style.display = 'none';
         }
 
-        // 数据备份（默认一致性数据库快照，可选完整资料包）
+        // 备份与恢复（人话提示）
         function backupDatabase(includeFiles) {
             const isFull = includeFiles === true;
-            if (isFull && !confirm('完整资料包会打包数据库快照和所有图片/附件，文件较大时请稍候。\n建议下载到自己的电脑或移动硬盘长期保存。\n\n现在开始生成吗？')) return;
-            showToast(isFull ? '正在打包完整资料，请稍候…' : '正在生成一致性数据库快照…');
+            if (isFull && !confirm('完整备份会把台账数据和服务器上的图片、附件一起打包，文件大时可能要等一会儿。\n\n建议下载后存到你自己的电脑或 U 盘。现在开始打包吗？')) return;
+            showToast(isFull ? '正在打包全部数据和图片，请稍候…' : '正在准备台账数据备份…');
             fetch('/api/backup?include_files=' + (isFull ? 'true' : 'false'), { headers: {'Authorization': 'Bearer ' + token} })
             .then(async res => {
                 if (!res.ok) {
-                    let msg = '备份失败（HTTP ' + res.status + '）';
+                    let msg = '备份没成功（HTTP ' + res.status + '）';
                     try { const j = await res.json(); if (j.detail) msg = j.detail; } catch (e) {}
                     throw new Error(msg);
                 }
@@ -4696,29 +4703,31 @@
                 const a = document.createElement('a');
                 const stamp = new Date().toISOString().replace(/[:T]/g,'-').slice(0,19);
                 a.href = url;
-                a.download = (isFull ? '完整资料备份_' : '数据库快照_') + stamp + (isFull ? '.zip' : '.db');
+                a.download = (isFull ? '完整备份_' : '台账备份_') + stamp + (isFull ? '.zip' : '.db');
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
                 setTimeout(() => URL.revokeObjectURL(url), 30000);
-                showToast('备份已下载到本机');
+                showToast('备份文件已下载到你的电脑');
             })
-            .catch(err => alert(err.message || '备份失败'));
+            .catch(err => alert(err.message || '备份没成功，请稍后再试'));
         }
 
-        // 数据恢复（.db 或系统完整备份 zip）
         function restoreDatabase(input) {
             const file = input.files && input.files[0];
             if (!file) return;
-            const okExt = /\.(db|zip)$/i.test(file.name);
-            if (!okExt) { alert('请选择 .db 数据库快照或本系统导出的 .zip 完整备份包'); input.value=''; return; }
-            if (!confirm('确定要恢复数据库吗？\n\n恢复前会：\n1. 校验备份完整性与核心表；\n2. 自动备份当前数据库到服务器 data/backups/；\n3. 短暂等待进行中的请求结束再原子换库。\n\n注意：zip 内图片不会自动覆盖线上图片。\n\n文件：' + file.name)) {
+            if (!/\.(db|zip)$/i.test(file.name)) {
+                alert('请选择系统下载下来的备份文件（结尾是 .db 或 .zip）');
+                input.value = '';
+                return;
+            }
+            if (!confirm('确定用「' + file.name + '」恢复数据吗？\n\n恢复时系统会自动：\n1. 先检查这个备份文件有没有损坏；\n2. 把现在线上的数据另存一份留底（出问题还能退回来）；\n3. 等正在提交的请求完成后换入备份。\n\n注意：如果上传的是完整备份压缩包，里面的旧图片不会覆盖服务器上的新图片。')) {
                 input.value = '';
                 return;
             }
             const formData = new FormData();
             formData.append('file', file);
-            showToast('正在校验并恢复数据库…');
+            showToast('正在检查备份并恢复，请稍候…');
             fetch('/api/restore', {
                 method: 'POST',
                 headers: {'Authorization': 'Bearer ' + token},
@@ -4727,19 +4736,19 @@
             .then(res => res.json().then(data => ({ok: res.ok, data})))
             .then(({ok, data}) => {
                 if (ok) {
-                    alert((data.message || '恢复成功！') + '\n\n恢复前保险备份：' + (data.pre_restore_backup || '-') + '\n页面将在 1 秒后刷新。');
+                    alert('数据已经恢复好了！\n\n恢复前自动留底的备份文件：' + (data.pre_restore_backup || '-') + '\n页面马上自动刷新。');
                     closeProfile();
                     setTimeout(() => location.reload(), 1000);
                 } else {
-                    alert(data.detail || '恢复失败，原数据库未受影响');
+                    alert(data.detail || '恢复没成功，线上原来的数据没有被改动');
                     if (document.getElementById('page-data-admin').classList.contains('active')) loadDataHealth();
                 }
             })
-            .catch(() => alert('恢复请求异常，请检查服务状态后重试'))
+            .catch(() => alert('网络或服务出现异常，请稍后再试'))
             .finally(() => { input.value = ''; });
         }
 
-        // ---------- 数据与存储体检页 ----------
+        // ---------- 文件与备份管理页 ----------
         let DM_CACHE = { cleanable_samples: [] };
         function dmFmtBytes(n) {
             n = Number(n || 0);
@@ -4757,30 +4766,30 @@
 
         async function loadDataHealth() {
             const btn = document.getElementById('dmRefreshBtn');
-            if (btn) { btn.disabled = true; btn.textContent = '体检中…'; }
+            if (btn) { btn.disabled = true; btn.textContent = '检查中…'; }
             try {
                 const res = await fetch('/api/admin/data-health', { headers: {'Authorization':'Bearer '+token} });
                 const d = await res.json();
-                if (!res.ok) throw new Error(d.detail || '体检失败');
+                if (!res.ok) throw new Error(d.detail || '检查失败，请稍后重试');
                 DM_CACHE = d;
                 const t = d.totals || {}, db = d.db || {}, dk = d.disk || {};
                 document.getElementById('dmDbSize').textContent = dmFmtBytes(db.size_bytes) + (db.wal_bytes ? ' + WAL ' + dmFmtBytes(db.wal_bytes) : '');
-                document.getElementById('dmDbSub').innerHTML = '完整性：' + (db.quick_check === 'ok' ? '<span class="dm-tag dm-ok">正常</span>' : '<span class="dm-tag dm-bad">'+dmEsc(db.quick_check)+'</span>') + ' · ' + (db.business_table_count || 0) + ' 张业务表 · 外键开关 ' + (db.foreign_keys === 1 ? 'ON' : 'OFF');
+                document.getElementById('dmDbSub').innerHTML = '文字记录保护：' + (db.foreign_keys === 1 ? '<span class="dm-tag dm-ok">已开启</span>' : '<span class="dm-tag dm-warn">未开启</span>') + ' · 数据自检：' + (db.quick_check === 'ok' ? '正常' : dmEsc(db.quick_check)) + ' · 共 ' + (db.business_table_count || 0) + ' 类记录';
                 document.getElementById('dmManagedSize').textContent = dmFmtBytes(t.managed_bytes);
-                document.getElementById('dmManagedSub').textContent = '共 ' + (t.managed_files || 0) + ' 个文件（不含回收区）';
+                document.getElementById('dmManagedSub').textContent = '共 ' + (t.managed_files || 0) + ' 个文件（不含回收站里的）';
                 document.getElementById('dmDiskFree').textContent = dmFmtBytes(dk.free_bytes);
                 const dp = Number(dk.used_percent || 0);
-                document.getElementById('dmDiskSub').innerHTML = '磁盘已用 ' + dp + '% ' + (dp >= 85 ? '<span class="dm-tag dm-bad">空间偏紧</span>' : (dp >= 70 ? '<span class="dm-tag dm-warn">关注</span>' : '<span class="dm-tag dm-ok">充足</span>'));
+                document.getElementById('dmDiskSub').innerHTML = '云盘已用 ' + dp + '% ' + (dp >= 85 ? '<span class="dm-tag dm-bad">空间偏紧</span>' : (dp >= 70 ? '<span class="dm-tag dm-warn">关注</span>' : '<span class="dm-tag dm-ok">充足</span>'));
                 document.getElementById('dmCleanable').textContent = (t.cleanable_count || 0) + ' 个';
-                document.getElementById('dmCleanSub').textContent = '可释放约 ' + dmFmtBytes(t.cleanable_bytes) + '（未删，先进回收区）';
+                document.getElementById('dmCleanSub').textContent = '大约能省出 ' + dmFmtBytes(t.cleanable_bytes) + '（清理后先进回收站）';
                 document.getElementById('dmProtected').textContent = (t.protected_recent_count || 0) + ' 个';
                 document.getElementById('dmTrashSize').textContent = dmFmtBytes(t.trash_bytes);
-                document.getElementById('dmTrashSub').textContent = (t.trash_batches || 0) + ' 个批次 · ' + (t.trash_files || 0) + ' 个文件待还原或到期清理';
-                document.getElementById('dmCheckedAt').textContent = '体检时间 ' + (d.checked_at || '-');
+                document.getElementById('dmTrashSub').textContent = '共 ' + (t.trash_files || 0) + ' 个文件，7 天内可还原';
+                document.getElementById('dmCheckedAt').textContent = '检查时间 ' + (d.checked_at || '-');
 
                 const pp = d.paths || {};
                 document.getElementById('dmPathPills').innerHTML = [
-                    '数据库 ' + (pp.database || ''), '主上传目录 ' + (pp.uploads || ''), '旧图片目录 ' + (pp.legacy_uploads || ''), '技能文件 ' + (pp.skills || ''), '回收区 ' + (pp.trash || '')
+                    '台账数据库 ' + (pp.database || ''), '主图片文件夹 ' + (pp.uploads || ''), '以前的老图片 ' + (pp.legacy_uploads || ''), '技能文档 ' + (pp.skills || ''), '回收站 ' + (pp.trash || '')
                 ].map(x => '<span class="dm-pill">' + dmEsc(x) + '</span>').join('');
 
                 document.getElementById('dmBucketRows').innerHTML = (d.buckets || []).map(b => '<tr>' +
@@ -4794,7 +4803,7 @@
                     '<tr><td><input type="checkbox" class="dm-file-check" data-idx="' + i + '"></td>' +
                     '<td><div class="dm-file-cell" title="' + dmEsc(s.label) + '">' + dmEsc(s.label) + '</div></td>' +
                     '<td>' + dmFmtBytes(s.size_bytes) + '</td><td>' + s.age_days + ' 天</td><td>' + dmEsc(s.modified) + '</td></tr>').join('')
-                    : '<tr><td colspan="5" style="text-align:center;color:#10b981;padding:22px;">太干净了！当前没有超过 24 小时且无数据库引用的无主文件。</td></tr>';
+                    : '<tr><td colspan="5" style="text-align:center;color:#10b981;padding:22px;">很干净！目前没有放了超过 24 小时、又没人使用的旧文件。</td></tr>';
                 const hasClean = (t.cleanable_count || 0) > 0;
                 document.getElementById('dmAllBtn').disabled = !hasClean;
                 document.getElementById('dmSelBtn').disabled = !(d.cleanable_samples || []).length;
@@ -4803,14 +4812,14 @@
                     '<tr><td>' + dmEsc(b.created_at) + '</td><td>' + dmEsc(b.reason) + '</td><td>' + b.file_count + '</td><td>' + dmFmtBytes(b.size_bytes) + '</td>' +
                     '<td><div class="dm-actions"><button class="dm-btn dm-btn-green" onclick="restoreTrashBatch(\'' + dmEsc(b.batch_id) + '\')">整批还原</button>' +
                     '<button class="dm-btn dm-btn-red" onclick="purgeTrashBatch(\'' + dmEsc(b.batch_id) + '\')">彻底删除</button></div></td></tr>').join('')
-                    : '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:20px;">回收区为空</td></tr>';
+                    : '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:20px;">回收站现在是空的</td></tr>';
 
                 const o = d.orphans || {};
-                document.getElementById('dmFkSummary').innerHTML = '声明外键冲突：<b>' + (o.declared_fk_violation_count || 0) + '</b> 条（新表声明外键后由 SQLite 直接拦截，此项主要用于检查恢复的旧库）；' +
-                    '业务关联孤儿：<b>' + (o.business_orphan_count || 0) + '</b> 条（旧表未声明外键，这里按关联规则主动巡检，共检查 ' + (o.checked_relation_rules || 0) + ' 组关系，未来就业表建好自动纳入）。';
+                document.getElementById('dmFkSummary').innerHTML = '新表直接拦截的错误：<b>' + (o.declared_fk_violation_count || 0) + '</b> 条；' +
+                    '老数据里“对象已删、记录还在”的对不上条目：<b>' + (o.business_orphan_count || 0) + '</b> 条（一共检查了 ' + (o.checked_relation_rules || 0) + ' 种常见对应关系）。下面大多显示 0 就是正常。';
                 document.getElementById('dmRelationRows').innerHTML = (o.relations || []).map(r => {
                     const smp = (r.samples || []).map(x => dmEsc(dmShortId(x.record_id)) + ' → ' + dmEsc(dmShortId(x.ref_value))).join('<br>') || '-';
-                    return '<tr><td>' + dmEsc(r.label) + '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">' + dmEsc(r.key) + '</div></td>' +
+                    return '<tr><td>' + dmEsc(r.label) + '</td>' +
                         '<td>' + (r.count ? '<span class="dm-tag dm-warn">' + r.count + '</span>' : '<span class="dm-tag dm-ok">0</span>') + '</td>' +
                         '<td style="font-family:Consolas,monospace;font-size:11px;">' + smp + '</td><td style="color:#64748b;">' + dmEsc(r.advice) + '</td></tr>';
                 }).join('');
@@ -4819,9 +4828,9 @@
                 const lb = document.getElementById('dmCleanLocationsBtn');
                 if (lb) lb.disabled = !(t.orphan_locations > 0);
             } catch (e) {
-                showToast(e.message || '体检加载失败');
+                showToast(e.message || '加载检查结果失败，请稍后重试');
             } finally {
-                if (btn) { btn.disabled = false; btn.textContent = '刷新体检'; }
+                if (btn) { btn.disabled = false; btn.textContent = '重新检查空间'; }
             }
         }
 
@@ -4836,7 +4845,7 @@
             let payload;
             if (all) {
                 const t = DM_CACHE.totals || {};
-                if (!confirm('确定把当前 ' + t.cleanable_count + ' 个可清理无主文件（约 ' + dmFmtBytes(t.cleanable_bytes) + '）全部移入回收区吗？\n\n它们会保留 ' + ((DM_CACHE.policy || {}).trash_days || 7) + ' 天，期间可整批还原；正在使用的图片和 24 小时内新上传的文件不会被动。')) return;
+                if (!confirm('确定把找到的 ' + t.cleanable_count + ' 个旧文件（约 ' + dmFmtBytes(t.cleanable_bytes) + '）全部放进回收站吗？\n\n放进回收站后 ' + ((DM_CACHE.policy || {}).trash_days || 7) + ' 天内都能还原。正在使用的图片和刚上传不到 24 小时的文件都不会动。')) return;
                 payload = { all:true };
             } else {
                 const items = [];
@@ -4845,18 +4854,18 @@
                     if (s) items.push({ root_key:s.root_key, rel_path:s.rel_path });
                 });
                 if (!items.length) { alert('请先勾选要清理的文件'); return; }
-                if (!confirm('确定把勾选的 ' + items.length + ' 个无主文件移入回收区吗？7 天内可还原。')) return;
+                if (!confirm('确定把勾选的 ' + items.length + ' 个旧文件放进回收站吗？7 天内可以还原。')) return;
                 payload = { items:items };
             }
             try {
                 const r = await dmPost('/api/admin/storage/quarantine', payload);
-                alert(r.message || '已移入回收区');
+                alert(r.message || '已经放进回收站');
                 loadDataHealth();
             } catch (e) { alert(e.message); }
         }
 
         async function restoreTrashBatch(batchId) {
-            if (!confirm('确定整批还原这个回收批次吗？\n如果原位置后来已经生成了同名新文件，系统会跳过并保留在回收区，绝不覆盖新文件。')) return;
+            if (!confirm('确定把这批文件全部放回原位置吗？\n如果原位置已经有了同名的新文件，系统会保留新文件、跳过这一个，绝不会覆盖。')) return;
             try {
                 const r = await dmPost('/api/admin/storage/trash/restore', { batch_id:batchId });
                 alert(r.message || '已还原');
@@ -4865,7 +4874,7 @@
         }
 
         async function purgeTrashBatch(batchId) {
-            if (!confirm('彻底删除后这批文件将永久消失、无法还原！\n\n请确认你已经不需要还原它。确定永久删除批次 ' + batchId + ' 吗？')) return;
+            if (!confirm('注意：永久删除后就找不回来了！\n\n确定不再要这一批旧文件、现在就把它们永久删除吗？')) return;
             try {
                 const r = await dmPost('/api/admin/storage/trash/purge', { batch_id:batchId });
                 alert((r.message || '已删除') + '，释放 ' + dmFmtBytes(r.freed_bytes));
@@ -4874,7 +4883,7 @@
         }
 
         async function cleanOrphanLocations() {
-            if (!confirm('只删除“所属物资已不存在”的存放位置行，不会动任何正常物资的库位。确定清理吗？')) return;
+            if (!confirm('只会清理那些“物资已经删掉、库位记录还留着”的多余行，正常物资的库位一个都不会动。确定清理吗？')) return;
             try {
                 const r = await dmPost('/api/admin/data-health/clean-orphan-locations', {});
                 alert(r.message || '已清理');
@@ -4883,7 +4892,7 @@
         }
 
         async function cleanOrphanSessions() {
-            if (!confirm('清理用户已不存在的无主登录会话不会影响正常用户登录。确定执行吗？')) return;
+            if (!confirm('这些只是已经删掉或不存在账号留下的登录状态，清理它们不会影响正常老师同学登录。确定清理吗？')) return;
             try {
                 const r = await dmPost('/api/admin/data-health/clean-orphan-sessions', {});
                 showToast(r.message || '已清理');
