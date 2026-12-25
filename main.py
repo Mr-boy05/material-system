@@ -128,7 +128,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.44.0"
+VERSION = "3.44.1"
 VERSION_DATE = "2026-12-25"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -7947,6 +7947,7 @@ def _wps_parse_result(payload):
 
 
 def _call_wps_script(cfg, argv, timeout=150):
+    import socket
     url = _emp_validate_webhook(cfg.get('webhook'))
     token = (cfg.get('token') or '').strip()
     if not token:
@@ -7960,11 +7961,38 @@ def _call_wps_script(cfg, argv, timeout=150):
         with __import__('urllib.request', fromlist=['urlopen']).urlopen(req, timeout=timeout) as resp:
             raw = resp.read(12 * 1024 * 1024)
     except Exception as e:
-        raise RuntimeError('连接 WPS 失败或超时（本地原图已保留）：' + str(e)[:200])
+        # HTTPError 也是文件类对象：把 WPS 返回的具体错误正文读出来，避免只看到“401”三个字
+        code = getattr(e, 'code', None)
+        if code is not None:
+            detail_txt = ''
+            try:
+                raw_err = e.read(4000).decode('utf-8', 'ignore').strip()
+                try:
+                    j = json.loads(raw_err)
+                    detail_txt = str(j.get('msg') or j.get('message') or j.get('error') or j.get('error_description') or raw_err)
+                except Exception:
+                    detail_txt = raw_err
+            except Exception:
+                pass
+            detail_txt = ' '.join(str(detail_txt).split())[:260]
+            if code in (401, 403):
+                msg = 'WPS 拒绝了连接（HTTP ' + str(code) + '）：脚本令牌错误或已过期，或令牌不属于这个 webhook 对应的脚本。'
+            elif code == 404:
+                msg = 'WPS 地址不存在（HTTP 404）：请确认复制的是多维表格脚本的 webhook 地址。'
+            else:
+                msg = 'WPS 返回 HTTP ' + str(code) + ' 错误。'
+            if detail_txt and detail_txt not in msg:
+                msg += ' WPS 提示：' + detail_txt
+            raise RuntimeError(msg)
+        reason = getattr(e, 'reason', None)
+        is_timeout = isinstance(e, (TimeoutError, socket.timeout)) or isinstance(reason, (TimeoutError, socket.timeout)) or 'timed out' in str(e).lower() or 'timeout' in str(e).lower()
+        if is_timeout:
+            raise RuntimeError('连接 WPS 超过 ' + str(timeout) + ' 秒没有回复：请确认脚本已保存、环境是 AirScript 1.0，以及服务器可以正常访问外网；本地原图不受影响。')
+        raise RuntimeError('连接不到 WPS 服务器：' + (str(reason or e)[:200]) + '。请检查服务器外网网络和 webhook 地址。')
     try:
         parsed = json.loads(raw.decode('utf-8'))
     except Exception:
-        raise RuntimeError('WPS 返回了无法识别的内容（请确认 webhook 地址来自多维表格脚本）')
+        raise RuntimeError('WPS 返回了无法识别的内容（请确认 webhook 地址来自多维表格脚本，且脚本没有被停用）')
     return _wps_parse_result(parsed)
 
 
@@ -8518,7 +8546,7 @@ def emp_wps_test(conn=Depends(get_db), user=Depends(get_current_user)):
     if not cfg['webhook'] or not cfg['token']:
         raise HTTPException(status_code=400, detail='请先填写并保存 webhook 地址和脚本令牌')
     try:
-        r = _call_wps_script(cfg, {'action': 'ping', 'sheet_name': cfg['sheet']}, timeout=120)
+        r = _call_wps_script(cfg, {'action': 'ping', 'sheet_name': cfg['sheet']}, timeout=45)
         return {'success': True, 'message': r.get('message') or '连接成功', 'detail': r}
     except RuntimeError as e:
         raise HTTPException(status_code=400, detail=str(e))

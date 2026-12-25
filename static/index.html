@@ -569,6 +569,7 @@
         .emp-msg { border-radius:10px; padding:11px 14px; font-size:13px; line-height:1.6; margin-top:12px; display:none; }
         .emp-msg.ok { display:block; background:#ecfdf5; color:#047857; border:1px solid #bbf7d0; }
         .emp-msg.err { display:block; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+        .emp-msg.busy { display:block; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-weight:600; }
         .emp-guide { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px 18px; }
         .emp-guide ol { margin:8px 0 0 20px; padding:0; color:#334155; font-size:13px; line-height:1.85; }
         .emp-guide code { background:#eef2ff; color:#3730a3; padding:2px 5px; border-radius:4px; font-size:12px; }
@@ -5276,19 +5277,28 @@
                 headers['Content-Type'] = 'application/json';
                 body = JSON.stringify(opts.json);
             }
-            const res = await fetch(path, { method: opts.method || 'GET', headers: headers, body: body });
-            if (opts.blob) {
-                if (!res.ok) {
-                    let msg = '下载失败（HTTP ' + res.status + '）';
-                    try { const j = await res.json(); if (j.detail) msg = j.detail; } catch (e) {}
-                    throw new Error(msg);
+            const ctrl = new AbortController();
+            const timer = opts.timeoutMs ? setTimeout(() => ctrl.abort(), opts.timeoutMs) : null;
+            try {
+                const res = await fetch(path, { method: opts.method || 'GET', headers: headers, body: body, signal: ctrl.signal });
+                if (opts.blob) {
+                    if (!res.ok) {
+                        let msg = '下载失败（HTTP ' + res.status + '）';
+                        try { const j = await res.json(); if (j.detail) msg = j.detail; } catch (e) {}
+                        throw new Error(msg);
+                    }
+                    return await res.blob();
                 }
-                return await res.blob();
+                let data = {};
+                try { data = await res.json(); } catch (e) {}
+                if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : ('请求失败（HTTP ' + res.status + '），请稍后重试或联系管理员查看服务日志'));
+                return data;
+            } catch (e) {
+                if (e && e.name === 'AbortError') throw new Error('请求超过 ' + Math.round((opts.timeoutMs || 0) / 1000) + ' 秒未返回，已停止等待。请确认服务正常后再试一次');
+                throw e;
+            } finally {
+                if (timer) clearTimeout(timer);
             }
-            let data = {};
-            try { data = await res.json(); } catch (e) {}
-            if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : ('请求失败（HTTP ' + res.status + '）'));
-            return data;
         }
 
         function empSyncBadge(st, text) {
@@ -5754,8 +5764,14 @@
         async function empSaveWps(thenTest) {
             const m = document.getElementById('empW_Msg');
             const sb = document.getElementById('empW_SaveBtn'), tb = document.getElementById('empW_TestBtn');
+            if (sb.disabled || tb.disabled) return;
             sb.disabled = true; tb.disabled = true;
-            m.className = 'emp-msg'; m.style.display = 'none';
+            m.style.display = '';
+            const phase = (txt) => { m.className = 'emp-msg busy'; m.style.display = 'block'; m.textContent = txt; };
+            let seconds = 0, ticker = null, testing = false;
+            const baseText = '保存设置并测试连接';
+            phase(thenTest ? '第 1 步：正在保存配置到服务器…' : '正在保存设置…');
+            sb.textContent = '正在保存…';
             try {
                 const body = {
                     webhook: document.getElementById('empW_Webhook').value.trim(),
@@ -5763,20 +5779,39 @@
                     sheet_name: document.getElementById('empW_Sheet').value.trim() || '就业材料上报',
                     enabled: document.getElementById('empW_Enabled').checked
                 };
-                const r = await empApi('/api/employment/wps-config', { method: 'PUT', json: body });
+                const r = await empApi('/api/employment/wps-config', { method: 'PUT', json: body, timeoutMs: 20000 });
                 await empLoadWpsCfg();
                 if (thenTest) {
-                    m.className = 'emp-msg ok'; m.textContent = '已保存，正在连接 WPS（自动建表可能需要十几秒）…';
-                    const pt = await empApi('/api/employment/wps-test', { method: 'POST' });
-                    m.className = 'emp-msg ok'; m.textContent = '✅ ' + (pt.message || 'WPS 连接成功') + '。现在可以开始正常接收上报了。';
+                    sb.textContent = '设置已保存';
+                    testing = true; seconds = 0;
+                    phase('第 2 步：配置已保存，正在连接 WPS 并自动建表（已等 0 秒，最多约 45 秒；请不要重复点击）…');
+                    tb.textContent = '正在连接 0 秒…';
+                    ticker = setInterval(() => {
+                        seconds += 1;
+                        tb.textContent = '正在连接 ' + seconds + ' 秒…';
+                        m.textContent = '第 2 步：正在连接 WPS 并自动建表（已等 ' + seconds + ' 秒；若 45 秒仍无响应会自动给出具体原因，原图与配置不会丢）…';
+                    }, 1000);
+                    const pt = await empApi('/api/employment/wps-test', { method: 'POST', timeoutMs: 55000 });
+                    clearInterval(ticker); ticker = null; testing = false;
+                    m.className = 'emp-msg ok'; m.style.display = 'block';
+                    m.textContent = '连接成功：' + (pt.message || 'WPS 已响应') + '。云端图片归档已可用，现在可以正常上报材料了。';
+                    showToast('WPS 连接测试成功');
                 } else {
-                    m.className = 'emp-msg ok'; m.textContent = r.message || '已保存';
+                    m.className = 'emp-msg ok'; m.style.display = 'block';
+                    m.textContent = '设置已保存。' + (r.message ? '（' + r.message + '）' : '') + ' 如需确认能连上 WPS，请再点「保存设置并测试连接」。';
+                    showToast('WPS 设置已保存');
                 }
                 empInitPage();
             } catch (e) {
-                m.className = 'emp-msg err'; m.textContent = '没有成功：' + e.message;
+                if (ticker) { clearInterval(ticker); ticker = null; }
+                testing = false;
+                m.className = 'emp-msg err'; m.style.display = 'block';
+                m.textContent = (thenTest ? '连接测试没有成功：' : '保存没有成功：') + (e.message || e) + (thenTest ? '（刚才填入的设置若已提示保存，会保留在服务器上；可以只改令牌后再次测试）' : '');
+                showToast(thenTest ? 'WPS 连接失败，请看按钮下方红色原因说明' : '保存失败，请看红色原因说明');
             } finally {
+                if (ticker) clearInterval(ticker);
                 sb.disabled = false; tb.disabled = false;
+                sb.textContent = '保存设置'; tb.textContent = baseText;
             }
         }
         function empCopyScript() {
