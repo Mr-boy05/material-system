@@ -590,6 +590,64 @@
         .emp-pager { display:flex; justify-content:space-between; align-items:center; margin-top:14px; color:#64748b; font-size:13px; }
 
 </style>
+<style>
+        /* ===== v3.45.0 紧凑通讯录 + 教师字段样式 ===== */
+        #contactBody { min-height: 0 !important; }
+        .ct-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+        .ct-search-box { display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:0 12px; width:min(420px,100%); height:38px; transition:border-color .15s, box-shadow .15s; }
+        .ct-search-box:focus-within { border-color:#667eea; box-shadow:0 0 0 3px rgba(102,126,234,.10); }
+        .ct-search-icon { font-size:13px; opacity:.6; }
+        .ct-search-box input { border:none; outline:none; background:transparent; font-size:13px; color:#334155; width:100%; padding:0; }
+        .ct-toolbar-btns { display:flex; gap:8px; }
+        .ct-sm-btn { font-size:12px !important; padding:7px 12px !important; border-radius:8px !important; }
+        .ct-shell { display:grid; grid-template-columns:186px minmax(0,1fr); gap:14px; align-items:start; }
+        .ct-side { background:#fff; border:1px solid #edf0f7; border-radius:12px; padding:10px 8px; box-shadow:0 2px 10px rgba(15,23,42,.03); }
+        .ct-side-title { font-size:11px; color:#94a3b8; font-weight:600; letter-spacing:.06em; padding:4px 10px 8px; }
+        .ct-nav-list { display:flex; flex-direction:column; gap:2px; max-height:560px; overflow-y:auto; }
+        .ct-nav-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:8px; cursor:pointer; font-size:13px; color:#475569; transition:background .15s,color .15s; }
+        .ct-nav-item:hover { background:#f1f5ff; color:#4f46e5; }
+        .ct-nav-item.active { background:#eef2ff; color:#4f46e5; font-weight:700; }
+        .ct-nav-item.teacher-item { color:#0f766e; }
+        .ct-nav-item.teacher-item.active { background:#ecfdf5; color:#0f766e; }
+        .ct-nav-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .ct-nav-num { font-size:11px; color:#94a3b8; background:#f1f5f9; padding:1px 7px; border-radius:999px; flex-shrink:0; }
+        .ct-nav-item.active .ct-nav-num { background:#fff; color:#4f46e5; }
+        .ct-nav-item.teacher-item .ct-nav-num { color:#0f766e; background:#ecfdf5; }
+        .ct-main { background:#fff; border:1px solid #edf0f7; border-radius:12px; box-shadow:0 2px 12px rgba(15,23,42,.04); overflow:hidden; }
+        .ct-main-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px 12px; border-bottom:1px solid #f1f5f9; flex-wrap:wrap; }
+        .ct-title { font-size:15px; font-weight:700; color:#1e293b; }
+        .ct-count { font-size:12px; color:#94a3b8; margin-top:3px; }
+        .ct-cohort-box { display:flex; align-items:center; gap:7px; font-size:12px; color:#64748b; }
+        .ct-cohort-box select { height:32px; padding:0 10px; border:1px solid #e2e8f0; border-radius:8px; font-size:12px; color:#334155; background:#fff; outline:none; }
+        .ct-list-head, .ct-row { display:grid; grid-template-columns:minmax(150px,1.35fr) minmax(88px,.78fr) minmax(120px,1fr) minmax(125px,1fr) 20px; gap:12px; align-items:center; padding:0 18px; }
+        .ct-list-head { height:36px; background:#f8fafc; color:#94a3b8; font-size:11.5px; font-weight:600; border-bottom:1px solid #eef2f7; }
+        .ct-list { min-height:260px; }
+        .ct-row { min-height:48px; padding-top:6px; padding-bottom:6px; border-bottom:1px solid #f3f5fa; cursor:pointer; transition:background .12s; font-size:13px; color:#334155; }
+        .ct-row:last-child { border-bottom:none; }
+        .ct-row:hover { background:#f7f8ff; }
+        .ct-person { display:flex; align-items:center; gap:10px; min-width:0; }
+        .ct-av { width:30px; height:30px; border-radius:9px; color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .ct-pname { font-weight:600; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .ct-pacc { font-size:11px; color:#94a3b8; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .ct-tag { display:inline-block; padding:2px 8px; border-radius:6px; background:#f1f5f9; color:#475569; font-size:11.5px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .ct-tag-teacher { background:#ecfdf5; color:#0f766e; font-weight:600; }
+        .ct-tag-school { background:#eff6ff; color:#2563eb; }
+        .ct-muted { color:#b0b9c7; font-size:12px; }
+        .ct-contact { display:flex; align-items:center; gap:6px; min-width:0; color:#475569; font-size:12.5px; }
+        .ct-phone { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
+        .ct-copy { border:1px solid #e2e8f0; background:#fff; color:#64748b; font-size:11px; border-radius:5px; padding:1px 5px; cursor:pointer; flex-shrink:0; opacity:0; transition:opacity .15s; }
+        .ct-row:hover .ct-copy { opacity:1; }
+        .ct-arrow { color:#cbd5e1; font-size:17px; text-align:right; }
+        .ct-empty { text-align:center; color:#94a3b8; padding:56px 20px; font-size:13px; }
+        @media (max-width:900px) {
+            .ct-shell { grid-template-columns:1fr; }
+            .ct-nav-list { flex-direction:row; flex-wrap:wrap; max-height:none; }
+            .ct-list-head { display:none; }
+            .ct-row { grid-template-columns:1fr auto; row-gap:4px; }
+            .ct-row > *:nth-child(2), .ct-row > *:nth-child(3), .ct-row > *:nth-child(4) { grid-column:1; }
+            .ct-row > *:nth-child(5) { grid-column:2; grid-row:1; }
+        }
+</style>
 </head>
 <body>
 <canvas id="sonarCanvas" aria-hidden="true"></canvas>
@@ -799,18 +857,40 @@
                 <div class="utab" id="utabClassAdmin" onclick="showUsersTab('classadmin')">🏫 学委账号</div>
             </div>
 
-            <!-- 板块一：学生干部通讯录（表格排版） -->
+            <!-- 板块一：联系通讯录（紧凑目录式） -->
             <div id="contactView">
-                <div class="contact-toolbar">
-                    <div class="cohort-tabs" id="contactCohortTabs"></div>
-                    <input type="text" id="contactSearch" placeholder="🔍 搜索姓名/账号/部门/电话" oninput="contactQuery=this.value;renderContacts()">
-                    <div style="display:flex;gap:8px;flex-shrink:0;">
-                        <button class="btn" style="background:#e3f2fd;color:#1976d2;" onclick="downloadUserTemplate()">📥 下载模板</button>
-                        <button class="btn" style="background:#e8f5e9;color:#388e3c;" onclick="document.getElementById('userImportFile').click()">📤 导入用户</button>
+                <div class="ct-toolbar">
+                    <div class="ct-search-box">
+                        <span class="ct-search-icon">🔍</span>
+                        <input type="text" id="contactSearch" placeholder="搜索姓名、账号、电话、邮箱或学院" oninput="contactQuery=this.value;renderContacts()">
+                    </div>
+                    <div class="ct-toolbar-btns">
+                        <button class="btn ct-sm-btn" style="background:#e3f2fd;color:#1976d2;" onclick="downloadUserTemplate()">下载模板</button>
+                        <button class="btn ct-sm-btn" style="background:#e8f5e9;color:#388e3c;" onclick="document.getElementById('userImportFile').click()">导入用户</button>
                     </div>
                 </div>
-                <div class="folder-grid" id="contactBody"></div>
-                <div style="color:#999;font-size:12px;margin-top:10px;" id="contactCount"></div>
+                <div class="ct-shell">
+                    <aside class="ct-side">
+                        <div class="ct-side-title">部门 / 身份</div>
+                        <div id="contactDeptNav" class="ct-nav-list"></div>
+                    </aside>
+                    <section class="ct-main">
+                        <div class="ct-main-head">
+                            <div>
+                                <div class="ct-title" id="contactScopeTitle">全部联系人</div>
+                                <div class="ct-count" id="contactCount">共 0 位成员</div>
+                            </div>
+                            <div class="ct-cohort-box">
+                                <label for="contactCohortSelect">届别</label>
+                                <select id="contactCohortSelect" onchange="contactCohort=this.value;renderContacts()"></select>
+                            </div>
+                        </div>
+                        <div class="ct-list-head">
+                            <div>姓名</div><div>部门 / 身份</div><div>届别 / 学院</div><div>联系方式</div><div></div>
+                        </div>
+                        <div id="contactBody" class="ct-list"></div>
+                    </section>
+                </div>
             </div>
 
             <!-- 板块二：系统用户管理（原功能保留） -->
@@ -993,11 +1073,11 @@
             <div class="emp-hero">
                 <div>
                     <div class="page-title" style="margin-bottom:0;">就业材料</div>
-                    <div class="emp-sub">上传就业协议、Offer、劳动合同等截图或材料链接。原图确认存进 WPS 后，服务器只留文字记录和小预览图，不占服务器空间。</div>
+                    <div class="emp-sub">仅教师可上传就业协议、Offer、劳动合同等截图或材料链接。原图确认存进 WPS 后，服务器只留文字记录和小预览图，不占服务器空间。</div>
                 </div>
                 <div class="emp-actions">
                     <span id="empCloudBadge" class="emp-badges emp-b-gray">正在读取云端状态…</span>
-                    <button class="emp-btn primary" onclick="empSwitchTab('submit')">＋ 我要上报</button>
+                    <button class="emp-btn primary" id="empBtnNewTop" onclick="empSwitchTab('submit')">＋ 我要上报</button>
                 </div>
             </div>
 
@@ -1007,6 +1087,8 @@
                 <button class="emp-tab" id="empTabAdmin" style="display:none;" onclick="empSwitchTab('admin')">全部上报（管理台账）</button>
                 <button class="emp-tab" id="empTabWps" style="display:none;" onclick="empSwitchTab('wps')">WPS 云端归档设置</button>
             </div>
+
+            <div id="empOnlyTeacherTip" class="emp-card" style="display:none;margin-bottom:14px;padding:12px 16px;font-size:13px;color:#475569;line-height:1.7;">就业材料由教师账号统一上报，普通学生账号不开放上报入口。管理员可查看「全部上报（管理台账）」进行查询、审核与导出；教师可在「我的上报」跟进自己提交的材料。</div>
 
             <!-- 上报表单 -->
             <div id="empViewSubmit">
@@ -1359,7 +1441,7 @@
             <input type="hidden" id="completePlanId">
             <div class="form-group"><label>活动名称 <span class="req">*</span></label><input type="text" id="completePlanTitle" placeholder="活动名称"></div>
             <div class="form-group"><label>活动日期 <span class="req">*</span></label><input type="date" id="completePlanDate" placeholder="活动日期"></div>
-            <div class="form-group"><label>所属部门</label><select id="completePlanDept" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;width:100%;background:#fff;"><option value="">请选择部门</option><option value="办公室">办公室</option><option value="学习部">学习部</option><option value="体育部">体育部</option><option value="文娱部">文娱部</option><option value="志工部">志工部</option><option value="宣传部">宣传部</option><option value="马列部">马列部</option><option value="组织部">组织部</option><option value="权益部">权益部</option><option value="社团部">社团部</option><option value="主席团">主席团</option><option value="副书记">副书记</option><option value="老师">老师</option></select></div>
+            <div class="form-group"><label>所属部门</label><select id="completePlanDept" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;width:100%;background:#fff;"><option value="">请选择部门</option><option value="办公室">办公室</option><option value="学习部">学习部</option><option value="体育部">体育部</option><option value="文娱部">文娱部</option><option value="志工部">志工部</option><option value="宣传部">宣传部</option><option value="马列部">马列部</option><option value="组织部">组织部</option><option value="权益部">权益部</option><option value="社团部">社团部</option><option value="主席团">主席团</option><option value="副书记">副书记</option><option value="教师">教师</option></select></div>
             <div class="form-group"><label>活动地点</label><input type="text" id="completePlanLocation" placeholder="如：学术报告厅"></div>
             <div class="form-group"><label>活动内容说明</label><textarea id="completePlanDesc" rows="3" style="width:100%;padding:8px 12px;border:1px solid #ddd;border-radius:6px;resize:vertical;" placeholder="活动内容说明"></textarea></div>
             <div class="error-msg" id="completePlanError" style="display:none;margin-top:0;"></div>
@@ -1540,8 +1622,13 @@
             <input type="hidden" id="editUserId">
             <div class="form-group"><label>登录账号</label><input type="text" id="editUsername" placeholder="留空则按真实姓名自动生成拼音账号"></div>
             <div class="form-group"><label>真实姓名</label><input type="text" id="editRealName" placeholder="不填则与用户名相同"></div>
-            <div class="form-group"><label>部门</label><select id="editDepartment"><option value="">请选择部门</option><option value="办公室">办公室</option><option value="学习部">学习部</option><option value="体育部">体育部</option><option value="文娱部">文娱部</option><option value="志工部">志工部</option><option value="宣传部">宣传部</option><option value="马列部">马列部</option><option value="组织部">组织部</option><option value="权益部">权益部</option><option value="社团部">社团部</option><option value="主席团">主席团</option><option value="副书记">副书记</option><option value="老师">老师</option></select></div>
-            <div class="form-group"><label>届别</label><select id="editCohort"><option value="">请选择届别</option></select></div>
+            <div class="form-group"><label>部门</label><select id="editDepartment" onchange="onEditDeptChange()"><option value="">请选择部门</option><option value="办公室">办公室</option><option value="学习部">学习部</option><option value="体育部">体育部</option><option value="文娱部">文娱部</option><option value="志工部">志工部</option><option value="宣传部">宣传部</option><option value="马列部">马列部</option><option value="组织部">组织部</option><option value="权益部">权益部</option><option value="社团部">社团部</option><option value="主席团">主席团</option><option value="副书记">副书记</option><option value="教师">教师</option></select></div>
+            <div class="form-group" id="editCohortGroup"><label>届别</label><select id="editCohort"><option value="">请选择届别</option></select></div>
+            <div class="form-group" id="editCollegeGroup" style="display:none;">
+                <label>学院归属</label>
+                <input type="text" id="editCollege" value="重庆超大城市数字化治理学院（城治学院）" readonly style="background:#f1f5f9;color:#0f766e;font-weight:600;">
+                <div style="font-size:12px;color:#64748b;margin-top:5px;">教师不设届别，统一归属城治学院；保存后即可上报就业材料。</div>
+            </div>
             <div class="form-group"><label>电话</label><input type="tel" id="editPhone" placeholder="请输入电话号码"></div>
             <div class="form-group"><label>邮箱</label><input type="email" id="editEmail" placeholder="用于忘记密码找回"></div>
             <div class="form-group"><label>角色</label><select id="editRole"><option value="user">普通用户</option><option value="admin">管理员</option></select></div>
@@ -1573,7 +1660,11 @@
             <h3>⚙️ 个人设置</h3>
             <div class="form-group"><label>用户名</label><input type="text" id="profileUsername" placeholder="可输入中文或英文"></div>
             <div class="form-group"><label>真实姓名</label><input type="text" id="profileRealName" placeholder="不填则与用户名相同"></div>
-            <div class="form-group"><label>部门</label><select id="profileDepartment"><option value="">请选择部门</option><option value="办公室">办公室</option><option value="学习部">学习部</option><option value="体育部">体育部</option><option value="文娱部">文娱部</option><option value="志工部">志工部</option><option value="宣传部">宣传部</option><option value="马列部">马列部</option><option value="组织部">组织部</option><option value="权益部">权益部</option><option value="社团部">社团部</option><option value="主席团">主席团</option><option value="副书记">副书记</option><option value="老师">老师</option></select></div>
+            <div class="form-group"><label>部门 / 身份</label><select id="profileDepartment" onchange="onProfileDeptChange()"><option value="">请选择部门</option><option value="办公室">办公室</option><option value="学习部">学习部</option><option value="体育部">体育部</option><option value="文娱部">文娱部</option><option value="志工部">志工部</option><option value="宣传部">宣传部</option><option value="马列部">马列部</option><option value="组织部">组织部</option><option value="权益部">权益部</option><option value="社团部">社团部</option><option value="主席团">主席团</option><option value="副书记">副书记</option><option value="教师">教师</option></select></div>
+            <div class="form-group" id="profileCollegeGroup" style="display:none;">
+                <label>学院归属（教师无届别）</label>
+                <input type="text" id="profileCollege" readonly style="background:#f1f5f9;color:#0f766e;font-weight:600;">
+            </div>
             <div class="form-group"><label>电话</label><input type="tel" id="profilePhone" placeholder="请输入电话号码"></div>
             <div class="form-group"><label>邮箱</label><input type="email" id="profileEmail" placeholder="用于忘记密码找回"></div>
             <div class="form-group"><label>新密码</label><input type="password" id="profilePassword" placeholder="留空则不修改密码"></div>
@@ -1665,7 +1756,7 @@
             </div>
             <div class="form-group" id="activitySelectGroup" style="display:none;"><label>关联活动</label><select id="attendanceActivity"><option value="">不关联</option></select></div>
             <div class="form-group"><label>考勤日期 <span class="req">*</span></label><input type="date" id="attendanceDate"></div>
-            <div class="form-group"><label>人员考勤状态 <span style="font-size:11px;color:#999;">（未标记的默认参加，老师不参与考勤）</span></label>
+            <div class="form-group"><label>人员考勤状态 <span style="font-size:11px;color:#999;">（未标记的默认参加，教师不参与考勤）</span></label>
                 <!-- 标签页切换：只有请假和缺席，其余默认参加 -->
                 <div style="display:flex;gap:4px;margin-bottom:10px;background:#f5f5f5;padding:4px;border-radius:8px;">
                     <button type="button" class="attendance-tab active" data-tab="leave" onclick="switchAttendanceTab('leave')" style="flex:1;padding:8px;border:none;border-radius:6px;cursor:pointer;font-size:13px;background:#ff9800;color:white;">🏖️ 请假</button>
@@ -1778,7 +1869,7 @@
         const isTutor = user.role === 'class_admin';
         if (isTutor) document.body.classList.add('role-tutor');
         document.getElementById('userName').textContent = user.real_name || '用户';
-        document.getElementById('userRole').textContent = isAdmin ? '管理员' : (isTutor ? '学委' : '普通用户');
+        document.getElementById('userRole').textContent = isAdmin ? '管理员' : (isTutor ? '学委' : (isTeacherDept(user.department) ? '教师' : '普通用户'));
         const _th = document.getElementById('tutorHello');
         if (_th) _th.textContent = user.real_name || user.username || '学委';
         // 根据角色显示不同菜单
@@ -3223,9 +3314,15 @@
         let contactCohort = 'all';         // 通讯录届别过滤 all/届别/未设置届别
         let contactQuery = '';             // 通讯录搜索词
 
+        const TEACHER_COLLEGE_FULL_JS = '重庆超大城市数字化治理学院';
+        const TEACHER_COLLEGE_SHORT_JS = '城治学院';
+        function isTeacherDept(d) { return d === '教师' || d === '老师'; }
+        function teacherShortCollege() { return TEACHER_COLLEGE_SHORT_JS; }
+
         function userRow(u) {
-            const roleColor = u.role==='admin' ? '#f5576c' : '#4facfe';
-            const roleText = u.role==='admin' ? '管理员' : '普通用户';
+            const isT = isTeacherDept(u.department);
+            const roleColor = u.role==='admin' ? '#f5576c' : (isT ? '#0f766e' : '#4facfe');
+            const roleText = u.role==='admin' ? '管理员' : (isT ? '教师' : '普通用户');
             const initial = (u.real_name || u.username || '?').charAt(0).toUpperCase();
             const stMap = { pending:['待审核','#ff9800'], approved:['正常','#4caf50'], rejected:['已拒绝','#f44336'], disabled:['已禁用','#9e9e9e'] };
             const st = stMap[u.status] || ['正常','#4caf50'];
@@ -3241,7 +3338,7 @@
                 <div class="info">
                     <div class="name">${u.real_name || u.username}</div>
                     <div class="acc">@${u.username}${u.phone ? ' · ' + esc(u.phone) : ''}${u.email ? ' · ' + esc(u.email) : ''}</div>
-                    ${u.cohort ? `<div class="acc" style="color:#7b1fa2;font-weight:600;">🎓 ${esc(u.cohort)}</div>` : ''}
+                    ${isT ? '<div class="acc" style="color:#0f766e;font-weight:600;">🏫 城治学院（教师不设届别）</div>' : (u.cohort ? `<div class="acc" style="color:#7b1fa2;font-weight:600;">🎓 ${esc(u.cohort)}</div>` : '')}
                 </div>
                 <div class="tags">
                     <span style="background:${roleColor};color:#fff;">${roleText}</span>
@@ -3617,8 +3714,9 @@
             .then(data=>{
                 const u = data.find(x=>x.id===id);
                 if (!u) return;
-                const roleColor = u.role==='admin' ? '#f5576c' : '#4facfe';
-                const roleText = u.role==='admin' ? '管理员' : '普通用户';
+                const isT = isTeacherDept(u.department);
+                const roleColor = u.role==='admin' ? '#f5576c' : (isT ? '#0f766e' : '#4facfe');
+                const roleText = u.role==='admin' ? '管理员' : (isT ? '教师' : '普通用户');
                 const initial = (u.real_name || u.username || '?').charAt(0).toUpperCase();
                 const stMap = { pending:['待审核','#ff9800'], approved:['正常','#4caf50'], rejected:['已拒绝','#f44336'], disabled:['已禁用','#9e9e9e'] };
                 const st = stMap[u.status] || ['正常','#4caf50'];
@@ -3633,8 +3731,7 @@
                         </div>
                     </div>
                     <div style="background:#fafafa;padding:15px;border-radius:10px;font-size:14px;color:#666;line-height:2;">
-                        ${u.department ? `<div>🏛️ 部门：${u.department}</div>` : '<div>🏛️ 部门：未设置</div>'}
-                        ${u.cohort ? `<div>🎓 届别：${u.cohort}</div>` : '<div>🎓 届别：未设置</div>'}
+                        ${isT ? '<div>🏛️ 身份 / 部门：教师</div><div style="color:#0f766e;font-weight:600;">🏫 学院归属：重庆超大城市数字化治理学院（城治学院）</div>' : `${u.department ? `<div>🏛️ 部门：${esc(u.department)}</div>` : '<div>🏛️ 部门：未设置</div>'}${u.cohort ? `<div>🎓 届别：${esc(u.cohort)}</div>` : '<div>🎓 届别：未设置</div>'}`}
                         ${u.phone ? `<div>📱 电话：${u.phone}</div>` : '<div>📱 电话：未设置</div>'}
                         ${u.email ? `<div>📧 邮箱：${u.email}</div>` : '<div>📧 邮箱：未设置</div>'}
                         <div>📅 注册时间：${new Date(u.created_at).toLocaleString('zh-CN')}</div>
@@ -4340,8 +4437,8 @@
             const deptMap = {};
             const cohortFilter = document.getElementById('attendanceCohortFilter')?.value || '';
             allUsersForAttendance.forEach(u=>{
-                // 老师不参与考勤
-                if (u.department === '老师') return;
+                // 教师不参与考勤
+                if (isTeacherDept(u.department)) return;
                 // 仅第三届成员参与考勤，往届不参与
                 if ((u.cohort || '') !== '第三届') return;
                 // 届别筛选
@@ -4382,10 +4479,10 @@
             // 统计：未标记的默认参加
             const leaveCount = Object.values(userAttendanceStatus).filter(s=>s==='leave').length;
             const absentCount = Object.values(userAttendanceStatus).filter(s=>s==='absent').length;
-            const totalUsers = allUsersForAttendance.filter(u=>u.cohort==='第三届' && u.department !== '老师').length;
+            const totalUsers = allUsersForAttendance.filter(u=>u.cohort==='第三届' && !isTeacherDept(u.department)).length;
             const attendCount = totalUsers - leaveCount - absentCount;
             const statsEl = document.getElementById('attendanceUserStats');
-            if (statsEl) statsEl.innerHTML = '✅ 参加 ' + attendCount + '人 &nbsp;|&nbsp; 🏖️ 请假 ' + leaveCount + '人 &nbsp;|&nbsp; ❌ 缺席 ' + absentCount + '人 &nbsp;|&nbsp; 👨‍🏫 往届/老师 ' + (allUsersForAttendance.length - totalUsers) + '人（不考勤）';
+            if (statsEl) statsEl.innerHTML = '✅ 参加 ' + attendCount + '人 &nbsp;|&nbsp; 🏖️ 请假 ' + leaveCount + '人 &nbsp;|&nbsp; ❌ 缺席 ' + absentCount + '人 &nbsp;|&nbsp; 👨‍🏫 往届/教师 ' + (allUsersForAttendance.length - totalUsers) + '人（不考勤）';
         }
 
         function toggleUserStatus(userId) {
@@ -4402,8 +4499,8 @@
         function selectDeptAll(dept) {
             allUsersForAttendance.forEach(u=>{
                 if ((u.department || '未分配部门') === dept) {
-                    // 老师不参与考勤
-                    if (u.department === '老师') return;
+                    // 教师不参与考勤
+                    if (isTeacherDept(u.department)) return;
                     userAttendanceStatus[u.id] = currentAttendanceTab;
                 }
             });
@@ -4548,13 +4645,13 @@
             const type = document.getElementById('attendanceType').value;
             const activity_id = document.getElementById('attendanceActivity').value;
             const remark = document.getElementById('attendanceRemark').value.trim();
-            // 从状态中收集三类人员：未标记的默认参加，老师不参与考勤
+            // 从状态中收集三类人员：未标记的默认参加，教师不参与考勤
             const attendees = [];
             const absentees = [];
             const leave = [];
             allUsersForAttendance.forEach(u=>{
-                // 老师不参与考勤
-                if (u.department === '老师') return;
+                // 教师不参与考勤
+                if (isTeacherDept(u.department)) return;
                 // 仅第三届成员参与考勤，往届不参与
                 if ((u.cohort || '') !== '第三届') return;
                 const status = userAttendanceStatus[u.id] || 'attend'; // 未标记默认参加
@@ -4763,6 +4860,8 @@
             document.getElementById('editUsername').readOnly = false;
             document.getElementById('editRealName').value = '';
             document.getElementById('editDepartment').value = '';
+            document.getElementById('editCollege').value = TEACHER_COLLEGE_FULL_JS + '（' + TEACHER_COLLEGE_SHORT_JS + '）';
+            onEditDeptChange();
             loadCohorts('editCohort');
             document.getElementById('editPhone').value = '';
             document.getElementById('editEmail').value = '';
@@ -4783,7 +4882,9 @@
                 document.getElementById('editUsername').value = u.username;
                 document.getElementById('editUsername').readOnly = true;
                 document.getElementById('editRealName').value = u.real_name || '';
-                document.getElementById('editDepartment').value = u.department || '';
+                document.getElementById('editDepartment').value = isTeacherDept(u.department) ? '教师' : (u.department || '');
+                document.getElementById('editCollege').value = TEACHER_COLLEGE_FULL_JS + '（' + TEACHER_COLLEGE_SHORT_JS + '）';
+                onEditDeptChange();
                 loadCohorts('editCohort').then(()=>{ document.getElementById('editCohort').value = u.cohort || ''; });
                 document.getElementById('editPhone').value = u.phone || '';
                 document.getElementById('editEmail').value = u.email || '';
@@ -4796,6 +4897,18 @@
 
         function closeUserModal() {
             document.getElementById('userModal').style.display = 'none';
+        }
+
+        function onEditDeptChange() {
+            const isT = document.getElementById('editDepartment').value === '教师';
+            document.getElementById('editCohortGroup').style.display = isT ? 'none' : '';
+            document.getElementById('editCollegeGroup').style.display = isT ? '' : 'none';
+            if (isT) document.getElementById('editCohort').value = '';
+        }
+        function onProfileDeptChange() {
+            const isT = document.getElementById('profileDepartment').value === '教师';
+            document.getElementById('profileCollegeGroup').style.display = isT ? '' : 'none';
+            document.getElementById('profileCollege').value = TEACHER_COLLEGE_FULL_JS + '（' + TEACHER_COLLEGE_SHORT_JS + '）';
         }
 
         // ===== 届别管理 =====
@@ -4896,7 +5009,9 @@
             const username = document.getElementById('editUsername').value.trim();
             const real_name = document.getElementById('editRealName').value.trim();
             const department = document.getElementById('editDepartment').value.trim();
-            const cohort = document.getElementById('editCohort').value.trim();
+            const isTeacher = department === '教师';
+            const cohort = isTeacher ? '' : document.getElementById('editCohort').value.trim();
+            const college = isTeacher ? TEACHER_COLLEGE_FULL_JS : '';
             const phone = document.getElementById('editPhone').value.trim();
             const email = document.getElementById('editEmail').value.trim();
             const role = document.getElementById('editRole').value;
@@ -4911,7 +5026,7 @@
             }
 
             if (id) {
-                const body = { real_name, department, cohort, phone, email, role };
+                const body = { real_name, department, cohort, college, phone, email, role };
                 if (password) body.password = password;
                 fetch('/api/users/'+id, { method:'PUT', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify(body) })
                 .then(res=>res.json().then(d=>({ok:res.ok,data:d})))
@@ -4920,7 +5035,7 @@
                     else { errEl.textContent = data.detail||'保存失败'; errEl.style.display='block'; }
                 });
             } else {
-                fetch('/api/users', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify({username, password:password||'123456', real_name, department, cohort, phone, email, role}) })
+                fetch('/api/users', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify({username, password:password||'123456', real_name, department, cohort, college, phone, email, role}) })
                 .then(res=>res.json().then(d=>({ok:res.ok,data:d})))
                 .then(({ok,data})=>{
                     if (ok) { showToast('用户创建成功，账号：' + (data.username || username) + '，初始密码：' + (data.password || password || '123456')); closeUserModal(); loadUsers(); }
@@ -4953,7 +5068,8 @@
         function openProfile() {
             document.getElementById('profileUsername').value = user.username || '';
             document.getElementById('profileRealName').value = user.real_name || '';
-            document.getElementById('profileDepartment').value = user.department || '';
+            document.getElementById('profileDepartment').value = isTeacherDept(user.department) ? '教师' : (user.department || '');
+            onProfileDeptChange();
             document.getElementById('profilePhone').value = user.phone || '';
             document.getElementById('profileEmail').value = user.email || '';
             document.getElementById('profilePassword').value = '';
@@ -5217,6 +5333,7 @@
                         user.username = data.user.username;
                         user.real_name = data.user.real_name;
                         user.department = data.user.department;
+                        user.college = data.user.college;
                         user.phone = data.user.phone;
                         user.email = data.user.email;
                         user.role = data.user.role;
@@ -5268,6 +5385,7 @@
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
         function empIsAdmin() { return user && user.role === 'admin'; }
+        function empCanSubmit() { return !!(empState.meta && empState.meta.can_submit); }
 
         async function empApi(path, opts) {
             opts = opts || {};
@@ -5322,6 +5440,9 @@
                 empState.meta = await empApi('/api/employment/meta');
                 const meta = empState.meta;
                 document.getElementById('empTabAdmin').style.display = empIsAdmin() ? '' : 'none';
+                document.getElementById('empTabSubmit').style.display = meta.can_submit ? '' : 'none';
+                document.getElementById('empBtnNewTop').style.display = meta.can_submit ? '' : 'none';
+                document.getElementById('empOnlyTeacherTip').style.display = meta.can_submit ? 'none' : '';
                 document.getElementById('empTabWps').style.display = meta.can_config_wps ? '' : 'none';
                 document.getElementById('empAdminNonOwnerTip').style.display = (empIsAdmin() && !meta.can_config_wps) ? '' : 'none';
                 const badge = document.getElementById('empCloudBadge');
@@ -5339,7 +5460,8 @@
                 empFillDatalist('empCatList', meta.category_suggestions || []);
                 if (!document.getElementById('empFMajor').value && user.major) document.getElementById('empFMajor').value = user.major;
                 empBindDropZone();
-                if (empState.tab === 'wps' && !meta.can_config_wps) empState.tab = 'submit';
+                if (empState.tab === 'wps' && !meta.can_config_wps) empState.tab = meta.can_submit ? 'submit' : (empIsAdmin() ? 'admin' : 'mine');
+                if (empState.tab === 'submit' && !meta.can_submit) empState.tab = empIsAdmin() ? 'admin' : 'mine';
                 empSwitchTab(empState.tab);
             } catch (e) {
                 showToast('就业板块加载失败：' + e.message);
@@ -5354,6 +5476,7 @@
         function empSwitchTab(tab) {
             if (user && user.role === 'class_admin') { showToast('当前学委工作台不开放就业材料板块'); return; }
             if (tab === 'wps' && !(empState.meta && empState.meta.can_config_wps)) { showToast('WPS 云端设置只有周新越本人可以修改'); return; }
+            if (tab === 'submit' && !empCanSubmit()) { showToast('就业材料仅限教师上报'); tab = empIsAdmin() ? 'admin' : 'mine'; }
             if (tab === 'admin' && !empIsAdmin()) tab = 'mine';
             empState.tab = tab;
             const map = { submit: 'empViewSubmit', mine: 'empViewMine', admin: 'empViewAdmin', wps: 'empViewWps' };
@@ -6254,5 +6377,132 @@ function renderContacts() {
         </div>
     </div>
 </div>
+
+<script>
+// ==================== v3.45.0 紧凑联系通讯录（最终版，覆盖历史 renderContacts） ====================
+var contactDeptFilter = 'all';
+function contactDeptNorm(u) {
+    var d = (u.department || '').trim();
+    return d === '老师' ? '教师' : d;
+}
+function contactDeptTitle(key) {
+    if (key === 'all') return '全部联系人';
+    if (key === '__teacher__') return '教师（城治学院）';
+    return key;
+}
+function contactSetDept(key) {
+    contactDeptFilter = key;
+    contactCohort = 'all';
+    renderContacts();
+}
+function contactCopyPhone(ev, phone) {
+    if (ev) ev.stopPropagation();
+    if (!phone) return;
+    function ok() { if (typeof showToast === 'function') showToast('已复制手机号：' + phone); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(phone).then(ok).catch(function(){ ok(); });
+    } else { ok(); }
+}
+function renderCohortTabs() {
+    var sel = document.getElementById('contactCohortSelect');
+    if (!sel) return;
+    var opts = [{k:'all', label:'全部届别'}].concat(allCohorts.map(function(c){ return {k:c.name, label:c.name}; }));
+    if (allUsers.some(function(u){ return !isTeacherDept(u.department) && !(u.cohort || ''); })) {
+        opts.push({k:'未设置届别', label:'未设置届别'});
+    }
+    if (!opts.some(function(o){ return o.k === contactCohort; })) contactCohort = 'all';
+    var sig = opts.map(function(o){ return o.k + ':' + o.label; }).join('|');
+    if (sel.getAttribute('data-sig') !== sig) {
+        sel.setAttribute('data-sig', sig);
+        sel.innerHTML = opts.map(function(o){ return '<option value="' + esc(o.k) + '">' + esc(o.label) + '</option>'; }).join('');
+    }
+    sel.value = contactCohort;
+    var isTF = contactDeptFilter === '__teacher__';
+    sel.disabled = isTF;
+    sel.style.opacity = isTF ? '0.5' : '1';
+}
+function renderContacts() {
+    var body = document.getElementById('contactBody');
+    if (!body) return;
+    renderCohortTabs();
+
+    var teachers = allUsers.filter(function(u){ return isTeacherDept(u.department); });
+    var deptMap = {};
+    allUsers.forEach(function(u){
+        if (isTeacherDept(u.department)) return;
+        var d = contactDeptNorm(u) || '未分配部门';
+        (deptMap[d] = deptMap[d] || []).push(u);
+    });
+    var deptNames = Object.keys(deptMap).sort(function(a,b){ return a.localeCompare(b, 'zh-CN'); });
+    var navItems = [{key:'all', label:'全部联系人', count:allUsers.length, cls:''},
+        {key:'__teacher__', label:'教师 · 城治学院', count:teachers.length, cls:'teacher-item'}].concat(
+        deptNames.map(function(d){ return {key:d, label:d, count:deptMap[d].length, cls:''}; })
+    );
+    document.getElementById('contactDeptNav').innerHTML = navItems.map(function(it){
+        var active = (contactDeptFilter === it.key);
+        return '<div class="ct-nav-item ' + it.cls + (active ? ' active' : '') + '" title="' + esc(it.label) + '" onclick="contactSetDept(\'' + escJs(it.key) + '\')">' +
+            '<span class="ct-nav-label">' + esc(it.label) + '</span><span class="ct-nav-num">' + it.count + '</span></div>';
+    }).join('');
+
+    var users = allUsers.slice();
+    if (contactDeptFilter === '__teacher__') {
+        users = teachers.slice();
+    } else if (contactDeptFilter !== 'all') {
+        users = users.filter(function(u){ return !isTeacherDept(u.department) && (contactDeptNorm(u) || '未分配部门') === contactDeptFilter; });
+    }
+    if (contactDeptFilter !== '__teacher__' && contactCohort !== 'all') {
+        users = users.filter(function(u){
+            if (isTeacherDept(u.department)) return false;
+            return contactCohort === '未设置届别' ? !(u.cohort || '') : (u.cohort || '') === contactCohort;
+        });
+    }
+    var q = (contactQuery || '').trim().toLowerCase();
+    if (q) {
+        users = users.filter(function(u){
+            return [u.real_name||'', u.username||'', contactDeptNorm(u), u.phone||'', u.email||'', isTeacherDept(u.department)?'城治学院 重庆超大城市数字化治理学院':(u.cohort||'')].some(function(v){
+                return String(v).toLowerCase().indexOf(q) >= 0;
+            });
+        });
+    }
+    // 教师排最前或部门内稳定按姓名排（中文自然排序）
+    users.sort(function(a,b){
+        var at = isTeacherDept(a.department), bt = isTeacherDept(b.department);
+        if (contactDeptFilter === 'all' && at !== bt) return at ? -1 : 1;
+        return String(a.real_name || a.username || '').localeCompare(String(b.real_name || b.username || ''), 'zh-CN');
+    });
+
+    document.getElementById('contactScopeTitle').textContent = contactDeptTitle(contactDeptFilter);
+    document.getElementById('contactCount').textContent = '共 ' + users.length + ' 位成员' + (contactDeptFilter === '__teacher__' ? ' · 归属重庆超大城市数字化治理学院（城治学院）' : '');
+    if (!users.length) {
+        body.innerHTML = '<div class="ct-empty">' + (q ? '没有匹配「' + esc(q) + '」的联系人，换个关键词试试' : '当前分类下暂无成员') + '</div>';
+        return;
+    }
+    var colors = ['#6366f1','#0ea5e9','#10b981','#f59e0b','#ec4899','#8b5cf6','#14b8a6','#f43f5e','#64748b'];
+    var html = '';
+    users.forEach(function(u){
+        var isT = isTeacherDept(u.department);
+        var nm = u.real_name || u.username || '?';
+        var hash = 0;
+        for (var i=0;i<nm.length;i++) hash = (hash * 31 + nm.charCodeAt(i)) >>> 0;
+        var avc = isT ? '#0d9488' : colors[hash % colors.length];
+        var deptTxt = isT ? '教师' : (contactDeptNorm(u) || '未分配部门');
+        var affHtml = isT
+            ? '<span class="ct-tag ct-tag-school" title="重庆超大城市数字化治理学院（城治学院）">城治学院</span>'
+            : (u.cohort ? '<span class="ct-tag">' + esc(u.cohort) + '</span>' : '<span class="ct-muted">未设届别</span>');
+        var contactHtml = u.phone
+            ? '<span class="ct-phone">' + esc(u.phone) + '</span><button class="ct-copy" title="复制手机号" onclick="contactCopyPhone(event,\'' + escJs(u.phone) + '\')">复制</button>'
+            : (u.email ? '<span class="ct-phone" style="font-size:11.5px;">' + esc(u.email) + '</span>' : '<span class="ct-muted">未填电话</span>');
+        html += '<div class="ct-row" onclick="viewUserDetail(\'' + escJs(u.id) + '\')">' +
+            '<div class="ct-person"><div class="ct-av" style="background:' + avc + ';">' + esc(nm.charAt(0)) + '</div>' +
+                '<div style="min-width:0;"><div class="ct-pname">' + esc(nm) + '</div><div class="ct-pacc">@' + esc(u.username || '') + '</div></div></div>' +
+            '<div><span class="ct-tag ' + (isT ? 'ct-tag-teacher' : '') + '">' + esc(deptTxt) + '</span></div>' +
+            '<div>' + affHtml + '</div>' +
+            '<div class="ct-contact">' + contactHtml + '</div>' +
+            '<div class="ct-arrow">›</div></div>';
+    });
+    body.innerHTML = html;
+}
+</script>
+
 </body>
 </html>

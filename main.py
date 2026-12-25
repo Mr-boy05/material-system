@@ -128,7 +128,28 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.44.1"
+VERSION = "3.45.0"
+TEACHER_DEPARTMENT = "教师"
+TEACHER_LEGACY_DEPARTMENT = "老师"
+TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
+TEACHER_COLLEGE_SHORT = "城治学院"
+
+
+def normalize_department(dep):
+    dep = (dep or "").strip()
+    return TEACHER_DEPARTMENT if dep == TEACHER_LEGACY_DEPARTMENT else dep
+
+
+def is_teacher_department(dep):
+    return normalize_department(dep) == TEACHER_DEPARTMENT
+
+
+def is_teacher_account(user):
+    try:
+        dep = user["department"]
+    except Exception:
+        dep = (user or {}).get("department") if isinstance(user, dict) else ""
+    return is_teacher_department(dep)
 VERSION_DATE = "2026-12-25"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -650,6 +671,7 @@ def init_db():
     add_column_if_not_exists("users", "department", "TEXT DEFAULT ''")
     # 届别（如：第二届学生会 / 第三届学生会）
     add_column_if_not_exists("users", "cohort", "TEXT DEFAULT ''")
+    add_column_if_not_exists("users", "college", "TEXT DEFAULT ''")
     # 用户审核状态：approved=正常, pending=待审核, rejected=已拒绝, disabled=已禁用
     add_column_if_not_exists("users", "status", "TEXT DEFAULT 'approved'")
     add_column_if_not_exists("sessions", "device", "TEXT DEFAULT 'pc'")
@@ -847,6 +869,10 @@ def init_db():
     if SMTP_ENABLED:
         c.execute("UPDATE users SET email = ? WHERE username = 'admin'", (SMTP_USER,))
 
+    # 教师统一口径：旧“老师”更名“教师”；教师不设届别，学院归属城治学院
+    c.execute("UPDATE users SET department=? WHERE department=?", (TEACHER_DEPARTMENT, TEACHER_LEGACY_DEPARTMENT))
+    c.execute("UPDATE users SET cohort='', college=? WHERE department=?", (TEACHER_COLLEGE, TEACHER_DEPARTMENT))
+
     conn.commit()
     conn.close()
     print("  [数据库] 本地数据库初始化完成（升级版）")
@@ -972,6 +998,7 @@ class UserCreateRequest(BaseModel):
     email: str = ""
     department: str = ""
     cohort: str = ""
+    college: str = ""
     role: str = "user"
     class_id: str = ""
 
@@ -982,6 +1009,7 @@ class UserUpdateRequest(BaseModel):
     email: Optional[str] = None
     department: Optional[str] = None
     cohort: Optional[str] = None
+    college: Optional[str] = None
     role: Optional[str] = None
     password: Optional[str] = None
     class_id: Optional[str] = None
@@ -1083,7 +1111,7 @@ def get_current_user(authorization: str = Header(None), token: str = Query(None)
     cur.execute("SELECT 1 FROM sessions WHERE token = ?", (jwt_token,))
     if cur.fetchone() is None:
         raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
-    cur.execute("SELECT id, username, real_name, phone, email, department, cohort, role, class_id, status FROM users WHERE id = ?", (user_id,))
+    cur.execute("SELECT id, username, real_name, phone, email, department, cohort, college, role, class_id, status FROM users WHERE id = ?", (user_id,))
     user = cur.fetchone()
     if user is None:
         raise credentials_exception
@@ -1175,7 +1203,8 @@ def login(req: LoginRequest, conn=Depends(get_db)):
         "class_name": early_class_name,
         "phone": user["phone"],
         "email": user["email"],
-        "department": user["department"],
+        "department": normalize_department(user["department"]),
+        "college": TEACHER_COLLEGE if is_teacher_account(user) else (user["college"] or ""),
         "role": user["role"],
         "status": user["status"],
         "device": device,
@@ -1285,14 +1314,23 @@ def list_users(conn=Depends(get_db), user=Depends(get_current_user)):
     """通讯录：所有登录成员都可查看；增删改仍限管理员"""
     cur = conn.cursor()
     cur.execute("""
-        SELECT u.id, u.username, u.real_name, u.phone, u.email, u.department, u.cohort,
+        SELECT u.id, u.username, u.real_name, u.phone, u.email, u.department, u.cohort, u.college,
                u.role, u.status, u.class_id, u.created_at,
                COALESCE(c.class_name, '') AS class_name,
                COALESCE(c.grade, '') AS class_grade
         FROM users u LEFT JOIN early_classes c ON c.id = u.class_id
         ORDER BY u.created_at DESC
     """)
-    return [dict(u) for u in cur.fetchall()]
+    rows = []
+    for r in cur.fetchall():
+        d = dict(r)
+        d["department"] = normalize_department(d.get("department"))
+        if is_teacher_department(d["department"]):
+            d["department"] = TEACHER_DEPARTMENT
+            d["cohort"] = ""
+            d["college"] = TEACHER_COLLEGE
+        rows.append(d)
+    return rows
 
 @app.get("/api/pinyin")
 def suggest_username(name: str = "", conn=Depends(get_db), user=Depends(get_current_user)):
@@ -1332,12 +1370,19 @@ def create_user(req: UserCreateRequest, conn=Depends(get_db), user=Depends(get_c
     if not real_name:
         real_name = username
     user_id = str(uuid.uuid4())
+    department = normalize_department(req.department)
+    cohort = (req.cohort or '').strip()
+    college = (getattr(req, 'college', '') or '').strip()
+    if is_teacher_department(department):
+        department = TEACHER_DEPARTMENT
+        cohort = ''
+        college = TEACHER_COLLEGE
     if req.role == "class_admin" and not (req.class_id or "").strip():
         raise HTTPException(status_code=400, detail="学委账号必须绑定班级")
     cur.execute("""
-        INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, role, class_id, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')
-    """, (user_id, username, hash_password(password), real_name, req.phone, req.email, req.department, req.cohort, req.role, (req.class_id or "").strip()))
+        INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, college, role, class_id, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')
+    """, (user_id, username, hash_password(password), real_name, req.phone, req.email, department, cohort, college, req.role, (req.class_id or "").strip()))
     conn.commit()
     return {"success": True, "message": "用户创建成功", "user_id": user_id,
             "username": username, "password": password}
@@ -1347,11 +1392,11 @@ def update_user(user_id: str, req: UserUpdateRequest, conn=Depends(get_db), user
     if user["role"] != "admin":
         raise HTTPException(status_code=403, detail="只有管理员可以修改用户")
     cur = conn.cursor()
-    cur.execute("SELECT id FROM users WHERE id = ?", (user_id,))
-    if not cur.fetchone():
+    cur.execute("SELECT id, department FROM users WHERE id = ?", (user_id,))
+    row = cur.fetchone()
+    if not row:
         raise HTTPException(status_code=404, detail="用户不存在")
-    updates = []
-    params = []
+    fields = {}
     if req.username is not None:
         new_username = req.username.strip()
         if not new_username:
@@ -1359,39 +1404,39 @@ def update_user(user_id: str, req: UserUpdateRequest, conn=Depends(get_db), user
         cur.execute("SELECT id FROM users WHERE username = ? AND id != ?", (new_username, user_id))
         if cur.fetchone():
             raise HTTPException(status_code=400, detail="该用户名已被使用")
-        updates.append("username = ?")
-        params.append(new_username)
+        fields["username"] = new_username
     if req.real_name is not None:
-        updates.append("real_name = ?")
-        params.append(req.real_name)
+        fields["real_name"] = req.real_name
     if req.phone is not None:
-        updates.append("phone = ?")
-        params.append(req.phone)
+        fields["phone"] = req.phone
     if req.email is not None:
-        updates.append("email = ?")
-        params.append(req.email)
+        fields["email"] = req.email
     if req.department is not None:
-        updates.append("department = ?")
-        params.append(req.department)
-    if req.cohort is not None:
-        updates.append("cohort = ?")
-        params.append(req.cohort)
+        fields["department"] = normalize_department(req.department)
+    eff_dep = fields.get("department", row["department"])
+    if is_teacher_department(eff_dep):
+        fields["department"] = TEACHER_DEPARTMENT
+        fields["cohort"] = ""
+        fields["college"] = TEACHER_COLLEGE
+    else:
+        if req.cohort is not None:
+            fields["cohort"] = req.cohort
+        if req.college is not None:
+            fields["college"] = req.college
     if req.role is not None:
         if req.role not in ("admin", "user", "class_admin"):
             raise HTTPException(status_code=400, detail="角色只能是 admin、user 或 class_admin")
-        updates.append("role = ?")
-        params.append(req.role)
+        fields["role"] = req.role
     if req.class_id is not None:
-        updates.append("class_id = ?")
-        params.append((req.class_id or "").strip())
+        fields["class_id"] = (req.class_id or "").strip()
     if req.password is not None:
         if len(req.password) < 4:
             raise HTTPException(status_code=400, detail="密码至少4位")
-        updates.append("password_hash = ?")
-        params.append(hash_password(req.password))
-    if updates:
-        params.append(user_id)
-        cur.execute(f"UPDATE users SET {', '.join(updates)} WHERE id = ?", params)
+        fields["password_hash"] = hash_password(req.password)
+    if fields:
+        sets = ", ".join(f"{k} = ?" for k in fields.keys())
+        params = list(fields.values()) + [user_id]
+        cur.execute(f"UPDATE users SET {sets} WHERE id = ?", params)
         conn.commit()
     return {"success": True, "message": "用户信息已更新"}
 
@@ -1399,8 +1444,7 @@ def update_user(user_id: str, req: UserUpdateRequest, conn=Depends(get_db), user
 @app.put("/api/profile")
 def update_profile(req: UserUpdateRequest, conn=Depends(get_db), user=Depends(get_current_user)):
     cur = conn.cursor()
-    updates = []
-    params = []
+    fields = {}
     if req.username is not None:
         new_username = req.username.strip()
         if not new_username:
@@ -1408,33 +1452,35 @@ def update_profile(req: UserUpdateRequest, conn=Depends(get_db), user=Depends(ge
         cur.execute("SELECT id FROM users WHERE username = ? AND id != ?", (new_username, user["id"]))
         if cur.fetchone():
             raise HTTPException(status_code=400, detail="该用户名已被使用")
-        updates.append("username = ?")
-        params.append(new_username)
+        fields["username"] = new_username
     if req.real_name is not None:
-        updates.append("real_name = ?")
-        params.append(req.real_name)
+        fields["real_name"] = req.real_name
     if req.phone is not None:
-        updates.append("phone = ?")
-        params.append(req.phone)
+        fields["phone"] = req.phone
     if req.email is not None:
-        updates.append("email = ?")
-        params.append(req.email)
+        fields["email"] = req.email
     if req.department is not None:
-        updates.append("department = ?")
-        params.append(req.department)
+        fields["department"] = normalize_department(req.department)
+    eff_dep = fields.get("department", user.get("department"))
+    if is_teacher_department(eff_dep):
+        fields["department"] = TEACHER_DEPARTMENT
+        fields["cohort"] = ""
+        fields["college"] = TEACHER_COLLEGE
+    elif req.college is not None:
+        fields["college"] = req.college
     if req.password is not None:
         if len(req.password) < 4:
             raise HTTPException(status_code=400, detail="密码至少4位")
-        updates.append("password_hash = ?")
-        params.append(hash_password(req.password))
-    if updates:
-        params.append(user["id"])
-        cur.execute(f"UPDATE users SET {', '.join(updates)} WHERE id = ?", params)
+        fields["password_hash"] = hash_password(req.password)
+    if fields:
+        sets = ", ".join(f"{k} = ?" for k in fields.keys())
+        params = list(fields.values()) + [user["id"]]
+        cur.execute(f"UPDATE users SET {sets} WHERE id = ?", params)
         conn.commit()
-        # 更新localStorage中的用户信息
-        cur.execute("SELECT id, username, real_name, phone, email, department, cohort, role FROM users WHERE id = ?", (user["id"],))
-        updated = cur.fetchone()
-        return {"success": True, "message": "个人信息已更新", "user": dict(updated)}
+        cur.execute("SELECT id, username, real_name, phone, email, department, cohort, college, role FROM users WHERE id = ?", (user["id"],))
+        updated = dict(cur.fetchone())
+        updated["department"] = normalize_department(updated["department"])
+        return {"success": True, "message": "个人信息已更新", "user": updated}
     return {"success": True, "message": "没有需要更新的内容"}
 
 # ==================== 届别管理 ====================
@@ -1601,8 +1647,8 @@ def download_user_template(user=Depends(get_current_user)):
     notes = [
         "1. 用户名必填，不能重复，支持中文或英文",
         "2. 真实姓名不填则与用户名相同",
-        "3. 部门可选：办公室/学习部/体育部/文娱部/志工部/宣传部/马列部/组织部/权益部/社团部/主席团/副书记",
-        "4. 届别可选：第二届/第三届等（与人员管理中的届别一致，可先添加届别再导入）",
+        "3. 部门可选：办公室/学习部/体育部/文娱部/志工部/宣传部/马列部/组织部/权益部/社团部/主席团/副书记/教师",
+        "4. 届别仅学生填写；部门选「教师」时不用填届别，学院自动归属城治学院",
         "5. 初始密码不填则默认123456",
         "6. 邮箱用于忘记密码找回，建议填写",
         "7. 带*为必填项",
@@ -1647,16 +1693,19 @@ def import_users(file: UploadFile = File(...), conn=Depends(get_db), user=Depend
                 skipped.append(f"第{row_idx}行：{username}（已存在）")
                 continue
             real_name = str(row[1]).strip() if row[1] else username
-            department = str(row[2]).strip() if row[2] else ""
+            department = normalize_department(str(row[2]).strip() if row[2] else "")
             cohort = str(row[3]).strip() if len(row) > 3 and row[3] else ""
+            if is_teacher_department(department):
+                cohort = ""
+            college = TEACHER_COLLEGE if is_teacher_department(department) else ""
             phone = str(row[4]).strip() if len(row) > 4 and row[4] else ""
             email = str(row[5]).strip() if len(row) > 5 and row[5] else ""
             password = str(row[6]).strip() if len(row) > 6 and row[6] else "123456"
             user_id = str(uuid.uuid4())
             cur.execute("""
-                INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, role, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'user', 'approved')
-            """, (user_id, username, hash_password(password), real_name, phone, email, department, cohort))
+                INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, college, role, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'user', 'approved')
+            """, (user_id, username, hash_password(password), real_name, phone, email, department, cohort, college))
             imported += 1
         # 继续读取后面的行（如果有更多数据）
         for row_idx, row in enumerate(ws.iter_rows(min_row=5, values_only=True), 5):
@@ -1668,16 +1717,19 @@ def import_users(file: UploadFile = File(...), conn=Depends(get_db), user=Depend
                 skipped.append(f"第{row_idx}行：{username}（已存在）")
                 continue
             real_name = str(row[1]).strip() if row[1] else username
-            department = str(row[2]).strip() if row[2] else ""
+            department = normalize_department(str(row[2]).strip() if row[2] else "")
             cohort = str(row[3]).strip() if len(row) > 3 and row[3] else ""
+            if is_teacher_department(department):
+                cohort = ""
+            college = TEACHER_COLLEGE if is_teacher_department(department) else ""
             phone = str(row[4]).strip() if len(row) > 4 and row[4] else ""
             email = str(row[5]).strip() if len(row) > 5 and row[5] else ""
             password = str(row[6]).strip() if len(row) > 6 and row[6] else "123456"
             user_id = str(uuid.uuid4())
             cur.execute("""
-                INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, role, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'user', 'approved')
-            """, (user_id, username, hash_password(password), real_name, phone, email, department, cohort))
+                INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, college, role, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'user', 'approved')
+            """, (user_id, username, hash_password(password), real_name, phone, email, department, cohort, college))
             imported += 1
         conn.commit()
         return {"success": True, "message": f"成功导入 {imported} 个用户", "imported": imported, "skipped": skipped}
@@ -1692,7 +1744,7 @@ def export_users(conn=Depends(get_db), user=Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="只有管理员可以导出用户")
     cur = conn.cursor()
     cur.execute("""
-        SELECT username, real_name, department, phone, email, role, created_at
+        SELECT username, real_name, department, cohort, college, phone, email, role, created_at
         FROM users ORDER BY created_at DESC
     """)
     users = cur.fetchall()
@@ -1700,7 +1752,7 @@ def export_users(conn=Depends(get_db), user=Depends(get_current_user)):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "用户列表"
-    headers = ["用户名", "真实姓名", "部门", "电话", "邮箱", "角色", "注册时间"]
+    headers = ["用户名", "真实姓名", "部门", "届别", "学院归属", "电话", "邮箱", "角色", "注册时间"]
     for col, h in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col, value=h)
         cell.font = openpyxl.styles.Font(bold=True, color="FFFFFF")
@@ -1708,12 +1760,15 @@ def export_users(conn=Depends(get_db), user=Depends(get_current_user)):
     for row_idx, u in enumerate(users, 2):
         ws.cell(row=row_idx, column=1, value=u["username"])
         ws.cell(row=row_idx, column=2, value=u["real_name"])
-        ws.cell(row=row_idx, column=3, value=u["department"] or "")
-        ws.cell(row=row_idx, column=4, value=u["phone"] or "")
-        ws.cell(row=row_idx, column=5, value=u["email"] or "")
-        ws.cell(row=row_idx, column=6, value="管理员" if u["role"] == "admin" else "普通用户")
-        ws.cell(row=row_idx, column=7, value=u["created_at"] or "")
-    widths = [15, 12, 12, 15, 25, 10, 20]
+        _is_t = is_teacher_department(u["department"])
+        ws.cell(row=row_idx, column=3, value=normalize_department(u["department"]) or "")
+        ws.cell(row=row_idx, column=4, value="" if _is_t else (u["cohort"] or ""))
+        ws.cell(row=row_idx, column=5, value=TEACHER_COLLEGE if _is_t else (u["college"] or ""))
+        ws.cell(row=row_idx, column=6, value=u["phone"] or "")
+        ws.cell(row=row_idx, column=7, value=u["email"] or "")
+        ws.cell(row=row_idx, column=8, value="管理员" if u["role"] == "admin" else ("教师" if _is_t else "普通用户"))
+        ws.cell(row=row_idx, column=9, value=u["created_at"] or "")
+    widths = [15, 12, 12, 12, 28, 15, 25, 10, 20]
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
     wb.save(output)
@@ -4530,17 +4585,19 @@ def list_activity_plans(department: str = "", conn=Depends(get_db), user=Depends
 def list_plan_departments(conn=Depends(get_db), user=Depends(get_current_user)):
     # 人员信息中提供的全部部门（与用户管理的部门列表一致）
     DEPARTMENTS = ["办公室", "学习部", "体育部", "文娱部", "志工部", "宣传部", "马列部",
-                   "组织部", "权益部", "社团部", "主席团", "副书记", "老师"]
+                   "组织部", "权益部", "社团部", "主席团", "副书记", "教师"]
     cur = conn.cursor()
     cur.execute("SELECT DISTINCT department FROM users WHERE department != '' AND department IS NOT NULL")
     depts = list(DEPARTMENTS)
     for r in cur.fetchall():
-        if r["department"] not in depts:
-            depts.append(r["department"])
+        _dep = normalize_department(r["department"])
+        if _dep not in depts:
+            depts.append(_dep)
     cur.execute("SELECT DISTINCT department FROM activity_plans WHERE department != '' AND department IS NOT NULL")
     for r in cur.fetchall():
-        if r["department"] not in depts:
-            depts.append(r["department"])
+        _dep = normalize_department(r["department"])
+        if _dep not in depts:
+            depts.append(_dep)
     return depts
 
 @app.post("/api/activity-plans")
@@ -4901,7 +4958,7 @@ def list_attendance(conn=Depends(get_db), user=Depends(get_current_user)):
     # real_name -> department 映射（用于部门参与统计）
     dept_map = {}
     for u in cur.execute("SELECT real_name, department, cohort FROM users").fetchall():
-        # 考勤仅针对第三届成员，往届与老师不计入部门统计
+        # 考勤仅针对第三届成员，往届与教师不计入部门统计
         if (u["cohort"] or "") != "第三届":
             continue
         nm = (u["real_name"] or "").strip()
@@ -4926,7 +4983,7 @@ def list_attendance(conn=Depends(get_db), user=Depends(get_current_user)):
         for nm in att_names:
             _dept = dept_map.get(nm)
             if not _dept:
-                continue  # 往届/老师不计入考勤统计
+                continue  # 往届/教师不计入考勤统计
             d = agg.setdefault(_dept, {"present": 0, "absent": 0, "leave": 0, "absent_names": [], "leave_names": [], "present_names": []})
             d["present"] += 1
             d["present_names"].append(nm)
@@ -8309,6 +8366,10 @@ def emp_meta(conn=Depends(get_db), user=Depends(get_current_user)):
         'major_suggestions': list(dict.fromkeys(default_majors + majors)),
         'category_suggestions': list(dict.fromkeys(default_cats + cats)),
         'is_admin': user.get('role') == 'admin',
+        'can_submit': is_teacher_account(user),
+        'is_teacher': is_teacher_account(user),
+        'college_name': TEACHER_COLLEGE,
+        'college_short': TEACHER_COLLEGE_SHORT,
         'can_config_wps': bool(user.get('role') == 'admin' and user.get('username') == DATA_OWNER_USERNAME),
     }
 
@@ -8321,6 +8382,8 @@ async def emp_create_submission(
     files: List[UploadFile] = File(None),
     conn=Depends(get_db), user=Depends(get_current_user)
 ):
+    if not is_teacher_account(user):
+        raise HTTPException(status_code=403, detail='就业材料仅限教师上报；学生和管理员账号请查看相关记录')
     major = (major or '').strip()[:50]
     category = (category or '').strip()[:50]
     company_name = (company_name or '').strip()[:100]

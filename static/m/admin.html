@@ -475,7 +475,7 @@
         <div class="form-group"><label>考勤类型</label><select id="attendanceType"><option value="meeting">例会考勤</option><option value="activity">活动考勤</option></select></div>
         <div class="form-group"><label>考勤日期 <span class="req">*</span></label><input type="date" id="attendanceDate"></div>
         <div class="form-group"><label>备注</label><textarea id="attendanceRemark" rows="2" style="width:100%;padding:10px;border:2px solid #e8e8e8;border-radius:8px;resize:vertical;"></textarea></div>
-        <div class="form-group"><label>人员考勤状态 <span style="font-size:11px;color:#999;">（未标记默认参加，老师不考勤）</span></label>
+        <div class="form-group"><label>人员考勤状态 <span style="font-size:11px;color:#999;">（未标记默认参加，教师不考勤）</span></label>
             <!-- 标签页切换：只有请假和缺席，其余默认参加 -->
             <div style="display:flex;gap:4px;margin-bottom:10px;background:#f5f5f5;padding:4px;border-radius:8px;">
                 <button type="button" class="mob-att-tab" data-tab="leave" onclick="switchMobAttTab('leave')" style="flex:1;padding:8px;border:none;border-radius:6px;cursor:pointer;font-size:13px;background:#ff9800;color:white;">🏖️ 请假</button>
@@ -1940,7 +1940,7 @@ function renderMobAttUsers() {
     const deptMap = {};
     mobileAttendanceUsers.forEach(u => {
         // 老师不参与考勤
-        if (u.department === '老师') return;
+        if ((u.department === '教师' || u.department === '老师')) return;
         // 仅第三届成员参与考勤，往届不参与
         if ((u.cohort || '') !== '第三届') return;
         const dept = u.department || '未分配部门';
@@ -1978,11 +1978,11 @@ function renderMobAttUsers() {
     // 更新统计：未标记的默认参加
     const leaveCount = Object.values(mobUserStatus).filter(s=>s==='leave').length;
     const absentCount = Object.values(mobUserStatus).filter(s=>s==='absent').length;
-    const totalUsers = mobileAttendanceUsers.filter(u=>u.cohort==='第三届' && u.department !== '老师').length;
+    const totalUsers = mobileAttendanceUsers.filter(u=>u.cohort==='第三届' && (u.department !== '教师' && u.department !== '老师')).length;
     const attendCount = totalUsers - leaveCount - absentCount;
     const otherCount = mobileAttendanceUsers.length - totalUsers;
     const statsEl = document.getElementById('mobAttStats');
-    if (statsEl) statsEl.innerHTML = '✅ 参加 ' + attendCount + '人 | 🏖️ 请假 ' + leaveCount + '人 | ❌ 缺席 ' + absentCount + '人 | 👨‍🏫 往届/老师 ' + otherCount + '人';
+    if (statsEl) statsEl.innerHTML = '✅ 参加 ' + attendCount + '人 | 🏖️ 请假 ' + leaveCount + '人 | ❌ 缺席 ' + absentCount + '人 | 👨‍🏫 往届/教师 ' + otherCount + '人';
 }
 
 // 用户禁用/启用（管理员）
@@ -2020,7 +2020,7 @@ function selectMobDeptAll(dept) {
     mobileAttendanceUsers.forEach(u => {
         if ((u.department || '未分配部门') === dept) {
             // 老师不参与考勤
-            if (u.department === '老师') return;
+            if ((u.department === '教师' || u.department === '老师')) return;
             mobUserStatus[u.id] = currentMobAttTab;
         }
     });
@@ -2038,7 +2038,7 @@ function submitAttendanceMobile() {
     const leave = [];
     mobileAttendanceUsers.forEach(u => {
         // 老师不参与考勤
-        if (u.department === '老师') return;
+        if ((u.department === '教师' || u.department === '老师')) return;
         // 仅第三届成员参与考勤，往届不参与
         if ((u.cohort || '') !== '第三届') return;
         const status = mobUserStatus[u.id] || 'attend'; // 未标记默认参加

@@ -3,185 +3,212 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>城治学生会物资管理系统 - 登录</title>
+    <title>城治学生会综合管理系统 - 登录</title>
 <link rel="icon" href="/static/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html, body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: #000;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
             min-height: 100vh;
             overflow: hidden;
             color: #fff;
+            background:
+                radial-gradient(1100px 700px at 78% -10%, rgba(56,102,255,0.28), transparent 60%),
+                radial-gradient(900px 600px at -8% 105%, rgba(34,211,238,0.16), transparent 55%),
+                linear-gradient(150deg, #04081c 0%, #071130 52%, #0a1a3f 100%);
         }
+        .bg-grid {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(103,232,249,0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(103,232,249,0.045) 1px, transparent 1px);
+            background-size: 44px 44px;
+            -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+            mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+        }
+        .light-beam {
+            position: fixed; left: 0; right: 0; height: 1px; z-index: 1; pointer-events: none;
+            background: linear-gradient(90deg, transparent, rgba(34,211,238,0.5), rgba(99,102,241,0.35), transparent);
+        }
+        .beam1 { top: 34%; opacity: .55; animation: lgDrift 11s linear infinite; }
+        .beam2 { top: 68%; opacity: .42; animation: lgDrift 15s linear infinite reverse; }
         #bgCanvas {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            z-index: 0;
+            z-index: 2; pointer-events: none;
         }
         .bg-overlay {
-            position: fixed; inset: 0; z-index: 1;
-            background: radial-gradient(circle at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,1) 100%);
+            position: fixed; inset: 0; z-index: 3;
+            background: radial-gradient(ellipse at center, rgba(4,8,28,0.22) 0%, rgba(4,8,28,0.58) 100%);
             pointer-events: none;
         }
-        /* 顶部浮动导航 */
+        @keyframes lgDrift { 0% { transform: translateX(-30%); } 100% { transform: translateX(130%); } }
+        @keyframes lgPulse { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+        @keyframes cardShimmer { 0% { transform: translateX(-120%); } 100% { transform: translateX(360%); } }
+
+        /* 顶部浮动品牌胶囊 */
         .topbar {
             position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
             z-index: 20;
             display: flex; align-items: center; gap: 20px;
-            padding: 10px 24px;
+            padding: 10px 22px;
             border-radius: 999px;
-            border: 1px solid rgba(255,255,255,0.1);
-            background: rgba(31,31,31,0.55);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(103,232,249,0.22);
+            background: rgba(13,23,52,0.58);
+            box-shadow: 0 12px 32px rgba(2,6,23,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             width: calc(100% - 32px);
-            max-width: 560px;
+            max-width: 420px;
             justify-content: center;
         }
         .topbar .brand {
-            display: flex; align-items: center; gap: 8px;
-            color: #fff; font-weight: 600; font-size: 14px; letter-spacing: 0.5px;
+            display: flex; align-items: center; gap: 9px;
+            color: #e8fbff; font-weight: 600; font-size: 14px; letter-spacing: 0.5px;
+            text-shadow: 0 0 18px rgba(34,211,238,0.25);
         }
-        .topbar .brand img { height: 24px; border-radius: 4px; }
-        .topbar a {
-            color: #999; text-decoration: none; font-size: 13px;
-            transition: color 0.2s;
-        }
-        .topbar a:hover { color: #fff; }
-        /* 主容器 */
+        .topbar .brand img { height: 24px; border-radius: 6px; }
+
+        /* 登录卡：保留原页面居中位置（.main flex 居中） */
         .main {
             position: relative; z-index: 10;
             min-height: 100vh;
             display: flex; align-items: center; justify-content: center;
-            padding: 100px 20px 40px;
+            padding: 100px 20px 44px;
         }
         .login-card {
-            width: 100%; max-width: 380px;
+            width: 100%; max-width: 404px;
+            position: relative;
             text-align: center;
+            background: rgba(13,23,52,0.64);
+            border: 1px solid rgba(103,232,249,0.18);
+            border-radius: 22px;
+            padding: 30px 32px 24px;
+            box-shadow: 0 24px 70px rgba(2,6,23,0.55), inset 0 1px 0 rgba(255,255,255,0.06), 0 0 50px rgba(34,211,238,0.06);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            overflow: hidden;
         }
-        .logo-row {
-            display: flex; align-items: center; justify-content: center; gap: 10px;
-            margin-bottom: 8px;
+        .login-card::before, .login-card::after {
+            content: ''; position: absolute; width: 22px; height: 22px; pointer-events: none;
         }
-        .logo-row img.school { height: 44px; opacity: 0.9; }
-        .logo-row img.sys { height: 28px; border-radius: 6px; }
+        .login-card::before { top: 10px; left: 10px; border-top: 1.5px solid rgba(34,211,238,0.55); border-left: 1.5px solid rgba(34,211,238,0.55); border-top-left-radius: 10px; }
+        .login-card::after { bottom: 10px; right: 10px; border-bottom: 1.5px solid rgba(129,140,248,0.55); border-right: 1.5px solid rgba(129,140,248,0.55); border-bottom-right-radius: 10px; }
+        .card-scan { position: absolute; top: 0; left: 18px; right: 18px; height: 2px; overflow: hidden; pointer-events: none; }
+        .card-scan i { display: block; width: 36%; height: 100%; background: linear-gradient(90deg, transparent, #22d3ee, #818cf8, transparent); animation: cardShimmer 4.2s linear infinite; }
+        .badge-pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            margin-bottom: 16px; padding: 5px 12px; border-radius: 999px;
+            background: rgba(34,211,238,0.09); border: 1px solid rgba(34,211,238,0.28);
+            color: #7de3f4; font-size: 10.5px; letter-spacing: 0.12em; font-weight: 600;
+        }
+        .badge-pill .dot {
+            width: 6px; height: 6px; border-radius: 50%; background: #22d3ee;
+            box-shadow: 0 0 8px #22d3ee; animation: lgPulse 2.2s ease-in-out infinite;
+        }
+        .logo-row { display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+        .logo-row img.school { height: 40px; max-width: 100%; opacity: 0.95; filter: drop-shadow(0 4px 16px rgba(34,211,238,0.18)); }
         .title {
-            font-size: 28px; font-weight: 700; letter-spacing: -0.5px;
-            margin-bottom: 6px;
+            font-size: 29px; font-weight: 700; letter-spacing: 0.2px;
+            margin-bottom: 8px; color: #f0faff;
+            background: linear-gradient(90deg, #f0faff 20%, #67e8f9 90%);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 28px rgba(34,211,238,0.18);
         }
-        .subtitle {
-            font-size: 15px; color: rgba(255,255,255,0.55); font-weight: 300;
-            margin-bottom: 36px;
-        }
-        .form-group { margin-bottom: 16px; }
+        .subtitle { font-size: 14px; color: rgba(148,197,233,0.8); font-weight: 400; margin-bottom: 26px; letter-spacing: 0.04em; }
+        .form-group { margin-bottom: 14px; text-align: left; }
         .form-group input {
             width: 100%;
-            padding: 14px 22px;
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 999px;
-            font-size: 14px; color: #fff;
-            text-align: center;
+            padding: 13px 16px;
+            background: rgba(6,14,34,0.58);
+            border: 1px solid rgba(103,232,249,0.18);
+            border-radius: 12px;
+            font-size: 14px; color: #e8fbff;
+            text-align: left;
             backdrop-filter: blur(4px);
             -webkit-backdrop-filter: blur(4px);
-            transition: border-color 0.2s, background 0.2s;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
             outline: none;
         }
-        .form-group input::placeholder { color: rgba(255,255,255,0.3); }
+        .form-group input::placeholder { color: rgba(148,197,233,0.38); }
         .form-group input:focus {
-            border-color: rgba(255,255,255,0.35);
-            background: rgba(255,255,255,0.08);
+            border-color: rgba(34,211,238,0.65);
+            background: rgba(8,20,48,0.78);
+            box-shadow: 0 0 0 3px rgba(34,211,238,0.12), 0 0 22px rgba(34,211,238,0.08);
         }
         .remember-row {
-            display: flex; align-items: center; justify-content: center;
-            gap: 6px; margin: 6px 0 20px;
-            font-size: 13px; color: rgba(255,255,255,0.5);
+            display: flex; align-items: center; justify-content: flex-start;
+            gap: 7px; margin: 4px 0 20px;
+            font-size: 12.5px; color: rgba(148,197,233,0.72);
         }
-        .remember-row input { accent-color: #fff; width: 14px; height: 14px; cursor: pointer; }
+        .remember-row input { accent-color: #22d3ee; width: 14px; height: 14px; cursor: pointer; }
         .btn-login {
-            width: 100%;
-            padding: 14px;
-            background: #fff;
-            color: #000;
-            border: none;
-            border-radius: 999px;
-            font-size: 15px; font-weight: 600;
+            width: 100%; padding: 13px;
+            background: linear-gradient(135deg, #22d3ee 0%, #6366f1 100%);
+            color: #fff;
+            border: 1px solid rgba(165,243,252,0.32);
+            border-radius: 12px;
+            font-size: 15px; font-weight: 600; letter-spacing: 4px;
             cursor: pointer;
-            transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+            box-shadow: 0 10px 26px rgba(34,211,238,0.18);
+            transition: transform 0.16s, box-shadow 0.2s, filter 0.2s;
         }
-        .btn-login:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 24px rgba(255,255,255,0.15);
-        }
+        .btn-login:hover { transform: translateY(-1px); box-shadow: 0 14px 32px rgba(34,211,238,0.3); filter: brightness(1.06); }
         .btn-login:active { transform: translateY(0); }
         .error-msg {
-            color: #ff6b6b; font-size: 13px; text-align: center;
+            color: #fecdd3; font-size: 12.5px; text-align: center;
             margin-top: 14px; display: none;
+            background: rgba(244,63,94,0.12); border: 1px solid rgba(251,113,133,0.28);
+            padding: 9px 10px; border-radius: 10px;
         }
-        .links {
-            display: flex; justify-content: center; gap: 18px;
-            margin-top: 22px;
+        .links { display: flex; justify-content: center; gap: 24px; margin-top: 18px; }
+        .links a { color: rgba(103,232,249,0.75); text-decoration: none; font-size: 12.5px; transition: color 0.2s; }
+        .links a:hover { color: #a5f3fc; }
+        .college-note {
+            margin-top: 18px; padding-top: 14px;
+            border-top: 1px solid rgba(103,232,249,0.11);
+            color: rgba(148,197,233,0.62); font-size: 11.5px; letter-spacing: 0.04em;
         }
-        .links a {
-            color: rgba(255,255,255,0.4); text-decoration: none; font-size: 12px;
-            transition: color 0.2s;
+        .tip { text-align: center; margin-top: 8px; color: rgba(148,197,233,0.3); font-size: 11px; }
+        .login-footer {
+            position: fixed; bottom: 16px; left: 0; right: 0; z-index: 4;
+            text-align: center; font-size: 11px; letter-spacing: 0.18em;
+            color: rgba(103,232,249,0.32); pointer-events: none;
         }
-        .links a:hover { color: rgba(255,255,255,0.8); }
-        .tip {
-            text-align: center; margin-top: 24px;
-            color: rgba(255,255,255,0.25); font-size: 11px;
-        }
-        /* 弹窗 */
+
+        /* 弹窗同步深蓝玻璃风 */
         .modal-mask {
             display: none; position: fixed; inset: 0;
-            background: rgba(0,0,0,0.7); z-index: 1000;
+            background: rgba(2,6,23,0.72); z-index: 1000;
             align-items: center; justify-content: center;
-            backdrop-filter: blur(4px);
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
         }
         .modal {
-            background: #141414;
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 16px;
+            background: rgba(11,21,48,0.97);
+            border: 1px solid rgba(103,232,249,0.22);
+            box-shadow: 0 28px 80px rgba(0,0,0,0.55);
+            border-radius: 18px;
             padding: 28px;
             width: 380px; max-width: 92%;
             max-height: 90vh; overflow-y: auto;
-            color: #fff;
+            color: #f0faff;
         }
-        .modal h3 {
-            margin-bottom: 20px; font-size: 17px; text-align: center;
-        }
-        .modal .form-group label {
-            display: block; font-size: 12px; color: rgba(255,255,255,0.5);
-            margin-bottom: 6px; padding-left: 8px;
-        }
-        .modal .form-group input {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 10px;
-            padding: 10px 14px; color: #fff;
-            font-size: 14px; width: 100%;
-            outline: none;
-        }
-        .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
-        .btn-cancel {
-            flex: 1; padding: 11px; background: rgba(255,255,255,0.08);
-            border: none; border-radius: 10px; cursor: pointer;
-            font-size: 14px; color: #ccc;
-        }
-        .btn-submit {
-            flex: 1; padding: 11px; background: #fff; color: #000;
-            border: none; border-radius: 10px; cursor: pointer;
-            font-size: 14px; font-weight: 600;
-        }
-        .send-code-btn {
-            padding: 0 14px; background: #fff; color: #000;
-            border: none; border-radius: 10px; cursor: pointer;
-            font-size: 12px; white-space: nowrap; font-weight: 600;
+        .modal h3 { margin-bottom: 20px; font-size: 17px; text-align: center; color: #e8fbff; }
+        .modal .form-group label { display: block; font-size: 12px; color: rgba(148,197,233,0.75); margin-bottom: 6px; padding-left: 2px; }
+        .modal .form-group input { background: rgba(6,14,34,0.65); border: 1px solid rgba(103,232,249,0.2); border-radius: 10px; padding: 10px 14px; color: #e8fbff; font-size: 14px; width: 100%; outline: none; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+        .btn-cancel { flex: 1; padding: 11px; background: rgba(148,163,184,0.1); border: 1px solid rgba(148,163,184,0.2); border-radius: 10px; cursor: pointer; font-size: 14px; color: #cbd5e1; }
+        .btn-submit { flex: 1; padding: 11px; background: linear-gradient(135deg, #22d3ee, #6366f1); color: #fff; border: none; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .send-code-btn { padding: 0 14px; background: rgba(34,211,238,0.16); color: #67e8f9; border: 1px solid rgba(34,211,238,0.35); border-radius: 10px; cursor: pointer; font-size: 12px; white-space: nowrap; font-weight: 600; }
+        @media (prefers-reduced-motion: reduce) {
+            .beam1, .beam2, .card-scan i, .badge-pill .dot { animation: none !important; }
         }
     </style>
 </head>
 <body>
+    <div class="bg-grid"></div>
+    <div class="light-beam beam1"></div>
+    <div class="light-beam beam2"></div>
     <canvas id="bgCanvas"></canvas>
     <div class="bg-overlay"></div>
 
@@ -194,8 +221,10 @@
 
     <div class="main">
         <div class="login-card">
+            <div class="card-scan"><i></i></div>
+            <div class="badge-pill"><span class="dot"></span>CHENGZHI · DIGITAL CAMPUS</div>
             <div class="logo-row">
-                <img class="school" src="/static/college_logo_color.png" alt="重庆超大城市数字化治理学院">
+                <img class="school" src="/static/college_logo_white.png" alt="重庆超大城市数字化治理学院">
             </div>
             <div class="title">Welcome Back</div>
             <div class="subtitle">城治学生会综合管理系统</div>
@@ -216,9 +245,10 @@
                 <a href="javascript:void(0)" onclick="openChangePwd()">修改密码</a>
                 <a href="javascript:void(0)" onclick="openForgotPwd()">忘记密码</a>
                             </div>
-            <div class="tip">默认管理员：admin / admin123</div>
+            <div class="college-note">重庆超大城市数字化治理学院 · 城治学院</div>
         </div>
     </div>
+    <div class="login-footer">CHENGZHI COLLEGE · DIGITAL STUDENT UNION</div>
 
     <!-- 修改密码弹窗 -->
     <div class="modal-mask" id="pwdModal">
@@ -282,47 +312,68 @@
     </div>
 
     <script>
-        // ===== 粒子背景动画 =====
+        // ===== 参考「九个一」登录页：青色/紫色星点连线 + 鼠标连线互动 =====
         (function() {
             const canvas = document.getElementById('bgCanvas');
             const ctx = canvas.getContext('2d');
-            let w, h, dots = [];
-            const DOTS = [];
+            if (!ctx) return;
+            let w = 0, h = 0, pts = [], raf = 0;
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            const mouse = { x: -9999, y: -9999 };
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             function resize() {
-                w = canvas.width = window.innerWidth;
-                h = canvas.height = window.innerHeight;
+                w = canvas.clientWidth || window.innerWidth;
+                h = canvas.clientHeight || window.innerHeight;
+                canvas.width = Math.max(1, Math.floor(w * dpr));
+                canvas.height = Math.max(1, Math.floor(h * dpr));
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                const n = Math.min(108, Math.max(40, Math.round(w * h / 15000)));
+                pts = Array.from({ length: n }, () => ({
+                    x: Math.random() * w, y: Math.random() * h,
+                    vx: (Math.random() - 0.5) * 0.38, vy: (Math.random() - 0.5) * 0.38,
+                    r: Math.random() * 1.4 + 0.75,
+                    purple: Math.random() > 0.84
+                }));
             }
-            window.addEventListener('resize', resize);
-            resize();
-            const SPACING = 28;
-            for (let x = SPACING/2; x < w; x += SPACING) {
-                for (let y = SPACING/2; y < h; y += SPACING) {
-                    DOTS.push({
-                        x, y,
-                        phase: Math.random() * Math.PI * 2,
-                        speed: 0.3 + Math.random() * 0.5,
-                        size: 1.5 + Math.random() * 1.5
-                    });
-                }
-            }
-            let t = 0;
             function draw() {
-                t += 0.016;
                 ctx.clearRect(0, 0, w, h);
-                // 从中心向外扩散的波纹
-                const cx = w / 2, cy = h / 2;
-                DOTS.forEach(d => {
-                    const dist = Math.sqrt((d.x - cx) ** 2 + (d.y - cy) ** 2);
-                    const wave = Math.sin(dist * 0.02 - t * d.speed);
-                    const alpha = 0.15 + Math.max(0, wave) * 0.5;
-                    ctx.beginPath();
-                    ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
-                    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-                    ctx.fill();
-                });
-                requestAnimationFrame(draw);
+                for (const p of pts) {
+                    if (!reduced) {
+                        p.x += p.vx; p.y += p.vy;
+                        if (p.x < -8 || p.x > w + 8) p.vx *= -1;
+                        if (p.y < -8 || p.y > h + 8) p.vy *= -1;
+                    }
+                }
+                for (let i = 0; i < pts.length; i++) {
+                    const a = pts[i];
+                    for (let j = i + 1; j < pts.length; j++) {
+                        const b = pts[j];
+                        const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+                        if (d2 < 17424) {
+                            const alpha = (1 - Math.sqrt(d2) / 132) * 0.32;
+                            ctx.strokeStyle = (a.purple || b.purple) ? `rgba(148,120,255,${alpha})` : `rgba(56,189,248,${alpha})`;
+                            ctx.lineWidth = 1;
+                            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                        }
+                    }
+                    const mx = a.x - mouse.x, my = a.y - mouse.y, md2 = mx * mx + my * my;
+                    if (md2 < 32400) {
+                        const alpha = (1 - Math.sqrt(md2) / 180) * 0.52;
+                        ctx.strokeStyle = `rgba(103,232,249,${alpha})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+                    }
+                }
+                for (const p of pts) {
+                    ctx.fillStyle = p.purple ? 'rgba(167,139,250,0.9)' : 'rgba(103,232,249,0.88)';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+                }
+                if (!reduced) raf = requestAnimationFrame(draw);
             }
-            draw();
+            resize(); draw();
+            window.addEventListener('resize', () => { cancelAnimationFrame(raf); resize(); draw(); });
+            window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+            window.addEventListener('mouseout', () => { mouse.x = -9999; mouse.y = -9999; });
         })();
 
         // ===== 登录逻辑 =====

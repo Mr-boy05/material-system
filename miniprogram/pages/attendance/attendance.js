@@ -136,7 +136,7 @@ Page({
     this.setData({ memberLoading: true })
     return request({ url: '/api/users' }).then(res => {
       const members = (res || [])
-        .filter(u => (u.department || '') !== '老师')
+        .filter(u => ['教师', '老师'].indexOf(u.department || '') < 0)
         .filter(u => (u.cohort || '') === '第三届')
         .map(u => ({
           uid: u.id,
