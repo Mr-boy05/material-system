@@ -128,7 +128,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.43.1"
+VERSION = "3.44.0"
 VERSION_DATE = "2026-12-25"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -794,6 +794,54 @@ def init_db():
                           (_rd, _sq, _ti, _pt, _pf, _cl))
         c.execute("INSERT INTO config (key, value) VALUES ('vote_program_seed_ver', ?) "
                   "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (SEED_VER,))
+
+    # 就业材料上报：图片原件确认存入 WPS 后清理服务器副本，本地保留文字台账与小缩略图
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS emp_submissions (
+            id TEXT PRIMARY KEY,
+            user_id TEXT,
+            uploader_name TEXT NOT NULL DEFAULT '',
+            uploader_username TEXT NOT NULL DEFAULT '',
+            department TEXT NOT NULL DEFAULT '',
+            major TEXT NOT NULL,
+            category TEXT NOT NULL,
+            company_name TEXT NOT NULL DEFAULT '',
+            item_count INTEGER NOT NULL DEFAULT 1,
+            links TEXT NOT NULL DEFAULT '',
+            remark TEXT NOT NULL DEFAULT '',
+            review_status TEXT NOT NULL DEFAULT '已提交',
+            review_note TEXT NOT NULL DEFAULT '',
+            wps_record_id TEXT NOT NULL DEFAULT '',
+            wps_sync_status TEXT NOT NULL DEFAULT 'pending',
+            wps_sync_message TEXT NOT NULL DEFAULT '',
+            sync_attempts INTEGER NOT NULL DEFAULT 0,
+            next_retry_at REAL NOT NULL DEFAULT 0,
+            last_sync_at TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
+        )
+    """)
+    c.execute("CREATE INDEX IF NOT EXISTS idx_emp_sub_created ON emp_submissions(created_at DESC)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_emp_sub_major_cat ON emp_submissions(major, category)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_emp_sub_user_time ON emp_submissions(user_id, created_at DESC)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_emp_sub_sync ON emp_submissions(wps_sync_status, next_retry_at)")
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS emp_images (
+            id TEXT PRIMARY KEY,
+            submission_id TEXT NOT NULL,
+            original_name TEXT NOT NULL DEFAULT '',
+            local_url TEXT NOT NULL DEFAULT '',
+            thumb_url TEXT NOT NULL DEFAULT '',
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            mime_type TEXT NOT NULL DEFAULT 'image/jpeg',
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            in_wps INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(submission_id) REFERENCES emp_submissions(id) ON DELETE CASCADE
+        )
+    """)
+    c.execute("CREATE INDEX IF NOT EXISTS idx_emp_img_sub ON emp_images(submission_id, sort_order)")
 
     # 确保 admin 绑定邮箱（用于忘记密码）
     if SMTP_ENABLED:
@@ -7786,6 +7834,948 @@ _overdue_thread = threading.Thread(target=overdue_reminder_worker, daemon=True)
 _overdue_thread.start()
 
 # ==================== 启动 ====================
+# ---------- 就业材料上报 + WPS 多维表格云端图片归档 ----------
+
+EMP_SYNC_WORKER_DISABLE = os.environ.get('EMP_SYNC_WORKER_DISABLE', '') == '1'
+_EMP_WORKER_STARTED = False
+_EMP_WORKER_LOCK = threading.Lock()
+_EMP_URL_CACHE = {}
+EMP_MAX_FILES = 9
+EMP_MAX_RAW_BYTES = 12 * 1024 * 1024
+EMP_THUMB_KEEP_SECONDS = 30 * 24 * 3600
+
+
+def _emp_connect():
+    conn = sqlite3.connect(DATABASE_FILE, timeout=30)
+    conn.row_factory = sqlite3.Row
+    conn.execute('PRAGMA foreign_keys = ON')
+    conn.execute('PRAGMA busy_timeout = 30000')
+    return conn
+
+
+def _emp_now():
+    return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+
+def _emp_abs_from_url(u):
+    prefix = '/uploads/'
+    u = (u or '').strip().replace('\\', '/')
+    if not u.startswith(prefix):
+        return ''
+    rel = u[len(prefix):].lstrip('/')
+    if not rel.startswith('employment_pending/') and not rel.startswith('employment_thumbs/'):
+        return ''
+    base = os.path.realpath(UPLOAD_DIR)
+    full = os.path.realpath(os.path.join(base, rel))
+    if os.path.commonpath([base, full]) != base:
+        return ''
+    return full
+
+
+def _emp_unlink(url):
+    p = _emp_abs_from_url(url)
+    if p and os.path.isfile(p):
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+
+
+def _emp_get_cfg(conn=None):
+    own = conn is None
+    c = conn or _emp_connect()
+    try:
+        keys = ('wps_emp_webhook', 'wps_emp_token', 'wps_emp_sheet', 'wps_emp_enabled')
+        vals = {}
+        for k in keys:
+            r = c.execute('SELECT value FROM config WHERE key=?', (k,)).fetchone()
+            vals[k] = (r[0] if r else '') or ''
+        return {
+            'webhook': vals['wps_emp_webhook'].strip() or os.environ.get('WPS_AIRSCRIPT_WEBHOOK', '').strip(),
+            'token': vals['wps_emp_token'].strip() or os.environ.get('WPS_AIRSCRIPT_TOKEN', '').strip(),
+            'sheet': vals['wps_emp_sheet'].strip() or os.environ.get('WPS_EMP_SHEET', '').strip() or '就业材料上报',
+            'enabled': (vals['wps_emp_enabled'] if vals['wps_emp_enabled'] else ('1' if vals['wps_emp_webhook'] else '')) == '1',
+        }
+    finally:
+        if own:
+            c.close()
+
+
+def _emp_validate_webhook(url):
+    u = (url or '').strip()
+    parts = urlsplit(u)
+    host = (parts.hostname or '').lower()
+    local_test = host in ('127.0.0.1', 'localhost')
+    if not u or parts.username or parts.password:
+        raise HTTPException(status_code=400, detail='webhook 地址格式不正确')
+    if not local_test:
+        if parts.scheme != 'https' or not (host == 'kdocs.cn' or host.endswith('.kdocs.cn') or host == 'wps.cn' or host.endswith('.wps.cn')):
+            raise HTTPException(status_code=400, detail='请填写从 WPS 脚本编辑器复制的官方 https://www.kdocs.cn/... 地址')
+        if '/script/' not in parts.path or not parts.path.rstrip('/').endswith('/sync_task'):
+            raise HTTPException(status_code=400, detail='链接看起来不像「同步执行脚本」的 webhook 地址，请以 /sync_task 结尾')
+    return u
+
+
+def _wps_parse_result(payload):
+    if not isinstance(payload, dict):
+        raise RuntimeError('WPS 返回内容不是有效的 JSON 对象')
+    status_val = payload.get('status')
+    err = payload.get('error') or ''
+    if status_val and status_val != 'finished':
+        details = payload.get('error_details') or {}
+        msg = err or details.get('msg') or status_val
+        raise RuntimeError('WPS 脚本没有正常跑完：' + str(msg)[:300])
+    if err:
+        raise RuntimeError('WPS 脚本报错：' + str(err)[:300])
+    data = payload.get('data')
+    result = data.get('result') if isinstance(data, dict) else data
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except Exception:
+            pass
+        if isinstance(result, str):
+            try:
+                result = json.loads(result)
+            except Exception:
+                pass
+    if not isinstance(result, dict):
+        raise RuntimeError('WPS 脚本返回值格式不对（请确认脚本最后是 return JSON.stringify(...)）')
+    if not result.get('ok'):
+        raise RuntimeError(str(result.get('message') or 'WPS 脚本返回失败')[:400])
+    return result
+
+
+def _call_wps_script(cfg, argv, timeout=150):
+    url = _emp_validate_webhook(cfg.get('webhook'))
+    token = (cfg.get('token') or '').strip()
+    if not token:
+        raise RuntimeError('还没有填写脚本令牌（AirScript-Token）')
+    body = json.dumps({'Context': {'argv': dict(argv or {})}}, ensure_ascii=False).encode('utf-8')
+    req = __import__('urllib.request', fromlist=['Request']).Request(
+        url, data=body, method='POST',
+        headers={'Content-Type': 'application/json', 'AirScript-Token': token}
+    )
+    try:
+        with __import__('urllib.request', fromlist=['urlopen']).urlopen(req, timeout=timeout) as resp:
+            raw = resp.read(12 * 1024 * 1024)
+    except Exception as e:
+        raise RuntimeError('连接 WPS 失败或超时（本地原图已保留）：' + str(e)[:200])
+    try:
+        parsed = json.loads(raw.decode('utf-8'))
+    except Exception:
+        raise RuntimeError('WPS 返回了无法识别的内容（请确认 webhook 地址来自多维表格脚本）')
+    return _wps_parse_result(parsed)
+
+
+def _wps_script_text():
+    # 供用户粘贴到多维表格「文档共享脚本」；所有返回值统一 JSON.stringify，便于后端可靠解析
+    return r"""// 城治就业材料上报 → WPS 多维表格同步脚本（AirScript 1.0）
+// 使用位置：金山文档 → 新建多维表格 → 更多 → 脚本 → AirScript脚本 → 新建脚本（默认 1.0）
+// 粘贴后保存，点「复制脚本 webhook」，并在脚本编辑器右上角令牌图标创建脚本令牌
+function out(obj) { return JSON.stringify(obj); }
+function txt(v) { return v === undefined || v === null ? '' : String(v); }
+
+function findSheetInfo(name) {
+  var list = Application.Sheet.GetSheets() || [];
+  for (var i = 0; i < list.length; i++) {
+    if (txt(list[i].name) === name) return { id: list[i].id, name: txt(list[i].name) };
+  }
+  return null;
+}
+
+function ensureSheet(name) {
+  var info = findSheetInfo(name);
+  if (!info) {
+    Application.Sheet.CreateSheet({
+      Name: name,
+      Fields: [
+        { name: '上报编号', type: 'MultiLineText' },
+        { name: '填报人', type: 'MultiLineText' },
+        { name: '登录账号', type: 'MultiLineText' },
+        { name: '专业', type: 'MultiLineText' },
+        { name: '材料类别', type: 'MultiLineText' },
+        { name: '企业/单位', type: 'MultiLineText' },
+        { name: '材料份数', type: 'Number' },
+        { name: '相关链接', type: 'MultiLineText' },
+        { name: '备注', type: 'MultiLineText' },
+        { name: '上传时间', type: 'MultiLineText' },
+        { name: '图片张数', type: 'Number' },
+        { name: '材料图片', type: 'Attachment' }
+      ],
+      Views: [{ name: '表格视图', type: 'Grid' }]
+    });
+    info = findSheetInfo(name);
+  }
+  if (!info) throw new Error('未找到数据表：' + name);
+  var defs = [
+    ['上报编号', 'MultiLineText'], ['填报人', 'MultiLineText'], ['登录账号', 'MultiLineText'],
+    ['专业', 'MultiLineText'], ['材料类别', 'MultiLineText'], ['企业/单位', 'MultiLineText'],
+    ['材料份数', 'Number'], ['相关链接', 'MultiLineText'], ['备注', 'MultiLineText'],
+    ['上传时间', 'MultiLineText'], ['图片张数', 'Number'], ['材料图片', 'Attachment']
+  ];
+  try {
+    var existing = Application.Field.GetFields({ SheetId: info.id }) || [];
+    var has = {};
+    for (var i = 0; i < existing.length; i++) has[txt(existing[i].name)] = true;
+    var add = [];
+    for (var j = 0; j < defs.length; j++) {
+      if (!has[defs[j][0]]) add.push({ name: defs[j][0], type: defs[j][1] });
+    }
+    if (add.length) Application.Field.CreateFields({ SheetId: info.id, Fields: add });
+  } catch (e) {}
+  return info;
+}
+
+function sheetObj(nameOrId) {
+  try {
+    var list = Application.Sheet.GetSheets() || [];
+    for (var i = 0; i < list.length; i++) {
+      if (txt(list[i].id) === txt(nameOrId) || txt(list[i].name) === txt(nameOrId)) {
+        return Application.Sheets(txt(list[i].name));
+      }
+    }
+  } catch (e) {}
+  return Application.Sheets(nameOrId);
+}
+
+var curSheetName = '就业材料上报';
+function attRange(recId, withAt) {
+  var col = withAt ? '@材料图片' : '材料图片';
+  return sheetObj(curSheetName).RecordRange(String(recId), col);
+}
+
+function writeAtt(recId, files) {
+  if (!files || !files.length) return;
+  var items = [];
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i];
+    items.push({
+      fileData: f.data_url || ('data:' + (f.mime || 'image/jpeg') + ';base64,' + f.base64),
+      fileName: f.name || ('image_' + i + '.jpg')
+    });
+  }
+  var val = DBCellValue(items);
+  try { attRange(recId, true).Value = val; }
+  catch (e) { attRange(recId, false).Value = val; }
+}
+
+function collectAtt(v, result, depth) {
+  if (!v || depth > 6) return;
+  if (Object.prototype.toString.call(v) === '[object Array]') {
+    for (var i = 0; i < v.length; i++) collectAtt(v[i], result, depth + 1);
+    return;
+  }
+  if (typeof v === 'object') {
+    var url = v.LinkUrl || v.linkUrl || '';
+    if (url) {
+      result.push({ name: txt(v.FileName || v.fileName || 'image.jpg'), url: txt(url) });
+      return;
+    }
+    for (var k in v) {
+      if (Object.prototype.hasOwnProperty.call(v, k)) collectAtt(v[k], result, depth + 1);
+    }
+  }
+}
+
+function readAtt(recId) {
+  var raw;
+  try { raw = attRange(recId, true).Value; }
+  catch (e) { raw = attRange(recId, false).Value; }
+  var result = [];
+  collectAtt(raw, result, 0);
+  return result;
+}
+
+function findBySubmissionId(sid, subId) {
+  try {
+    var r = Application.Record.GetRecords({
+      SheetId: sid, MaxRecords: 2,
+      Filter: { mode: 'AND', criteria: [{ field: '上报编号', op: 'Equals', values: [String(subId)] }] }
+    });
+    var arr = r && r.records ? r.records : [];
+    if (arr.length) return txt(arr[0].id || arr[0].recordId);
+  } catch (e) {}
+  try {
+    var r2 = Application.Record.GetRecords({ SheetId: sid, MaxRecords: 200, Fields: ['上报编号'] });
+    var arr2 = r2 && r2.records ? r2.records : [];
+    for (var i = 0; i < arr2.length; i++) {
+      var f = arr2[i].fields || {};
+      if (txt(f['上报编号']) === String(subId)) return txt(arr2[i].id);
+    }
+  } catch (e2) {}
+  return '';
+}
+
+function extractNewId(res) {
+  if (!res) return '';
+  if (res.records && res.records[0]) return txt(res.records[0].id || res.records[0].recordId);
+  if (Object.prototype.toString.call(res) === '[object Array]' && res[0]) return txt(res[0].id || res[0].recordId || res[0].Id);
+  return txt(res.id || res.recordId || res.RecordId);
+}
+
+function handle() {
+  var a = Context.argv || {};
+  var sheetName = a.sheet_name || '就业材料上报';
+  curSheetName = sheetName;
+  if (a.action === 'ping') {
+    var info0 = ensureSheet(sheetName);
+    return { ok: true, message: '连接成功，工作表已准备好：' + sheetName, sheet_id: txt(info0.id), sheet_name: sheetName };
+  }
+  var subId = txt(a.submission_id);
+  if (!subId) return { ok: false, message: '缺少上报编号 submission_id' };
+  var info = ensureSheet(sheetName);
+  curSheetName = info.name;
+
+  if (a.action === 'urls') {
+    var rid0 = txt(a.record_id);
+    if (!rid0) return { ok: false, message: '缺少 WPS 记录编号 record_id' };
+    return { ok: true, files: readAtt(rid0) };
+  }
+
+  if (a.action === 'sync') {
+    var files = a.files || [];
+    if (typeof files === 'string') files = JSON.parse(files);
+    var fields = {
+      '上报编号': subId,
+      '填报人': txt(a.uploader_name),
+      '登录账号': txt(a.uploader_username),
+      '专业': txt(a.major),
+      '材料类别': txt(a.category),
+      '企业/单位': txt(a.company_name),
+      '材料份数': Number(a.item_count || 1),
+      '相关链接': txt(a.links),
+      '备注': txt(a.remark),
+      '上传时间': txt(a.created_at),
+      '图片张数': files.length ? files.length : Number(a.image_count || 0)
+    };
+    var recId = findBySubmissionId(info.id, subId);
+    if (recId) {
+      Application.Record.UpdateRecords({ SheetId: info.id, Records: [{ id: recId, fields: fields }] });
+    } else {
+      var created = Application.Record.CreateRecords({ SheetId: info.id, Records: [{ fields: fields }] });
+      recId = extractNewId(created) || findBySubmissionId(info.id, subId);
+    }
+    if (!recId) throw new Error('已提交新增命令，但没拿到记录编号；重试会按上报编号去重，不会产生重复行');
+    writeAtt(recId, files);
+    var saved = files.length ? readAtt(recId) : [];
+    if (files.length && saved.length < files.length) {
+      throw new Error('附件回读数量不一致：应传 ' + files.length + ' 张，WPS 读到 ' + saved.length + ' 张；服务器原图不删除');
+    }
+    return { ok: true, record_id: txt(recId), attachment_count: files.length ? saved.length : 0, sheet_name: curSheetName };
+  }
+  return { ok: false, message: '不支持的 action：' + txt(a.action) };
+}
+
+try {
+  return out(handle());
+} catch (e) {
+  return out({ ok: false, message: txt(e && e.message ? e.message : e) });
+}"""
+
+
+def _emp_compress_image(raw, original_name):
+    if len(raw) > EMP_MAX_RAW_BYTES:
+        raise HTTPException(status_code=413, detail='单张图片不能超过 12MB：' + (original_name or ''))
+    if not _HAS_QRCODE or _PILImage is None:
+        raise HTTPException(status_code=500, detail='服务器未安装图片处理组件')
+    try:
+        from PIL import ImageOps
+        im = _PILImage.open(io.BytesIO(raw))
+        im.load()
+        im = ImageOps.exif_transpose(im)
+        im.thumbnail((1800, 1800), _PILImage.LANCZOS)
+        if im.mode in ('RGBA', 'LA', 'P'):
+            bg = _PILImage.new('RGB', im.size, (255, 255, 255))
+            if im.mode == 'P':
+                im = im.convert('RGBA')
+            bg.paste(im, mask=im.split()[-1] if im.mode == 'RGBA' else None)
+            im = bg
+        elif im.mode != 'RGB':
+            im = im.convert('RGB')
+        quality = 84
+        buf = io.BytesIO()
+        while True:
+            buf = io.BytesIO()
+            im.save(buf, 'JPEG', quality=quality, optimize=True)
+            if buf.tell() <= 1100 * 1024 or quality <= 55:
+                break
+            quality -= 8
+        data = buf.getvalue()
+        t = im.copy()
+        t.thumbnail((360, 360), _PILImage.LANCZOS)
+        tbuf = io.BytesIO()
+        t.save(tbuf, 'JPEG', quality=70, optimize=True)
+        base_name = os.path.splitext(os.path.basename(original_name or '图片'))[0][:60] or '图片'
+        clean_name = re.sub(r'[\r\n"/\\<>]+', '_', base_name) + '.jpg'
+        return data, tbuf.getvalue(), clean_name
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=400, detail='有文件不是可识别的图片格式：' + (original_name or ''))
+
+
+def _emp_image_brief(row, token):
+    return {
+        'id': row['id'], 'name': row['original_name'], 'size_bytes': row['size_bytes'],
+        'in_wps': bool(row['in_wps']), 'sort_order': row['sort_order'],
+        'thumb_api': f"/api/employment/images/{row['id']}/file?thumb=1&token={quote(token)}",
+        'full_api': f"/api/employment/images/{row['id']}/file?token={quote(token)}",
+    }
+
+
+def _emp_sub_brief(conn, row, token, include_images=True):
+    d = dict(row)
+    cnt_row = conn.execute('SELECT COUNT(*) FROM emp_images WHERE submission_id=?', (d['id'],)).fetchone()
+    d['image_count'] = cnt_row[0] if cnt_row else 0
+    status_map = {
+        'pending': '待转存到WPS', 'syncing': '正在转存到WPS',
+        'synced': '已存入WPS', 'failed': '转存失败待重试'
+    }
+    d['wps_status_text'] = status_map.get(d.get('wps_sync_status'), d.get('wps_sync_status') or '')
+    d['links_list'] = [x.strip() for x in (d.get('links') or '').splitlines() if x.strip()][:20]
+    if include_images:
+        rows = conn.execute('SELECT * FROM emp_images WHERE submission_id=? ORDER BY sort_order, created_at', (d['id'],)).fetchall()
+        d['images'] = [_emp_image_brief(r, token) for r in rows]
+    return d
+
+
+def _emp_build_where(q='', major='', category='', date_from='', date_to='', sync_status='', review_status='', user_id=''):
+    conds, params = [], []
+    if major:
+        conds.append('s.major = ?'); params.append(major)
+    if category:
+        conds.append('s.category = ?'); params.append(category)
+    if review_status:
+        conds.append('s.review_status = ?'); params.append(review_status)
+    if sync_status:
+        conds.append('s.wps_sync_status = ?'); params.append(sync_status)
+    if user_id:
+        conds.append('s.user_id = ?'); params.append(user_id)
+    if date_from and re.match(r'^\d{4}-\d{2}-\d{2}$', date_from):
+        conds.append('s.created_at >= ?'); params.append(date_from + ' 00:00:00')
+    if date_to and re.match(r'^\d{4}-\d{2}-\d{2}$', date_to):
+        try:
+            end_dt = (datetime.strptime(date_to, '%Y-%m-%d') + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')
+            conds.append('s.created_at < ?'); params.append(end_dt)
+        except Exception:
+            pass
+    q = (q or '').strip()[:80]
+    if q:
+        like = '%' + q + '%'
+        conds.append('(s.uploader_name LIKE ? OR s.uploader_username LIKE ? OR s.company_name LIKE ? OR s.remark LIKE ? OR s.department LIKE ?)')
+        params.extend([like, like, like, like, like])
+    return (' AND '.join(conds) if conds else '1=1'), params
+
+
+@app.get('/api/employment/meta')
+def emp_meta(conn=Depends(get_db), user=Depends(get_current_user)):
+    cfg = _emp_get_cfg(conn)
+    majors = [r[0] for r in conn.execute("SELECT DISTINCT major FROM emp_submissions WHERE major<>'' ORDER BY major LIMIT 100").fetchall()]
+    cats = [r[0] for r in conn.execute("SELECT DISTINCT category FROM emp_submissions WHERE category<>'' ORDER BY category LIMIT 100").fetchall()]
+    default_majors = ['计算机科学与技术', '软件工程', '大数据管理与应用', '物联网工程', '区块链工程', '数据科学与大数据技术', '城市管理', '数字媒体技术']
+    default_cats = ['就业协议/三方协议', '劳动合同', 'Offer/录用截图', '实习转正材料', '灵活就业证明', '升学/考公证明', '其他就业材料']
+    return {
+        'wps_enabled': bool(cfg['enabled'] and cfg['webhook'] and cfg['token']),
+        'wps_configured': bool(cfg['webhook'] and cfg['token']),
+        'major_suggestions': list(dict.fromkeys(default_majors + majors)),
+        'category_suggestions': list(dict.fromkeys(default_cats + cats)),
+        'is_admin': user.get('role') == 'admin',
+        'can_config_wps': bool(user.get('role') == 'admin' and user.get('username') == DATA_OWNER_USERNAME),
+    }
+
+
+@app.post('/api/employment/submissions')
+async def emp_create_submission(
+    major: str = Form(...), category: str = Form(...),
+    company_name: str = Form(''), item_count: int = Form(1),
+    links: str = Form(''), remark: str = Form(''),
+    files: List[UploadFile] = File(None),
+    conn=Depends(get_db), user=Depends(get_current_user)
+):
+    major = (major or '').strip()[:50]
+    category = (category or '').strip()[:50]
+    company_name = (company_name or '').strip()[:100]
+    remark = (remark or '').strip()[:1000]
+    if not major or not category:
+        raise HTTPException(status_code=400, detail='专业和材料类别都要填写')
+    if item_count < 1 or item_count > 99999:
+        raise HTTPException(status_code=400, detail='材料份数请填写 1～99999 之间的数字')
+    clean_links = []
+    for line in (links or '').splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if len(line) > 600 or not line.lower().startswith(('http://', 'https://')):
+            raise HTTPException(status_code=400, detail='材料链接每行一个，需以 http:// 或 https:// 开头')
+        clean_links.append(line)
+    if len(clean_links) > 20:
+        raise HTTPException(status_code=400, detail='一次最多填写 20 条链接')
+    real_files = [f for f in (files or []) if f and (f.filename or '').strip()]
+    if len(real_files) > EMP_MAX_FILES:
+        raise HTTPException(status_code=400, detail=f'一次最多上传 {EMP_MAX_FILES} 张图片')
+    if not real_files and not clean_links:
+        raise HTTPException(status_code=400, detail='请至少上传一张图片，或填写一条材料链接')
+
+    sub_id = str(uuid.uuid4())
+    now = _emp_now()
+    pend_dir = os.path.join(UPLOAD_DIR, 'employment_pending')
+    thumb_dir = os.path.join(UPLOAD_DIR, 'employment_thumbs')
+    os.makedirs(pend_dir, exist_ok=True)
+    os.makedirs(thumb_dir, exist_ok=True)
+    saved_items, written_paths = [], []
+    try:
+        for idx, uf in enumerate(real_files):
+            raw = await uf.read()
+            jpg, thumb, clean_name = _emp_compress_image(raw, uf.filename)
+            fid = str(uuid.uuid4())
+            stored = f'{uuid.uuid4().hex}.jpg'
+            lp = os.path.join(pend_dir, stored)
+            tp = os.path.join(thumb_dir, fid + '.jpg')
+            with open(lp, 'wb') as f:
+                f.write(jpg)
+            with open(tp, 'wb') as f:
+                f.write(thumb)
+            written_paths.extend([lp, tp])
+            local_url = '/uploads/employment_pending/' + stored
+            thumb_url = '/uploads/employment_thumbs/' + fid + '.jpg'
+            saved_items.append((fid, clean_name, local_url, thumb_url, len(jpg), idx))
+    except Exception:
+        for p in written_paths:
+            try: os.remove(p)
+            except OSError: pass
+        raise
+
+    cfg = _emp_get_cfg(conn)
+    wps_on = bool(cfg['enabled'] and cfg['webhook'] and cfg['token'])
+    sync_msg = '已进入云端转存队列，本地原图在确认 WPS 收妥前不会删除' if wps_on else '已安全保存在服务器；管理员配置并开启 WPS 后会自动转存'
+    try:
+        cur = conn.cursor()
+        uname = user.get('real_name') or user.get('username') or ''
+        cur.execute('''INSERT INTO emp_submissions
+            (id,user_id,uploader_name,uploader_username,department,major,category,company_name,item_count,links,remark,
+             wps_sync_status,wps_sync_message,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+            (sub_id, user['id'], uname, user.get('username') or '', user.get('department') or '',
+             major, category, company_name, item_count, '\n'.join(clean_links), remark,
+             'pending', sync_msg, now, now))
+        for fid, clean_name, local_url, thumb_url, sz, idx in saved_items:
+            cur.execute('''INSERT INTO emp_images
+                (id,submission_id,original_name,local_url,thumb_url,size_bytes,mime_type,sort_order,created_at)
+                VALUES(?,?,?,?,?,?,?,?,?)''',
+                (fid, sub_id, clean_name, local_url, thumb_url, sz, 'image/jpeg', idx, now))
+        conn.commit()
+    except Exception:
+        for p in written_paths:
+            try: os.remove(p)
+            except OSError: pass
+        raise
+
+    if wps_on:
+        threading.Thread(target=_sync_one_employment, args=(sub_id,), daemon=True).start()
+    return {'success': True, 'id': sub_id, 'wps_queued': wps_on, 'message': '上报成功！' + sync_msg}
+
+
+@app.get('/api/employment/my')
+def emp_my(page: int = 1, page_size: int = 20, major: str = '', category: str = '',
+           sync_status: str = '', conn=Depends(get_db), user=Depends(get_current_user)):
+    _ensure_emp_worker()
+    page = max(1, page); page_size = max(5, min(100, page_size))
+    where, params = _emp_build_where(major=major, category=category, sync_status=sync_status, user_id=user['id'])
+    total = conn.execute(f'SELECT COUNT(*) FROM emp_submissions s WHERE {where}', params).fetchone()[0]
+    rows = conn.execute(f'SELECT * FROM emp_submissions s WHERE {where} ORDER BY created_at DESC LIMIT ? OFFSET ?',
+                        params + [page_size, (page - 1) * page_size]).fetchall()
+    token = ''
+    try:
+        token = str(user.get('token') or '')
+    except Exception:
+        pass
+    # img URL 使用查询参数 token 由前端补当前登录 token；此处先返回 API 路径
+    items = []
+    for r in rows:
+        d = _emp_sub_brief(conn, r, '', True)
+        for im in d['images']:
+            im['thumb_api'] = f"/api/employment/images/{im['id']}/file?thumb=1"
+            im['full_api'] = f"/api/employment/images/{im['id']}/file"
+        items.append(d)
+    return {'items': items, 'total': total, 'page': page, 'page_size': page_size}
+
+
+def _emp_admin_payload(conn, user, token, page, page_size, q, major, category, date_from, date_to, sync_status, review_status):
+    page = max(1, int(page)); page_size = max(5, min(100, int(page_size)))
+    base_where, base_params = _emp_build_where(q=q, major=major, category=category, date_from=date_from, date_to=date_to, review_status=review_status)
+    full_where, full_params = _emp_build_where(q=q, major=major, category=category, date_from=date_from, date_to=date_to, sync_status=sync_status, review_status=review_status)
+    total = conn.execute(f'SELECT COUNT(*) FROM emp_submissions s WHERE {full_where}', full_params).fetchone()[0]
+    sums = conn.execute(f'''SELECT COALESCE(SUM(item_count),0), SUM(CASE WHEN wps_sync_status='synced' THEN 1 ELSE 0 END),
+        SUM(CASE WHEN wps_sync_status IN ('pending','failed') THEN 1 ELSE 0 END)
+        FROM emp_submissions s WHERE {full_where}''', full_params).fetchone()
+    rows = conn.execute(f'SELECT * FROM emp_submissions s WHERE {full_where} ORDER BY created_at DESC LIMIT ? OFFSET ?',
+                        full_params + [page_size, (page - 1) * page_size]).fetchall()
+    items = []
+    for r in rows:
+        d = _emp_sub_brief(conn, r, '', False)
+        imgs = conn.execute('SELECT id,original_name,size_bytes,in_wps FROM emp_images WHERE submission_id=? ORDER BY sort_order', (d['id'],)).fetchall()
+        d['image_ids'] = [{'id': im['id'], 'name': im['original_name'], 'in_wps': bool(im['in_wps'])} for im in imgs]
+        items.append(d)
+    major_rows = [dict(r) for r in conn.execute(f'''SELECT major, COUNT(*) AS count, COALESCE(SUM(item_count),0) AS item_sum
+        FROM emp_submissions s WHERE {base_where} GROUP BY major ORDER BY count DESC LIMIT 20''', base_params).fetchall()]
+    cat_rows = [dict(r) for r in conn.execute(f'''SELECT category, COUNT(*) AS count, COALESCE(SUM(item_count),0) AS item_sum
+        FROM emp_submissions s WHERE {base_where} GROUP BY category ORDER BY count DESC LIMIT 20''', base_params).fetchall()]
+    uploader_rows = [dict(r) for r in conn.execute(f'''SELECT uploader_name, major, COUNT(*) AS count, COALESCE(SUM(item_count),0) AS item_sum,
+        MAX(created_at) AS last_at FROM emp_submissions s WHERE {base_where}
+        GROUP BY uploader_name, major ORDER BY last_at DESC LIMIT 30''', base_params).fetchall()]
+    majors = [r[0] for r in conn.execute("SELECT DISTINCT major FROM emp_submissions WHERE major<>'' ORDER BY major LIMIT 100").fetchall()]
+    cats = [r[0] for r in conn.execute("SELECT DISTINCT category FROM emp_submissions WHERE category<>'' ORDER BY category LIMIT 100").fetchall()]
+    # 补当前页缩略图 URL（不在 list 返回大图列表，减少数据量）
+    for it in items:
+        it['thumbs'] = []
+        for im in it['image_ids'][:4]:
+            it['thumbs'].append({'id': im['id'], 'thumb_api': f"/api/employment/images/{im['id']}/file?thumb=1"})
+    return {
+        'items': items, 'total': total, 'page': page, 'page_size': page_size,
+        'stats': {'count': total, 'item_sum': int(sums[0] or 0), 'synced': int(sums[1] or 0), 'pending_or_failed': int(sums[2] or 0)},
+        'by_major': major_rows, 'by_category': cat_rows, 'by_uploader': uploader_rows,
+        'majors': majors, 'categories': cats,
+    }
+
+
+@app.get('/api/employment/admin/list')
+def emp_admin_list(page: int = 1, page_size: int = 20, q: str = '', major: str = '', category: str = '',
+                   date_from: str = '', date_to: str = '', sync_status: str = '', review_status: str = '',
+                   conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    _ensure_emp_worker()
+    return _emp_admin_payload(conn, user, '', page, page_size, q, major, category, date_from, date_to, sync_status, review_status)
+
+
+@app.get('/api/employment/admin/export')
+def emp_admin_export(q: str = '', major: str = '', category: str = '', date_from: str = '', date_to: str = '',
+                     sync_status: str = '', review_status: str = '', conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    where, params = _emp_build_where(q=q, major=major, category=category, date_from=date_from, date_to=date_to, sync_status=sync_status, review_status=review_status)
+    rows = conn.execute(f'SELECT * FROM emp_submissions s WHERE {where} ORDER BY created_at DESC LIMIT 100000', params).fetchall()
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = '就业材料上报'
+    ws.append(['序号', '填报人', '登录账号', '专业', '材料类别', '企业/单位', '材料份数', '图片张数', '相关链接', '备注', '上传时间', '审核状态', '审核说明', '云端存储状态', '最近存入WPS时间', '转存说明'])
+    for row_no, r in enumerate(rows, 1):
+        cnt = conn.execute('SELECT COUNT(*) FROM emp_images WHERE submission_id=?', (r['id'],)).fetchone()[0]
+        status_text = {'pending': '待转存到WPS', 'syncing': '正在转存到WPS', 'synced': '已存入WPS', 'failed': '转存失败待重试'}.get(r['wps_sync_status'], r['wps_sync_status'])
+        ws.append([row_no, r['uploader_name'], r['uploader_username'], r['major'], r['category'], r['company_name'], r['item_count'], cnt,
+                   (r['links'] or '').replace('\n', ' '), r['remark'], r['created_at'], r['review_status'], r['review_note'], status_text, r['last_sync_at'], r['wps_sync_message']])
+    for col, w in {'A': 8, 'B': 12, 'C': 16, 'D': 20, 'E': 22, 'F': 24, 'G': 10, 'H': 10, 'I': 36, 'J': 30, 'K': 20, 'L': 12, 'M': 22, 'N': 16, 'O': 20, 'P': 42}.items():
+        ws.column_dimensions[col].width = w
+    tmpdir = tempfile.mkdtemp(prefix='emp_export_')
+    path = os.path.join(tmpdir, 'emp.xlsx')
+    wb.save(path)
+    fname = quote(f"就业材料上报_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx")
+    return FileResponse(path, media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        filename=f"emp_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx",
+                        headers={'Content-Disposition': f"attachment; filename*=UTF-8''{fname}"},
+                        background=BackgroundTask(lambda: shutil.rmtree(tmpdir, ignore_errors=True)))
+
+
+@app.get('/api/employment/wps-config')
+def emp_wps_config(conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_data_owner(user)
+    cfg = _emp_get_cfg(conn)
+    return {
+        'webhook': cfg['webhook'], 'sheet_name': cfg['sheet'], 'enabled': cfg['enabled'],
+        'has_token': bool(cfg['token']), 'token_hint': ('••••' + cfg['token'][-4:]) if cfg['token'] else '',
+        'script_code': _wps_script_text(),
+    }
+
+
+@app.put('/api/employment/wps-config')
+def emp_wps_save(payload: dict = Body(...), conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_data_owner(user)
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail='参数格式不对')
+    webhook = _emp_validate_webhook(str(payload.get('webhook') or ''))
+    sheet_name = str(payload.get('sheet_name') or '就业材料上报').strip()[:40] or '就业材料上报'
+    enabled = 1 if payload.get('enabled') else 0
+    token = str(payload.get('token') or '').strip()
+    cur = conn.cursor()
+    cur.execute("INSERT INTO config(key,value) VALUES('wps_emp_webhook',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (webhook,))
+    if token:
+        if len(token) > 300:
+            raise HTTPException(status_code=400, detail='脚本令牌长度异常')
+        cur.execute("INSERT INTO config(key,value) VALUES('wps_emp_token',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (token,))
+    cur.execute("INSERT INTO config(key,value) VALUES('wps_emp_sheet',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (sheet_name,))
+    cur.execute("INSERT INTO config(key,value) VALUES('wps_emp_enabled',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(enabled),))
+    conn.commit()
+    if enabled:
+        conn.execute("UPDATE emp_submissions SET next_retry_at=0 WHERE wps_sync_status IN ('pending','failed')")
+        conn.commit()
+        _ensure_emp_worker(force_scan=True)
+    return {'success': True, 'message': 'WPS 云端同步设置已保存' + ('，已开始唤醒待转存记录' if enabled else '（当前已暂停自动转存）')}
+
+
+@app.post('/api/employment/wps-test')
+def emp_wps_test(conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_data_owner(user)
+    cfg = _emp_get_cfg(conn)
+    if not cfg['webhook'] or not cfg['token']:
+        raise HTTPException(status_code=400, detail='请先填写并保存 webhook 地址和脚本令牌')
+    try:
+        r = _call_wps_script(cfg, {'action': 'ping', 'sheet_name': cfg['sheet']}, timeout=120)
+        return {'success': True, 'message': r.get('message') or '连接成功', 'detail': r}
+    except RuntimeError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+def _get_wps_urls_cached(record_id):
+    key = str(record_id)
+    hit = _EMP_URL_CACHE.get(key)
+    now = time.time()
+    if hit and hit[0] > now:
+        return hit[1]
+    conn = _emp_connect()
+    try:
+        cfg = _emp_get_cfg(conn)
+    finally:
+        conn.close()
+    if not cfg['webhook'] or not cfg['token']:
+        raise RuntimeError('云端图片的 WPS 连接配置已失效')
+    r = _call_wps_script(cfg, {'action': 'urls', 'sheet_name': cfg['sheet'], 'record_id': key}, timeout=60)
+    files = r.get('files') or []
+    if len(_EMP_URL_CACHE) > 300:
+        for k in list(_EMP_URL_CACHE.keys())[:80]:
+            _EMP_URL_CACHE.pop(k, None)
+    _EMP_URL_CACHE[key] = (now + 240, files)
+    return files
+
+
+@app.get('/api/employment/images/{image_id}/file')
+def emp_image_file(image_id: str, thumb: int = 0, conn=Depends(get_db), user=Depends(get_current_user)):
+    r = conn.execute('''SELECT i.*, s.user_id, s.wps_record_id, s.wps_sync_status
+                        FROM emp_images i JOIN emp_submissions s ON s.id=i.submission_id WHERE i.id=?''', (image_id,)).fetchone()
+    if not r:
+        raise HTTPException(status_code=404, detail='图片记录不存在')
+    if user.get('role') != 'admin' and r['user_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='只能查看自己上报的图片')
+    tpath = _emp_abs_from_url(r['thumb_url'])
+    if thumb and tpath and os.path.isfile(tpath):
+        return FileResponse(tpath, media_type='image/jpeg', headers={'Cache-Control': 'private, max-age=86400'})
+    lpath = _emp_abs_from_url(r['local_url'])
+    if lpath and os.path.isfile(lpath):
+        return FileResponse(lpath, media_type=r['mime_type'] or 'image/jpeg', headers={'Cache-Control': 'private, max-age=600'})
+    if r['wps_record_id']:
+        try:
+            files = _get_wps_urls_cached(r['wps_record_id'])
+            url = ''
+            for f in files:
+                if f.get('name') and f.get('name') == r['original_name'] and f.get('url'):
+                    url = f['url']; break
+            if not url:
+                # 按上传顺序匹配（文件名被压缩改成 .jpg 后一般一一对应）
+                pos_r = conn.execute('SELECT COUNT(*) FROM emp_images WHERE submission_id=(SELECT submission_id FROM emp_images WHERE id=?) AND sort_order<?', (image_id, r['sort_order'])).fetchone()[0]
+                if pos_r < len(files):
+                    url = files[pos_r].get('url') or ''
+            if not url:
+                raise RuntimeError('WPS 里没找到对应图片的下载地址')
+            with __import__('urllib.request', fromlist=['urlopen']).urlopen(url, timeout=45) as resp:
+                raw = resp.read(30 * 1024 * 1024 + 1)
+            if len(raw) > 30 * 1024 * 1024:
+                raise RuntimeError('云端图片文件过大')
+            return Response(content=raw, media_type=r['mime_type'] or 'image/jpeg', headers={'Cache-Control': 'private, max-age=1800'})
+        except Exception as e:
+            raise HTTPException(status_code=502, detail='从 WPS 读取图片失败：' + str(e)[:160])
+    raise HTTPException(status_code=404, detail='图片原件暂不可用，请稍后重试')
+
+
+@app.get('/api/employment/submissions/{submission_id}')
+def emp_sub_detail(submission_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
+    r = conn.execute('SELECT * FROM emp_submissions WHERE id=?', (submission_id,)).fetchone()
+    if not r:
+        raise HTTPException(status_code=404, detail='上报记录不存在')
+    if user.get('role') != 'admin' and r['user_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='只能查看自己的上报详情')
+    items = _emp_sub_brief(conn, r, '', True)
+    for im in items['images']:
+        im['thumb_api'] = f"/api/employment/images/{im['id']}/file?thumb=1"
+        im['full_api'] = f"/api/employment/images/{im['id']}/file"
+    items['can_sync'] = user.get('role') == 'admin' or r['user_id'] == user['id']
+    items['can_review'] = user.get('role') == 'admin'
+    return items
+
+
+def _sync_one_employment(sub_id):
+    conn = _emp_connect()
+    claimed = False
+    try:
+        cfg = _emp_get_cfg(conn)
+        if not cfg['enabled'] or not cfg['webhook'] or not cfg['token']:
+            conn.execute("UPDATE emp_submissions SET wps_sync_message=? WHERE id=? AND wps_sync_status<>'synced'",
+                         ('WPS 云端同步暂未配置或未开启，服务器原图已完整保留', sub_id))
+            conn.commit()
+            return False
+        cur = conn.execute("""UPDATE emp_submissions SET wps_sync_status='syncing', wps_sync_message='正在把图片转存到 WPS…'
+                              WHERE id=? AND wps_sync_status IN ('pending','failed') AND next_retry_at<=?""", (sub_id, time.time()))
+        conn.commit()
+        claimed = cur.rowcount == 1
+        if not claimed:
+            return False
+        sub = conn.execute('SELECT * FROM emp_submissions WHERE id=?', (sub_id,)).fetchone()
+        imgs = conn.execute('SELECT * FROM emp_images WHERE submission_id=? ORDER BY sort_order', (sub_id,)).fetchall()
+        payload_files, missing = [], []
+        for im in imgs:
+            lp = _emp_abs_from_url(im['local_url'])
+            if lp and os.path.isfile(lp):
+                with open(lp, 'rb') as f:
+                    b64 = base64.b64encode(f.read()).decode('ascii')
+                payload_files.append({'name': im['original_name'], 'mime': im['mime_type'] or 'image/jpeg', 'base64': b64})
+            else:
+                missing.append(im['original_name'])
+        if imgs and missing:
+            raise RuntimeError('服务器本地原图不完整（缺 ' + str(len(missing)) + ' 张），已停止转存并保留剩余文件，请联系管理员检查备份')
+        args = {
+            'action': 'sync', 'sheet_name': cfg['sheet'], 'submission_id': sub_id,
+            'uploader_name': sub['uploader_name'], 'uploader_username': sub['uploader_username'],
+            'major': sub['major'], 'category': sub['category'], 'company_name': sub['company_name'],
+            'item_count': sub['item_count'], 'links': sub['links'], 'remark': sub['remark'], 'created_at': sub['created_at'],
+            'image_count': len(imgs), 'files': payload_files,
+        }
+        result = _call_wps_script(cfg, args, timeout=180)
+        rec_id = str(result.get('record_id') or '').strip()
+        att_count = int(result.get('attachment_count') or 0)
+        if not rec_id:
+            raise RuntimeError('WPS 返回成功，但没有返回记录编号，本地原图继续保留')
+        if len(payload_files) > 0 and att_count < len(payload_files):
+            raise RuntimeError(f'WPS 附件数量核对不符（应 {len(payload_files)} 张，返回 {att_count} 张），本地原图不删除')
+
+        now_s = _emp_now()
+        for im in imgs:
+            conn.execute('UPDATE emp_images SET in_wps=1 WHERE id=?', (im['id'],))
+        conn.execute("""UPDATE emp_submissions SET wps_record_id=?, wps_sync_status='synced',
+                        wps_sync_message=?, last_sync_at=?, updated_at=?, next_retry_at=0
+                        WHERE id=?""", (rec_id, f'已确认存入 WPS（{att_count} 张附件），服务器原图已清理', now_s, now_s, sub_id))
+        conn.commit()
+        # 数据库先确认落盘，再清理本地原图；小缩略图仅作 30 天缓存
+        for im in imgs:
+            _emp_unlink(im['local_url'])
+            conn.execute("UPDATE emp_images SET local_url='' WHERE id=?", (im['id'],))
+        conn.commit()
+        _EMP_URL_CACHE.pop(rec_id, None)
+        return True
+    except Exception as e:
+        try:
+            conn.rollback()
+            old = conn.execute('SELECT sync_attempts FROM emp_submissions WHERE id=?', (sub_id,)).fetchone()
+            attempts = (old[0] if old else 0) + 1
+            delays = [60, 180, 600, 1800, 3600]
+            delay = delays[min(attempts - 1, len(delays) - 1)]
+            msg = str(e)
+            if isinstance(e, HTTPException):
+                msg = str(e.detail)
+            conn.execute("""UPDATE emp_submissions SET wps_sync_status='failed', wps_sync_message=?,
+                            sync_attempts=?, next_retry_at=?, updated_at=? WHERE id=?""",
+                         (('转存未完成，本地原图已保留：' + msg)[:450], attempts, time.time() + delay, _emp_now(), sub_id))
+            conn.commit()
+        except Exception:
+            pass
+        return False
+    finally:
+        conn.close()
+
+
+@app.post('/api/employment/submissions/{submission_id}/sync')
+def emp_retry_sync(submission_id: str, user=Depends(get_current_user)):
+    conn = _emp_connect()
+    try:
+        r = conn.execute('SELECT user_id FROM emp_submissions WHERE id=?', (submission_id,)).fetchone()
+    finally:
+        conn.close()
+    if not r:
+        raise HTTPException(status_code=404, detail='上报记录不存在')
+    if user.get('role') != 'admin' and r['user_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='只能重新同步自己的记录')
+    conn = _emp_connect()
+    try:
+        conn.execute('UPDATE emp_submissions SET next_retry_at=0 WHERE id=?', (submission_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    ok = _sync_one_employment(submission_id)
+    conn = _emp_connect()
+    try:
+        row = conn.execute('SELECT wps_sync_status, wps_sync_message FROM emp_submissions WHERE id=?', (submission_id,)).fetchone()
+        status_v, msg = row[0], row[1]
+    finally:
+        conn.close()
+    if not ok and status_v != 'synced':
+        raise HTTPException(status_code=400, detail=msg or '转存未完成，请查看原因后重试')
+    return {'success': True, 'message': msg or '已存入 WPS'}
+
+
+@app.put('/api/employment/admin/{submission_id}/review')
+def emp_review(submission_id: str, payload: dict = Body(...), conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    st = str((payload or {}).get('review_status') or '').strip()
+    note = str((payload or {}).get('review_note') or '').strip()[:300]
+    if st not in ('已提交', '已审核', '已退回'):
+        raise HTTPException(status_code=400, detail='审核状态只能是「已提交 / 已审核 / 已退回」')
+    cur = conn.execute('UPDATE emp_submissions SET review_status=?, review_note=?, updated_at=? WHERE id=?', (st, note, _emp_now(), submission_id))
+    conn.commit()
+    if cur.rowcount == 0:
+        raise HTTPException(status_code=404, detail='上报记录不存在')
+    return {'success': True, 'message': '审核状态已更新'}
+
+
+def _emp_worker_tick(clean_thumbs=True):
+    # 清理已同步成功但仍残留的本地原图 + 清理超过 30 天的小缩略图缓存（原件仍在 WPS）
+    conn = _emp_connect()
+    due_ids = []
+    try:
+        cfg = _emp_get_cfg(conn)
+        if cfg['enabled'] and cfg['webhook'] and cfg['token']:
+            now = time.time()
+            due_ids = [r[0] for r in conn.execute("""SELECT id FROM emp_submissions
+                WHERE wps_sync_status IN ('pending','failed') AND next_retry_at<=? ORDER BY created_at LIMIT 4""", (now,)).fetchall()]
+        conn.execute("UPDATE emp_submissions SET wps_sync_status='failed', wps_sync_message='上次转存中途服务重启，已自动重新排队', next_retry_at=? WHERE wps_sync_status='syncing' AND updated_at<?", (time.time(), (datetime.now() - timedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')))
+        conn.commit()
+        leftover = conn.execute("SELECT id, local_url FROM emp_images WHERE in_wps=1 AND local_url<>'' LIMIT 100").fetchall()
+        for r in leftover:
+            _emp_unlink(r[0])
+            conn.execute("UPDATE emp_images SET local_url='' WHERE id=?", (r[0],))
+        conn.commit()
+        old_thumbs = (conn.execute("""SELECT i.thumb_url, i.local_url, s.wps_sync_status FROM emp_images i
+            JOIN emp_submissions s ON s.id=i.submission_id WHERE s.wps_sync_status='synced'""").fetchall() if clean_thumbs else [])
+        cutoff = datetime.now() - timedelta(seconds=EMP_THUMB_KEEP_SECONDS)
+        for r in old_thumbs:
+            tp = _emp_abs_from_url(r['thumb_url'])
+            if tp and os.path.isfile(tp) and datetime.fromtimestamp(os.path.getmtime(tp)) < cutoff:
+                try: os.remove(tp)
+                except OSError: pass
+    finally:
+        conn.close()
+    for sid in due_ids:
+        _sync_one_employment(sid)
+
+
+def _emp_worker_loop():
+    tick_no = 0
+    while True:
+        tick_no += 1
+        try:
+            _emp_worker_tick(clean_thumbs=(tick_no % 15 == 1))
+        except Exception as e:
+            print('[就业云端同步] 后台巡检异常：', str(e)[:150])
+        time.sleep(20)
+
+
+def _ensure_emp_worker(force_scan=False):
+    global _EMP_WORKER_STARTED
+    if EMP_SYNC_WORKER_DISABLE:
+        return
+    with _EMP_WORKER_LOCK:
+        if not _EMP_WORKER_STARTED:
+            _EMP_WORKER_STARTED = True
+            t = threading.Thread(target=_emp_worker_loop, daemon=True, name='emp-wps-sync-worker')
+            t.start()
+    if force_scan:
+        threading.Thread(target=_emp_worker_tick, daemon=True, name='emp-wps-wake').start()
+
 if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", 8000))

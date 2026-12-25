@@ -510,7 +510,85 @@
         .dm-btn-red { background:#fef2f2; color:#dc2626; }
         .dm-file-cell { max-width:480px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:Consolas,monospace; font-size:11px; color:#475569; }
         .dm-two { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; }
-    </style>
+    
+        /* 就业材料板块（浅色圆角风格，与后台原主题一致） */
+        .emp-hero { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; margin-bottom:16px; flex-wrap:wrap; }
+        .emp-sub { color:#64748b; font-size:13px; line-height:1.65; margin-top:6px; }
+        .emp-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+        .emp-tab { border:1px solid #dbe3ef; background:#fff; color:#475569; padding:9px 16px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:600; transition:.18s; }
+        .emp-tab:hover { border-color:#667eea; color:#4f46e5; }
+        .emp-tab.active { background:#4f46e5; border-color:#4f46e5; color:#fff; box-shadow:0 4px 12px rgba(79,70,229,.18); }
+        .emp-card { background:#fff; border:1px solid #e7ecf4; border-radius:14px; padding:20px; margin-bottom:16px; box-shadow:0 2px 10px rgba(15,23,42,.03); }
+        .emp-card-title { font-size:16px; font-weight:700; color:#1e293b; margin-bottom:6px; }
+        .emp-card-sub { font-size:12px; color:#64748b; line-height:1.65; margin-bottom:14px; }
+        .emp-grid-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; }
+        .emp-full { grid-column:1 / -1; }
+        .emp-label { display:block; font-size:13px; font-weight:600; color:#334155; margin-bottom:6px; }
+        .emp-input, .emp-select, .emp-textarea { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #d8e0ec; border-radius:8px; font-size:14px; background:#fff; color:#1e293b; font-family:inherit; }
+        .emp-input:focus, .emp-select:focus, .emp-textarea:focus { outline:none; border-color:#667eea; box-shadow:0 0 0 3px rgba(102,126,234,.12); }
+        .emp-textarea { resize:vertical; min-height:76px; }
+        .emp-drop { border:1.5px dashed #b8c4da; background:#f8faff; border-radius:12px; padding:22px; text-align:center; cursor:pointer; transition:.2s; }
+        .emp-drop:hover, .emp-drop.dragover { border-color:#667eea; background:#eef2ff; }
+        .emp-previews { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+        .emp-pitem { width:112px; border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; background:#fff; position:relative; }
+        .emp-pitem img { width:100%; height:82px; object-fit:cover; display:block; background:#f1f5f9; }
+        .emp-pitem .nm { font-size:11px; color:#475569; padding:4px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .emp-pitem .rm { position:absolute; top:4px; right:4px; width:22px; height:22px; border:none; border-radius:50%; background:rgba(15,23,42,.68); color:#fff; cursor:pointer; font-size:14px; line-height:20px; }
+        .emp-stats { display:grid; grid-template-columns:repeat(4,minmax(130px,1fr)); gap:12px; margin-bottom:16px; }
+        .emp-stat { background:#fff; border:1px solid #e7ecf4; border-radius:12px; padding:14px 16px; }
+        .emp-stat .v { font-size:25px; font-weight:800; color:#1e293b; }
+        .emp-stat .t { font-size:12px; color:#64748b; margin-top:4px; }
+        .emp-filters { display:grid; grid-template-columns:repeat(4,minmax(140px,1fr)); gap:10px 12px; align-items:end; }
+        .emp-filters .mini-label { font-size:12px; color:#64748b; display:block; margin-bottom:4px; }
+        .emp-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+        .emp-btn { border:none; border-radius:8px; padding:9px 15px; font-size:13px; font-weight:600; cursor:pointer; background:#eef2ff; color:#4338ca; white-space:nowrap; }
+        .emp-btn:hover { filter:brightness(.97); }
+        .emp-btn:disabled { opacity:.55; cursor:not-allowed; }
+        .emp-btn.primary { background:#4f46e5; color:#fff; }
+        .emp-btn.green { background:#ecfdf5; color:#047857; }
+        .emp-btn.amber { background:#fffbeb; color:#b45309; }
+        .emp-btn.gray { background:#f1f5f9; color:#475569; }
+        .emp-btn.sm { padding:5px 10px; font-size:12px; border-radius:6px; }
+        .emp-table-wrap { width:100%; overflow-x:auto; }
+        .emp-table { width:100%; border-collapse:collapse; font-size:13px; }
+        .emp-table th { text-align:left; padding:11px 10px; background:#f8fafc; color:#475569; font-weight:600; border-bottom:1px solid #e8edf5; white-space:nowrap; }
+        .emp-table td { padding:11px 10px; border-bottom:1px solid #f1f5f9; color:#334155; vertical-align:middle; }
+        .emp-table tr:hover td { background:#fbfcff; }
+        .emp-badges { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:600; white-space:nowrap; }
+        .emp-b-green { background:#dcfce7; color:#15803d; }
+        .emp-b-amber { background:#fef3c7; color:#b45309; }
+        .emp-b-red { background:#fee2e2; color:#dc2626; }
+        .emp-b-blue { background:#dbeafe; color:#1d4ed8; }
+        .emp-b-gray { background:#f1f5f9; color:#64748b; }
+        .emp-thumbs { display:flex; gap:4px; }
+        .emp-thumbs img { width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0; cursor:pointer; background:#f8fafc; }
+        .emp-more-img { width:44px; height:44px; border-radius:6px; background:#f1f5f9; color:#64748b; display:flex; align-items:center; justify-content:center; font-size:12px; }
+        .emp-summary-grid { display:grid; grid-template-columns:1fr 1.35fr; gap:14px; margin-bottom:16px; }
+        .emp-mini-row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; cursor:pointer; font-size:12px; color:#475569; border-bottom:1px solid #f1f5f9; }
+        .emp-mini-row:hover { background:#f5f7ff; }
+        .emp-msg { border-radius:10px; padding:11px 14px; font-size:13px; line-height:1.6; margin-top:12px; display:none; }
+        .emp-msg.ok { display:block; background:#ecfdf5; color:#047857; border:1px solid #bbf7d0; }
+        .emp-msg.err { display:block; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+        .emp-guide { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px 18px; }
+        .emp-guide ol { margin:8px 0 0 20px; padding:0; color:#334155; font-size:13px; line-height:1.85; }
+        .emp-guide code { background:#eef2ff; color:#3730a3; padding:2px 5px; border-radius:4px; font-size:12px; }
+        .emp-modal-mask { position:fixed; inset:0; z-index:9998; background:rgba(15,23,42,.46); display:none; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; }
+        .emp-modal-box { background:#fff; border-radius:16px; width:min(980px,94vw); max-height:88vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,.25); }
+        .emp-modal-head { padding:16px 22px; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+        .emp-modal-body { padding:18px 22px; overflow-y:auto; min-height:0; flex:1 1 auto; }
+        .emp-modal-foot { padding:14px 22px; border-top:1px solid #edf2f7; display:flex; justify-content:flex-end; gap:10px; flex-shrink:0; background:#fafbff; }
+        .emp-kv { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 20px; margin-bottom:14px; }
+        .emp-kv div { font-size:13px; color:#475569; line-height:1.5; }
+        .emp-kv b { color:#1e293b; }
+        .emp-detail-imgs { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-top:10px; }
+        .emp-detail-imgs .im-card { border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; cursor:pointer; background:#f8fafc; }
+        .emp-detail-imgs img { width:100%; height:130px; object-fit:cover; display:block; }
+        .emp-detail-imgs .cap { font-size:11px; color:#64748b; padding:5px 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .emp-progress { height:8px; background:#e2e8f0; border-radius:99px; overflow:hidden; margin-top:10px; display:none; }
+        .emp-progress > div { height:100%; width:0; background:linear-gradient(90deg,#667eea,#4f46e5); transition:width .2s; }
+        .emp-pager { display:flex; justify-content:space-between; align-items:center; margin-top:14px; color:#64748b; font-size:13px; }
+
+</style>
 </head>
 <body>
 <canvas id="sonarCanvas" aria-hidden="true"></canvas>
@@ -543,6 +621,7 @@
             <div class="nav-item user-only" onclick="switchPage('page-borrow-return',this)"><span class="icon">🔄</span>物资领取归还</div>
             <div class="nav-item user-only" onclick="switchPage('page-materials',this)"><span class="icon">🔍</span>物资查询</div>
             <div class="nav-item user-only" onclick="switchPage('page-records',this)"><span class="icon">📋</span>我的记录</div>
+            <div class="nav-item tutor-hide" id="navEmployment" onclick="switchPage('page-employment',this)"><span class="icon">💼</span>就业材料</div>
             <div class="nav-item" onclick="switchPage('page-skills',this)"><span class="icon">📚</span>技能文档</div>
             <div class="nav-item" onclick="switchPage('page-tools',this)"><span class="icon">🔧</span>小工具</div>
             <div class="nav-item tutor-hide" onclick="switchPage('page-activity-center',this)"><span class="icon">🎭</span>活动中心</div>
@@ -903,6 +982,180 @@
                         2. <b>云盘别塞太满</b>：建议至少留出 20% 或 10GB 空闲空间，备份和恢复时临时文件也要占地方。<br>
                         3. <b>恢复备份前不用慌</b>：系统会自动先把恢复前的数据留一份保险（放在服务器的 <code>data/backups/</code> 文件夹）；压缩包里的旧图片不会强行盖掉服务器上的新图片。<br>
                         4. <b>以后做就业材料板块</b>：如果某人已经交过就业材料，建议把账号改成“停用”而不是直接删除，这样“谁交过材料”的统计一直对得上。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 就业材料上报与 WPS 云端图片归档 -->
+        <div class="page" id="page-employment">
+            <div class="emp-hero">
+                <div>
+                    <div class="page-title" style="margin-bottom:0;">就业材料</div>
+                    <div class="emp-sub">上传就业协议、Offer、劳动合同等截图或材料链接。原图确认存进 WPS 后，服务器只留文字记录和小预览图，不占服务器空间。</div>
+                </div>
+                <div class="emp-actions">
+                    <span id="empCloudBadge" class="emp-badges emp-b-gray">正在读取云端状态…</span>
+                    <button class="emp-btn primary" onclick="empSwitchTab('submit')">＋ 我要上报</button>
+                </div>
+            </div>
+
+            <div class="emp-tabs">
+                <button class="emp-tab active" id="empTabSubmit" onclick="empSwitchTab('submit')">上报材料</button>
+                <button class="emp-tab" id="empTabMine" onclick="empSwitchTab('mine')">我的上报</button>
+                <button class="emp-tab" id="empTabAdmin" style="display:none;" onclick="empSwitchTab('admin')">全部上报（管理台账）</button>
+                <button class="emp-tab" id="empTabWps" style="display:none;" onclick="empSwitchTab('wps')">WPS 云端归档设置</button>
+            </div>
+
+            <!-- 上报表单 -->
+            <div id="empViewSubmit">
+                <div class="emp-card" style="max-width:980px;">
+                    <div class="emp-card-title">填写上报信息</div>
+                    <div class="emp-card-sub">图片和材料链接至少填一种；一次最多 9 张图片，系统会在浏览器里先把大图压小再上传，传得更快。</div>
+                    <div class="emp-grid-form">
+                        <div>
+                            <label class="emp-label">专业 *</label>
+                            <input class="emp-input" id="empFMajor" list="empMajorList" placeholder="例如：大数据管理与应用" maxlength="50">
+                            <datalist id="empMajorList"></datalist>
+                        </div>
+                        <div>
+                            <label class="emp-label">材料类别 *</label>
+                            <input class="emp-input" id="empFCategory" list="empCatList" placeholder="例如：就业协议/三方协议" maxlength="50">
+                            <datalist id="empCatList"></datalist>
+                        </div>
+                        <div>
+                            <label class="emp-label">企业 / 单位名称</label>
+                            <input class="emp-input" id="empFCompany" placeholder="例如：某某科技有限公司" maxlength="100">
+                        </div>
+                        <div>
+                            <label class="emp-label">材料份数 *</label>
+                            <input class="emp-input" id="empFCount" type="number" min="1" max="99999" value="1">
+                        </div>
+                        <div class="emp-full">
+                            <label class="emp-label">相关链接（选填，每行一条 http:// 或 https:// 链接，最多 20 条）</label>
+                            <textarea class="emp-textarea" id="empFLinks" placeholder="如果材料已放在网盘、表单或企业系统里，可把链接粘贴到这里"></textarea>
+                        </div>
+                        <div class="emp-full">
+                            <label class="emp-label">备注（选填）</label>
+                            <textarea class="emp-textarea" id="empFRemark" placeholder="补充说明材料情况，例如：已签三方待盖章回传"></textarea>
+                        </div>
+                        <div class="emp-full">
+                            <label class="emp-label">上传材料截图 / 照片（选填，与链接至少填一项）</label>
+                            <div class="emp-drop" id="empDropZone" onclick="document.getElementById('empFileInput').click()">
+                                <input type="file" id="empFileInput" accept="image/*" multiple style="display:none;" onchange="empFilesPicked(this.files)">
+                                <div style="font-size:24px;margin-bottom:6px;">🖼️</div>
+                                <div style="font-size:14px;font-weight:600;color:#334155;">点击选择图片，或把图片拖到这里</div>
+                                <div style="font-size:12px;color:#64748b;margin-top:5px;">支持 JPG / PNG / 截图等常见图片；最多 9 张，每张原图不超过 12MB</div>
+                            </div>
+                            <div class="emp-previews" id="empSelectedPreviews"></div>
+                            <div class="emp-actions" style="margin-top:12px;">
+                                <button class="emp-btn primary" id="empSubmitBtn" onclick="empSubmitForm()">提交上报</button>
+                                <button class="emp-btn gray" onclick="empResetForm()">清空重填</button>
+                                <span id="empCompressHint" style="font-size:12px;color:#64748b;"></span>
+                            </div>
+                            <div class="emp-progress" id="empUploadProgress"><div></div></div>
+                            <div class="emp-msg" id="empSubmitMsg"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 我的上报 -->
+            <div id="empViewMine" style="display:none;">
+                <div class="emp-card">
+                    <div class="emp-card-title">我上报过的材料</div>
+                    <div class="emp-card-sub">可以查看自己的转存进度、审核结果和历史图片；转存失败时原图还在服务器上，可点「重新转存」。</div>
+                    <div class="emp-actions" style="margin-bottom:12px;">
+                        <input class="emp-input" style="max-width:220px;" id="empM_FMajor" placeholder="按专业筛选">
+                        <select class="emp-select" style="max-width:190px;" id="empM_Sync">
+                            <option value="">全部云端状态</option>
+                            <option value="synced">已存入WPS</option>
+                            <option value="pending">待转存到WPS</option>
+                            <option value="failed">转存失败待重试</option>
+                        </select>
+                        <button class="emp-btn" onclick="empLoadMine(1)">查询</button>
+                    </div>
+                    <div id="empMineList" class="emp-table-wrap">加载中…</div>
+                    <div class="emp-pager" id="empMinePager"></div>
+                </div>
+            </div>
+
+            <!-- 管理员全部台账 -->
+            <div id="empViewAdmin" style="display:none;">
+                <div id="empAdminNonOwnerTip" class="emp-card" style="display:none;padding:12px 16px;font-size:13px;color:#475569;">图片存到哪个 WPS 云盘由周新越的账号统一设置；其他管理员可以正常查台账、看图片、审核和导出 Excel。</div>
+                <div class="emp-stats" id="empAdminStats">
+                    <div class="emp-stat"><div class="v" id="empStCount">0</div><div class="t">筛选范围内上报条数</div></div>
+                    <div class="emp-stat"><div class="v" id="empStItems">0</div><div class="t">材料份数合计</div></div>
+                    <div class="emp-stat"><div class="v" id="empStSynced" style="color:#16a34a;">0</div><div class="t">已确认存入 WPS</div></div>
+                    <div class="emp-stat"><div class="v" id="empStPending" style="color:#d97706;">0</div><div class="t">待转存或转存失败</div></div>
+                </div>
+                <div class="emp-card">
+                    <div class="emp-card-title">按条件查找</div>
+                    <div class="emp-filters">
+                        <div><span class="mini-label">关键词（姓名/账号/单位/备注）</span><input class="emp-input" id="empAF_Q" placeholder="搜索填报人或企业"></div>
+                        <div><span class="mini-label">专业</span><input class="emp-input" id="empAF_Major" list="empAdminMajorList" placeholder="全部专业"><datalist id="empAdminMajorList"></datalist></div>
+                        <div><span class="mini-label">材料类别</span><input class="emp-input" id="empAF_Category" list="empAdminCatList" placeholder="全部类别"><datalist id="empAdminCatList"></datalist></div>
+                        <div><span class="mini-label">审核状态</span><select class="emp-select" id="empAF_Review"><option value="">全部审核状态</option><option value="已提交">已提交</option><option value="已审核">已审核</option><option value="已退回">已退回</option></select></div>
+                        <div><span class="mini-label">上传开始日期</span><input class="emp-input" type="date" id="empAF_From"></div>
+                        <div><span class="mini-label">上传结束日期</span><input class="emp-input" type="date" id="empAF_To"></div>
+                        <div><span class="mini-label">云端转存状态</span><select class="emp-select" id="empAF_Sync"><option value="">全部云端状态</option><option value="synced">已存入WPS</option><option value="pending">待转存到WPS</option><option value="failed">转存失败待重试</option><option value="syncing">正在转存到WPS</option></select></div>
+                        <div class="emp-actions"><button class="emp-btn primary" onclick="empLoadAdmin(1)">查询统计</button><button class="emp-btn gray" onclick="empResetAdminFilter()">重置</button><button class="emp-btn green" id="empExportBtn" onclick="empExportExcel()">导出 Excel</button></div>
+                    </div>
+                </div>
+                <div class="emp-summary-grid" id="empSummaryBlocks"></div>
+                <div class="emp-card">
+                    <div class="emp-card-title">谁上报了什么材料</div>
+                    <div class="emp-card-sub">点击「详情」可看原图、链接、审核和重试；点上方专业或填报人卡片可快速过滤。</div>
+                    <div id="empAdminList" class="emp-table-wrap">加载中…</div>
+                    <div class="emp-pager" id="empAdminPager"></div>
+                </div>
+            </div>
+
+            <!-- 周新越专属 WPS 设置 -->
+            <div id="empViewWps" style="display:none;">
+                <div class="emp-card" style="max-width:1000px;">
+                    <div class="emp-card-title">WPS 云端归档设置（仅周新越本人可见）</div>
+                    <div class="emp-card-sub">脚本令牌只保存在这台服务器的配置表里，页面不会把已保存的令牌明文回显出来。第一次填好后点「保存设置并测试连接」。</div>
+                    <div class="emp-grid-form">
+                        <div class="emp-full">
+                            <label class="emp-label">脚本 Webhook 地址</label>
+                            <input class="emp-input" id="empW_Webhook" placeholder="https://www.kdocs.cn/api/v3/ide/file/.../script/.../sync_task">
+                        </div>
+                        <div>
+                            <label class="emp-label">脚本令牌（AirScript-Token）</label>
+                            <input class="emp-input" type="password" id="empW_Token" placeholder="输入 WPS 里创建的脚本令牌" autocomplete="off">
+                            <div id="empW_TokenHint" style="font-size:12px;color:#64748b;margin-top:5px;"></div>
+                        </div>
+                        <div>
+                            <label class="emp-label">WPS 里存放的数据表名称</label>
+                            <input class="emp-input" id="empW_Sheet" value="就业材料上报" maxlength="40">
+                            <div style="font-size:12px;color:#64748b;margin-top:5px;">不用手动建表头，测试连接时会自动创建并补齐字段。</div>
+                        </div>
+                        <div class="emp-full">
+                            <label style="font-size:14px;color:#1e293b;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="empW_Enabled"> 开启自动把新上报图片转存到 WPS（转存成功后自动清理服务器原图）</label>
+                        </div>
+                    </div>
+                    <div class="emp-actions" style="margin-top:16px;">
+                        <button class="emp-btn primary" id="empW_SaveBtn" onclick="empSaveWps(false)">保存设置</button>
+                        <button class="emp-btn green" id="empW_TestBtn" onclick="empSaveWps(true)">保存设置并测试连接</button>
+                        <button class="emp-btn" onclick="empCopyScript()">复制 WPS 同步脚本</button>
+                        <button class="emp-btn gray" onclick="empDownloadScript()">下载脚本文件 (.js)</button>
+                    </div>
+                    <div class="emp-msg" id="empW_Msg"></div>
+                    <div class="emp-guide" style="margin-top:18px;">
+                        <div style="font-weight:700;color:#1e293b;">第一次配置，照着这 6 步做就行（约 5 分钟，不用买任何云产品）</div>
+                        <ol>
+                            <li>在电脑浏览器登录你自己的 <b>WPS / 金山文档</b>，新建一个 <b>「多维表格」</b>（不是普通在线 Excel）。</li>
+                            <li>点顶部 <code>更多 → 脚本 → AirScript脚本</code>，新建一个脚本。脚本环境选 <b>AirScript 1.0</b>，不要选 2.0（WPS 官方论坛已反馈 2.0 上传图片附件有缺陷）。</li>
+                            <li>点本页上方 <b>「复制 WPS 同步脚本」</b>，把代码全部粘贴进编辑器并保存。不用手动建表，第一次连接成功会自动建好「就业材料上报」表。</li>
+                            <li>保存后在左侧脚本名字上点右键 → <code>复制脚本 webhook</code>，粘贴到上面的 Webhook 地址框。</li>
+                            <li>点脚本编辑器上方的 <b>「脚本令牌」</b>（钥匙/令牌图标）→ 创建脚本令牌 → 立即复制（关闭后不再完整显示），粘贴到上面的令牌框。<br><span style="color:#b45309;">提醒：脚本令牌有有效期，临近到期时在 WPS 令牌页面点「延期」即可；若已过期失效，重新生成一个新令牌回来替换保存。</span></li>
+                            <li>回到本页点 <b>「保存设置并测试连接」</b>。看到绿色“连接成功”就完成了；以前传过但还在待转存的图片会由后台自动接着传。</li>
+                        </ol>
+                    </div>
+                    <div class="emp-guide" style="margin-top:12px;background:#fffbeb;border-color:#fde68a;">
+                        <div style="font-weight:700;color:#92400e;">日常会怎么省服务器空间？</div>
+                        <div style="font-size:13px;color:#78350f;line-height:1.8;margin-top:5px;">① 图片刚传上来时先放在服务器待转存区；② 确认 WPS 返回的记录号和附件张数都对得上后，才删服务器原图；③ 服务器保留文字记录和小缩略图约 30 天，之后查看大图时由服务器实时从 WPS 取回；④ 如果 WPS 网络抖动或上传失败，原图不动，系统按 1/3/10/30/60 分钟自动重试，也可以手动立即重试。</div>
                     </div>
                 </div>
             </div>
@@ -1486,6 +1739,31 @@
         </div>
     </div>
 
+    <!-- 就业材料详情弹窗：正文单独滚动，底部按钮固定 -->
+    <div class="emp-modal-mask" id="empDetailModal" onclick="if(event.target===this) empCloseDetail()">
+        <div class="emp-modal-box">
+            <div class="emp-modal-head">
+                <div style="font-size:16px;font-weight:700;color:#1e293b;" id="empDetailTitle">上报详情</div>
+                <button class="emp-btn gray sm" onclick="empCloseDetail()">✕ 关闭</button>
+            </div>
+            <div class="emp-modal-body" id="empDetailBody">加载中…</div>
+            <div class="emp-modal-foot" id="empDetailFoot">
+                <button class="emp-btn gray" onclick="empCloseDetail()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 原图查看浮层 -->
+    <div class="emp-modal-mask" id="empFullImgModal" style="z-index:10001;background:rgba(15,23,42,.88);" onclick="if(event.target===this) empCloseFullImg()">
+        <div style="background:#fff;border-radius:12px;padding:12px;max-width:94vw;max-height:92vh;display:flex;flex-direction:column;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span id="empFullImgName" style="font-size:13px;color:#334155;font-weight:600;">材料原图</span>
+                <button class="emp-btn gray sm" onclick="empCloseFullImg()">关闭原图</button>
+            </div>
+            <div style="overflow:auto;text-align:center;min-height:120px;"><img id="empFullImgEl" alt="材料原图" style="max-width:88vw;max-height:80vh;width:auto;height:auto;object-fit:contain;"></div>
+        </div>
+    </div>
+
     <div class="toast" id="toast"></div>
 
     <script>
@@ -1688,6 +1966,10 @@
                 showToast('这个页面只有周新越本人的管理员账号可以打开');
                 return;
             }
+            if (id === 'page-employment' && user.role === 'class_admin') {
+                showToast('当前学委工作台不开放就业材料板块');
+                return;
+            }
             document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
             document.getElementById(id).classList.add('active');
             document.querySelectorAll('.nav-item, .dropdown-item').forEach(b=>b.classList.remove('active'));
@@ -1697,6 +1979,7 @@
             if (id==='page-records') loadAllRecords();
             if (id==='page-users') loadUsers();
             if (id==='page-data-admin') loadDataHealth();
+            if (id==='page-employment') empInitPage();
             if (id==='page-activities') loadActivities();
             if (id==='page-attendance') loadAttendance();
             if (id==='page-skills') loadSkills();
@@ -4969,7 +5252,553 @@
         if (_ff) _ff.value = 'all';
 
         if (isTutor) { switchPage('page-tutor-home', null); } else { loadCabinets().then(loadMaterials); }
-    </script>
+    
+        // ==================== 就业材料上报 + WPS 云端归档 ====================
+        const empState = {
+            tab: 'submit', meta: null, pageAdmin: 1, pageMine: 1, pageSize: 15,
+            lastMine: null, lastAdmin: null, selected: [], detail: null, detailId: '',
+            wpsScript: '', fullImgUrl: '', loadingSelected: false
+        };
+        const empImgCache = new Map();
+
+        function empEsc(v) {
+            return String(v === undefined || v === null ? '' : v)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function empIsAdmin() { return user && user.role === 'admin'; }
+
+        async function empApi(path, opts) {
+            opts = opts || {};
+            const headers = { 'Authorization': 'Bearer ' + token };
+            let body = opts.body;
+            if (opts.json !== undefined) {
+                headers['Content-Type'] = 'application/json';
+                body = JSON.stringify(opts.json);
+            }
+            const res = await fetch(path, { method: opts.method || 'GET', headers: headers, body: body });
+            if (opts.blob) {
+                if (!res.ok) {
+                    let msg = '下载失败（HTTP ' + res.status + '）';
+                    try { const j = await res.json(); if (j.detail) msg = j.detail; } catch (e) {}
+                    throw new Error(msg);
+                }
+                return await res.blob();
+            }
+            let data = {};
+            try { data = await res.json(); } catch (e) {}
+            if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : ('请求失败（HTTP ' + res.status + '）'));
+            return data;
+        }
+
+        function empSyncBadge(st, text) {
+            const cls = st === 'synced' ? 'emp-b-green' : (st === 'failed' ? 'emp-b-red' : (st === 'syncing' ? 'emp-b-blue' : 'emp-b-amber'));
+            return '<span class="emp-badges ' + cls + '">' + empEsc(text || st) + '</span>';
+        }
+        function empReviewBadge(st) {
+            const cls = st === '已审核' ? 'emp-b-green' : (st === '已退回' ? 'emp-b-red' : 'emp-b-gray');
+            return '<span class="emp-badges ' + cls + '">' + empEsc(st || '已提交') + '</span>';
+        }
+        function empPagerHtml(prefix, page, pageSize, total, fnName) {
+            const pages = Math.max(1, Math.ceil((total || 0) / pageSize));
+            return '<span>共 ' + (total || 0) + ' 条，第 ' + page + ' / ' + pages + ' 页</span>' +
+                '<div class="emp-actions">' +
+                '<button class="emp-btn gray sm" ' + (page <= 1 ? 'disabled' : '') + ' onclick="' + fnName + '(' + (page - 1) + ')">上一页</button>' +
+                '<button class="emp-btn gray sm" ' + (page >= pages ? 'disabled' : '') + ' onclick="' + fnName + '(' + (page + 1) + ')">下一页</button></div>';
+        }
+
+        async function empInitPage() {
+            try {
+                empState.meta = await empApi('/api/employment/meta');
+                const meta = empState.meta;
+                document.getElementById('empTabAdmin').style.display = empIsAdmin() ? '' : 'none';
+                document.getElementById('empTabWps').style.display = meta.can_config_wps ? '' : 'none';
+                document.getElementById('empAdminNonOwnerTip').style.display = (empIsAdmin() && !meta.can_config_wps) ? '' : 'none';
+                const badge = document.getElementById('empCloudBadge');
+                if (meta.wps_enabled) {
+                    badge.className = 'emp-badges emp-b-green';
+                    badge.textContent = 'WPS 云端归档已开启';
+                } else if (meta.wps_configured) {
+                    badge.className = 'emp-badges emp-b-amber';
+                    badge.textContent = 'WPS 已填好但自动转存暂停';
+                } else {
+                    badge.className = 'emp-badges emp-b-amber';
+                    badge.textContent = '图片暂存服务器 · 待配置 WPS';
+                }
+                empFillDatalist('empMajorList', meta.major_suggestions || []);
+                empFillDatalist('empCatList', meta.category_suggestions || []);
+                if (!document.getElementById('empFMajor').value && user.major) document.getElementById('empFMajor').value = user.major;
+                empBindDropZone();
+                if (empState.tab === 'wps' && !meta.can_config_wps) empState.tab = 'submit';
+                empSwitchTab(empState.tab);
+            } catch (e) {
+                showToast('就业板块加载失败：' + e.message);
+            }
+        }
+
+        function empFillDatalist(id, arr) {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = (arr || []).map(v => '<option value="' + empEsc(v) + '"></option>').join('');
+        }
+
+        function empSwitchTab(tab) {
+            if (user && user.role === 'class_admin') { showToast('当前学委工作台不开放就业材料板块'); return; }
+            if (tab === 'wps' && !(empState.meta && empState.meta.can_config_wps)) { showToast('WPS 云端设置只有周新越本人可以修改'); return; }
+            if (tab === 'admin' && !empIsAdmin()) tab = 'mine';
+            empState.tab = tab;
+            const map = { submit: 'empViewSubmit', mine: 'empViewMine', admin: 'empViewAdmin', wps: 'empViewWps' };
+            const btnMap = { submit: 'empTabSubmit', mine: 'empTabMine', admin: 'empTabAdmin', wps: 'empTabWps' };
+            Object.keys(map).forEach(k => {
+                document.getElementById(map[k]).style.display = k === tab ? '' : 'none';
+                const b = document.getElementById(btnMap[k]);
+                if (b) b.classList.toggle('active', k === tab);
+            });
+            if (tab === 'mine') empLoadMine(empState.pageMine);
+            if (tab === 'admin') empLoadAdmin(empState.pageAdmin);
+            if (tab === 'wps') empLoadWpsCfg();
+        }
+
+        let empDropBound = false;
+        function empBindDropZone() {
+            if (empDropBound) return;
+            empDropBound = true;
+            const z = document.getElementById('empDropZone');
+            z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('dragover'); });
+            z.addEventListener('dragleave', () => z.classList.remove('dragover'));
+            z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('dragover'); empFilesPicked(e.dataTransfer.files); });
+        }
+
+        function empCompressImage(file) {
+            return new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            const maxSide = 1920;
+                            let w = img.width || 1, h = img.height || 1;
+                            const scale = Math.min(1, maxSide / Math.max(w, h));
+                            w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale));
+                            const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+                            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+                            cv.toBlob(b => {
+                                if (!b) return resolve({ blob: file, name: file.name, preview: URL.createObjectURL(file), origSize: file.size });
+                                resolve({ blob: b, name: (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg', preview: URL.createObjectURL(b), origSize: file.size });
+                            }, 'image/jpeg', 0.84);
+                        } catch (e) {
+                            resolve({ blob: file, name: file.name, preview: URL.createObjectURL(file), origSize: file.size });
+                        }
+                    };
+                    img.onerror = () => resolve(null);
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function empFilesPicked(fileList) {
+            const files = Array.from(fileList || []);
+            document.getElementById('empFileInput').value = '';
+            if (!files.length) return;
+            const room = Math.max(0, 9 - empState.selected.length);
+            if (files.length > room) showToast('一次最多上传 9 张图片，已只取前 ' + room + ' 张');
+            const take = files.slice(0, room);
+            const tooBig = take.find(f => f.size > 12 * 1024 * 1024);
+            if (tooBig) { showToast('图片「' + tooBig.name + '」超过 12MB，请先压缩后再传'); return; }
+            const hint = document.getElementById('empCompressHint');
+            empState.loadingSelected = true;
+            hint.textContent = '正在压缩图片，准备预览…';
+            for (const f of take) {
+                const item = await empCompressImage(f);
+                if (item) empState.selected.push(item);
+            }
+            empState.loadingSelected = false;
+            hint.textContent = empState.selected.length ? '已选 ' + empState.selected.length + ' 张，已自动压小，原图清晰度足够审核查看' : '';
+            empRenderSelected();
+        }
+
+        function empRenderSelected() {
+            document.getElementById('empSelectedPreviews').innerHTML = empState.selected.map((it, idx) =>
+                '<div class="emp-pitem"><img src="' + it.preview + '" alt="预览"><button class="rm" title="移除" onclick="empRemoveSelected(' + idx + ')">×</button><div class="nm" title="' + empEsc(it.name) + '">' + empEsc(it.name) + '</div></div>'
+            ).join('');
+        }
+        function empRemoveSelected(idx) {
+            const item = empState.selected[idx];
+            if (item && item.preview) URL.revokeObjectURL(item.preview);
+            empState.selected.splice(idx, 1);
+            document.getElementById('empCompressHint').textContent = empState.selected.length ? '已选 ' + empState.selected.length + ' 张' : '';
+            empRenderSelected();
+        }
+        function empResetForm() {
+            empState.selected.forEach(it => { if (it.preview) URL.revokeObjectURL(it.preview); });
+            empState.selected = [];
+            ['empFCategory', 'empFCompany', 'empFLinks', 'empFRemark'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('empFCount').value = 1;
+            const m = document.getElementById('empSubmitMsg'); m.className = 'emp-msg'; m.style.display = 'none';
+            document.getElementById('empCompressHint').textContent = '';
+            empRenderSelected();
+        }
+
+        async function empSubmitForm() {
+            if (empState.loadingSelected) { showToast('图片还在压缩，请稍等几秒再提交'); return; }
+            const major = document.getElementById('empFMajor').value.trim();
+            const category = document.getElementById('empFCategory').value.trim();
+            const links = document.getElementById('empFLinks').value.trim();
+            const itemCount = parseInt(document.getElementById('empFCount').value || '1', 10) || 1;
+            const msgEl = document.getElementById('empSubmitMsg');
+            msgEl.style.display = 'none';
+            if (!major || !category) { showToast('专业和材料类别都要填写'); return; }
+            if (!empState.selected.length && !links) { showToast('请至少上传一张图片，或填写一条材料链接'); return; }
+            const fd = new FormData();
+            fd.append('major', major); fd.append('category', category);
+            fd.append('company_name', document.getElementById('empFCompany').value.trim());
+            fd.append('item_count', String(itemCount));
+            fd.append('links', links); fd.append('remark', document.getElementById('empFRemark').value.trim());
+            empState.selected.forEach(it => fd.append('files', it.blob, it.name));
+
+            const btn = document.getElementById('empSubmitBtn');
+            const barWrap = document.getElementById('empUploadProgress');
+            const bar = barWrap.querySelector('div');
+            btn.disabled = true; btn.textContent = '正在提交…'; barWrap.style.display = 'block'; bar.style.width = '8%';
+            try {
+                const res = await new Promise((resolve, reject) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', '/api/employment/submissions');
+                    xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+                    xhr.timeout = 300000;
+                    xhr.upload.onprogress = e => { if (e.lengthComputable) bar.style.width = Math.max(8, Math.round(e.loaded / e.total * 92)) + '%'; };
+                    xhr.onload = () => {
+                        let j = {}; try { j = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+                        if (xhr.status >= 200 && xhr.status < 300) resolve(j); else reject(new Error(j.detail || ('上传失败 HTTP ' + xhr.status)));
+                    };
+                    xhr.onerror = () => reject(new Error('网络连接失败，请检查网络后重试'));
+                    xhr.ontimeout = () => reject(new Error('上传超时，请检查网络后重试'));
+                    xhr.send(fd);
+                });
+                bar.style.width = '100%';
+                msgEl.className = 'emp-msg ok'; msgEl.style.display = 'block'; msgEl.textContent = res.message || '上报成功！';
+                empResetForm();
+                msgEl.textContent = res.message || '上报成功！'; msgEl.className = 'emp-msg ok'; msgEl.style.display = 'block';
+                if (empState.meta) empState.meta.wps_enabled = !!(res.wps_queued || empState.meta.wps_enabled);
+                setTimeout(() => empSwitchTab(empIsAdmin() ? 'mine' : 'mine'), 650);
+            } catch (e) {
+                msgEl.className = 'emp-msg err'; msgEl.style.display = 'block'; msgEl.textContent = e.message;
+            } finally {
+                btn.disabled = false; btn.textContent = '提交上报';
+                setTimeout(() => { barWrap.style.display = 'none'; bar.style.width = '0'; }, 800);
+            }
+        }
+
+        function empThumbsHtml(imgs, moreCount) {
+            let html = '<div class="emp-thumbs">';
+            (imgs || []).slice(0, 4).forEach(im => {
+                html += '<img data-emp-img="' + empEsc(im.thumb_api || ('/api/employment/images/' + im.id + '/file?thumb=1')) + '" alt="缩略图" onclick="empViewFullImg(\'' + empEsc(im.id) + '\')">';
+            });
+            if (moreCount > 4) html += '<div class="emp-more-img">+' + (moreCount - 4) + '</div>';
+            html += '</div>';
+            return html;
+        }
+
+        function empMyRowHtml(r) {
+            const imgs = r.images || [];
+            const review = r.review_status === '已退回' && r.review_note ? '<div style="font-size:11px;color:#dc2626;margin-top:4px;">退回说明：' + empEsc(r.review_note) + '</div>' : '';
+            const canRetry = r.wps_sync_status === 'pending' || r.wps_sync_status === 'failed';
+            return '<tr>' +
+                '<td style="white-space:nowrap;">' + empEsc((r.created_at || '').slice(0, 16)) + '</td>' +
+                '<td><b>' + empEsc(r.category) + '</b><div style="font-size:12px;color:#64748b;">' + empEsc(r.major) + '</div></td>' +
+                '<td>' + empEsc(r.company_name || '—') + '<div style="font-size:12px;color:#64748b;">' + (r.item_count || 0) + ' 份 · ' + (r.image_count || 0) + ' 图</div></td>' +
+                '<td>' + (imgs.length ? empThumbsHtml(imgs, r.image_count || imgs.length) : '<span style="color:#94a3b8;">链接材料</span>') + '</td>' +
+                '<td>' + empSyncBadge(r.wps_sync_status, r.wps_status_text) + review + '</td>' +
+                '<td>' + empReviewBadge(r.review_status) + '</td>' +
+                '<td><div class="emp-actions"><button class="emp-btn gray sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\')">详情</button>' +
+                (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重新转存</button>' : '') + '</div></td></tr>';
+        }
+
+        async function empLoadMine(page) {
+            empState.pageMine = Math.max(1, page || 1);
+            const box = document.getElementById('empMineList');
+            box.textContent = '加载中…';
+            try {
+                const qs = new URLSearchParams({ page: String(empState.pageMine), page_size: '20', major: document.getElementById('empM_FMajor').value.trim(), sync_status: document.getElementById('empM_Sync').value });
+                const data = await empApi('/api/employment/my?' + qs.toString());
+                empState.lastMine = data;
+                if (!data.items.length) box.innerHTML = '<div style="text-align:center;padding:34px;color:#94a3b8;">还没有符合条件的上报记录，去「上报材料」提交第一条吧</div>';
+                else box.innerHTML = '<table class="emp-table"><thead><tr><th>上传时间</th><th>材料类别 / 专业</th><th>单位与数量</th><th>截图预览</th><th>云端状态</th><th>审核状态</th><th>操作</th></tr></thead><tbody>' + data.items.map(empMyRowHtml).join('') + '</tbody></table>';
+                document.getElementById('empMinePager').innerHTML = empPagerHtml('mine', data.page, data.page_size, data.total, 'empLoadMine');
+                empHydrateImgs(box);
+            } catch (e) {
+                box.innerHTML = '<div style="padding:20px;color:#dc2626;">加载失败：' + empEsc(e.message) + '</div>';
+            }
+        }
+
+        function empAdminQuery(page) {
+            return new URLSearchParams({
+                page: String(page || 1), page_size: String(empState.pageSize),
+                q: document.getElementById('empAF_Q').value.trim(),
+                major: document.getElementById('empAF_Major').value.trim(),
+                category: document.getElementById('empAF_Category').value.trim(),
+                date_from: document.getElementById('empAF_From').value,
+                date_to: document.getElementById('empAF_To').value,
+                sync_status: document.getElementById('empAF_Sync').value,
+                review_status: document.getElementById('empAF_Review').value
+            });
+        }
+        function empResetAdminFilter() {
+            ['empAF_Q', 'empAF_Major', 'empAF_Category', 'empAF_From', 'empAF_To'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('empAF_Sync').value = ''; document.getElementById('empAF_Review').value = '';
+            empLoadAdmin(1);
+        }
+        function empFilterSummary(type, idx) {
+            const d = empState.lastAdmin;
+            if (!d) return;
+            if (type === 'major' && d.by_major[idx]) { document.getElementById('empAF_Major').value = d.by_major[idx].major; }
+            if (type === 'cat' && d.by_category[idx]) { document.getElementById('empAF_Category').value = d.by_category[idx].category; }
+            if (type === 'user' && d.by_uploader[idx]) { document.getElementById('empAF_Q').value = d.by_uploader[idx].uploader_name; }
+            empLoadAdmin(1);
+        }
+        function empRenderSummary(data) {
+            const mj = (data.by_major || []).slice(0, 8).map((r, i) => '<div class="emp-mini-row" onclick="empFilterSummary(\'major\',' + i + ')"><span>🎓 ' + empEsc(r.major) + '</span><span><b>' + r.count + '</b> 次 / ' + r.item_sum + ' 份</span></div>').join('') || '<div style="padding:16px;color:#94a3b8;font-size:12px;">暂无专业数据</div>';
+            const users = (data.by_uploader || []).slice(0, 8).map((r, i) => '<div class="emp-mini-row" onclick="empFilterSummary(\'user\',' + i + ')"><span>👤 <b>' + empEsc(r.uploader_name) + '</b> · ' + empEsc(r.major) + '<div style="color:#94a3b8;font-size:11px;margin-top:2px;">最近 ' + empEsc((r.last_at || '').slice(0, 16)) + '</div></span><span>' + r.count + ' 次 / ' + r.item_sum + ' 份</span></div>').join('') || '<div style="padding:16px;color:#94a3b8;font-size:12px;">暂无上报人数据</div>';
+            document.getElementById('empSummaryBlocks').innerHTML =
+                '<div class="emp-card" style="margin-bottom:0;padding:16px;"><div class="emp-card-title" style="font-size:14px;">按专业看上报情况（点一下可筛选）</div>' + mj + '</div>' +
+                '<div class="emp-card" style="margin-bottom:0;padding:16px;"><div class="emp-card-title" style="font-size:14px;">最近哪些人上报了哪些专业（点一下查这个人）</div>' + users + '</div>';
+        }
+
+        async function empLoadAdmin(page) {
+            empState.pageAdmin = Math.max(1, page || 1);
+            const box = document.getElementById('empAdminList');
+            box.textContent = '加载中…';
+            try {
+                const qs = empAdminQuery(empState.pageAdmin);
+                const data = await empApi('/api/employment/admin/list?' + qs.toString());
+                empState.lastAdmin = data;
+                document.getElementById('empStCount').textContent = data.stats.count;
+                document.getElementById('empStItems').textContent = data.stats.item_sum;
+                document.getElementById('empStSynced').textContent = data.stats.synced;
+                document.getElementById('empStPending').textContent = data.stats.pending_or_failed;
+                empFillDatalist('empAdminMajorList', data.majors || []);
+                empFillDatalist('empAdminCatList', data.categories || []);
+                empRenderSummary(data);
+                if (!data.items.length) box.innerHTML = '<div style="text-align:center;padding:36px;color:#94a3b8;">当前筛选条件下还没有上报记录</div>';
+                else {
+                    box.innerHTML = '<table class="emp-table"><thead><tr><th>上传时间</th><th>谁上报的</th><th>专业 / 材料类别</th><th>数量</th><th>截图</th><th>审核状态</th><th>云端状态</th><th>操作</th></tr></thead><tbody>' +
+                        data.items.map(r => {
+                            const canRetry = r.wps_sync_status === 'pending' || r.wps_sync_status === 'failed';
+                            return '<tr><td style="white-space:nowrap;">' + empEsc((r.created_at || '').slice(0, 16)) + '</td>' +
+                                '<td><b>' + empEsc(r.uploader_name) + '</b><div style="font-size:11px;color:#64748b;">' + empEsc(r.uploader_username) + (r.department ? ' · ' + empEsc(r.department) : '') + '</div></td>' +
+                                '<td>' + empEsc(r.major) + '<div style="font-size:12px;color:#475569;">' + empEsc(r.category) + '</div></td>' +
+                                '<td style="white-space:nowrap;">' + r.item_count + ' 份<br><span style="color:#64748b;font-size:12px;">' + (r.image_count || 0) + ' 图</span></td>' +
+                                '<td>' + (r.thumbs && r.thumbs.length ? empThumbsHtml(r.thumbs, r.image_count || 0) : '<span style="color:#94a3b8;">链接</span>') + '</td>' +
+                                '<td>' + empReviewBadge(r.review_status) + '</td>' +
+                                '<td title="' + empEsc(r.wps_sync_message || '') + '">' + empSyncBadge(r.wps_sync_status, r.wps_status_text) + '</td>' +
+                                '<td><div class="emp-actions"><button class="emp-btn gray sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\')">详情 / 审核</button>' +
+                                (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重试</button>' : '') + '</div></td></tr>';
+                        }).join('') + '</tbody></table>';
+                }
+                document.getElementById('empAdminPager').innerHTML = empPagerHtml('admin', data.page, data.page_size, data.total, 'empLoadAdmin');
+                empHydrateImgs(box);
+            } catch (e) {
+                box.innerHTML = '<div style="padding:20px;color:#dc2626;">加载失败：' + empEsc(e.message) + '</div>';
+            }
+        }
+
+        async function empExportExcel() {
+            const btn = document.getElementById('empExportBtn');
+            btn.disabled = true; btn.textContent = '正在导出…';
+            try {
+                const qs = empAdminQuery(1); qs.delete('page'); qs.delete('page_size');
+                const blob = await empApi('/api/employment/admin/export?' + qs.toString(), { blob: true });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = '就业材料上报_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                showToast('Excel 已开始下载');
+            } catch (e) { showToast('导出失败：' + e.message); }
+            finally { btn.disabled = false; btn.textContent = '导出 Excel'; }
+        }
+
+        async function empRetrySync(id, btn) {
+            if (btn) { btn.disabled = true; btn.textContent = '转存中…'; }
+            try {
+                const r = await empApi('/api/employment/submissions/' + encodeURIComponent(id) + '/sync', { method: 'POST' });
+                showToast(r.message || '已成功存入 WPS');
+                if (empState.tab === 'mine') empLoadMine(empState.pageMine);
+                if (empState.tab === 'admin') empLoadAdmin(empState.pageAdmin);
+                if (empState.detailId === id && document.getElementById('empDetailModal').style.display === 'flex') empOpenDetail(id);
+            } catch (e) {
+                showToast('还没转存成功：' + e.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '重新转存'; }
+            }
+        }
+
+        async function empOpenDetail(id) {
+            empState.detailId = id;
+            const modal = document.getElementById('empDetailModal');
+            modal.style.display = 'flex';
+            document.getElementById('empDetailBody').textContent = '正在加载详情…';
+            try {
+                const d = await empApi('/api/employment/submissions/' + encodeURIComponent(id));
+                empState.detail = d;
+                document.getElementById('empDetailTitle').textContent = '上报详情 · ' + d.category;
+                const links = (d.links_list || []).map(u => '<div style="margin-top:4px;"><a href="' + empEsc(u) + '" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:none;word-break:break-all;">' + empEsc(u) + ' ↗</a></div>').join('') || '—';
+                let html = '<div class="emp-kv">' +
+                    '<div><b>填报人：</b>' + empEsc(d.uploader_name) + '（' + empEsc(d.uploader_username) + '）</div>' +
+                    '<div><b>上传时间：</b>' + empEsc(d.created_at) + '</div>' +
+                    '<div><b>专业：</b>' + empEsc(d.major) + '</div>' +
+                    '<div><b>材料类别：</b>' + empEsc(d.category) + '</div>' +
+                    '<div><b>企业/单位：</b>' + empEsc(d.company_name || '—') + '</div>' +
+                    '<div><b>材料份数 / 图片数：</b>' + (d.item_count || 0) + ' 份 / ' + (d.image_count || 0) + ' 张</div>' +
+                    '<div><b>审核状态：</b>' + empEsc(d.review_status) + (d.review_note ? '（' + empEsc(d.review_note) + '）' : '') + '</div>' +
+                    '<div><b>云端存储：</b>' + empEsc(d.wps_status_text) + '</div>' +
+                    '<div class="emp-full" style="grid-column:1/-1;"><b>转存说明：</b>' + empEsc(d.wps_sync_message || '—') + '</div>' +
+                    '<div style="grid-column:1/-1;"><b>备注：</b>' + empEsc(d.remark || '—') + '</div>' +
+                    '<div style="grid-column:1/-1;"><b>材料链接：</b>' + links + '</div>' +
+                    '</div>';
+                if (d.images && d.images.length) {
+                    html += '<div style="font-weight:700;font-size:14px;margin-top:8px;">材料图片（点击看清晰大图）</div><div class="emp-detail-imgs">' +
+                        d.images.map(im => '<div class="im-card" onclick="empViewFullImg(\'' + empEsc(im.id) + '\')"><img data-emp-img="' + empEsc(im.thumb_api || im.full_api) + '" alt="截图"><div class="cap" title="' + empEsc(im.name) + '">' + empEsc(im.name) + '</div></div>').join('') + '</div>';
+                }
+                if (d.can_review) {
+                    html += '<div class="emp-card" style="margin:16px 0 0;background:#f8faff;padding:14px;">' +
+                        '<div class="emp-label">管理员审核（保存后填报人能在「我的上报」看到）</div>' +
+                        '<div class="emp-actions"><select class="emp-select" style="max-width:150px;" id="empRevStatus">' +
+                        ['已提交', '已审核', '已退回'].map(s => '<option value="' + s + '" ' + (d.review_status === s ? 'selected' : '') + '>' + s + '</option>').join('') +
+                        '</select><input class="emp-input" id="empRevNote" placeholder="审核说明（例如：材料齐全 / 退回补章）" value="' + empEsc(d.review_note || '') + '" style="flex:1;min-width:220px;"><button class="emp-btn primary" onclick="empSaveReview()">保存审核结果</button></div></div>';
+                }
+                document.getElementById('empDetailBody').innerHTML = html;
+                const canRetry = d.can_sync && (d.wps_sync_status === 'pending' || d.wps_sync_status === 'failed');
+                document.getElementById('empDetailFoot').innerHTML =
+                    (canRetry ? '<button class="emp-btn amber" onclick="empRetrySync(\'' + empEsc(d.id) + '\',this)">立即重新转存</button>' : '') +
+                    '<button class="emp-btn gray" onclick="empCloseDetail()">关闭</button>';
+                empHydrateImgs(document.getElementById('empDetailBody'));
+            } catch (e) {
+                document.getElementById('empDetailBody').innerHTML = '<div style="color:#dc2626;">' + empEsc(e.message) + '</div>';
+            }
+        }
+        function empCloseDetail() {
+            document.getElementById('empDetailModal').style.display = 'none';
+            empState.detailId = '';
+        }
+
+        async function empSaveReview() {
+            if (!empState.detail) return;
+            try {
+                const body = { review_status: document.getElementById('empRevStatus').value, review_note: document.getElementById('empRevNote').value.trim() };
+                await empApi('/api/employment/admin/' + encodeURIComponent(empState.detail.id) + '/review', { method: 'PUT', json: body });
+                showToast('审核结果已保存');
+                empOpenDetail(empState.detail.id);
+                if (empState.tab === 'admin') empLoadAdmin(empState.pageAdmin);
+                if (empState.tab === 'mine') empLoadMine(empState.pageMine);
+            } catch (e) { showToast('保存审核失败：' + e.message); }
+        }
+
+        async function empFetchImgUrl(apiPath) {
+            if (empImgCache.has(apiPath)) return empImgCache.get(apiPath);
+            const res = await fetch(apiPath, { headers: { 'Authorization': 'Bearer ' + token } });
+            if (!res.ok) throw new Error('图片读取失败');
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            if (empImgCache.size > 160) {
+                const firstKey = empImgCache.keys().next().value;
+                try { URL.revokeObjectURL(empImgCache.get(firstKey)); } catch (e) {}
+                empImgCache.delete(firstKey);
+            }
+            empImgCache.set(apiPath, url);
+            return url;
+        }
+        function empHydrateImgs(container) {
+            if (!container) return;
+            container.querySelectorAll('img[data-emp-img]').forEach(img => {
+                const api = img.getAttribute('data-emp-img');
+                if (!api || img.getAttribute('data-loaded') === api) return;
+                img.setAttribute('data-loaded', api);
+                empFetchImgUrl(api).then(u => { img.src = u; }).catch(() => { img.alt = '加载失败'; });
+            });
+        }
+        async function empViewFullImg(imageId) {
+            const m = document.getElementById('empFullImgModal');
+            m.style.display = 'flex';
+            document.getElementById('empFullImgName').textContent = '正在从存储中读取清晰原图…';
+            const im = document.getElementById('empFullImgEl');
+            im.removeAttribute('src');
+            try {
+                const url = await empFetchImgUrl('/api/employment/images/' + encodeURIComponent(imageId) + '/file');
+                im.src = url;
+                document.getElementById('empFullImgName').textContent = '材料清晰原图（来源：服务器原件或 WPS 云盘）';
+            } catch (e) {
+                document.getElementById('empFullImgName').textContent = '原图暂时读取失败，请稍后重试';
+            }
+        }
+        function empCloseFullImg() { document.getElementById('empFullImgModal').style.display = 'none'; }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') { empCloseFullImg(); empCloseDetail(); } });
+
+        // ---------- WPS 设置（仅周新越） ----------
+        async function empLoadWpsCfg() {
+            try {
+                const d = await empApi('/api/employment/wps-config');
+                document.getElementById('empW_Webhook').value = d.webhook || '';
+                document.getElementById('empW_Sheet').value = d.sheet_name || '就业材料上报';
+                document.getElementById('empW_Enabled').checked = !!d.enabled;
+                const ti = document.getElementById('empW_Token');
+                ti.value = '';
+                ti.placeholder = d.has_token ? '已保存过令牌，留空表示不修改；要换新令牌直接粘贴' : '粘贴刚创建的 AirScript 脚本令牌';
+                document.getElementById('empW_TokenHint').textContent = d.has_token ? ('当前已保存令牌：' + (d.token_hint || '') + '。出于安全考虑只显示后四位。') : '还没有保存令牌，测试连接前必须填。';
+                empState.wpsScript = d.script_code || '';
+            } catch (e) {
+                const m = document.getElementById('empW_Msg'); m.className = 'emp-msg err'; m.textContent = e.message;
+            }
+        }
+        async function empSaveWps(thenTest) {
+            const m = document.getElementById('empW_Msg');
+            const sb = document.getElementById('empW_SaveBtn'), tb = document.getElementById('empW_TestBtn');
+            sb.disabled = true; tb.disabled = true;
+            m.className = 'emp-msg'; m.style.display = 'none';
+            try {
+                const body = {
+                    webhook: document.getElementById('empW_Webhook').value.trim(),
+                    token: document.getElementById('empW_Token').value.trim(),
+                    sheet_name: document.getElementById('empW_Sheet').value.trim() || '就业材料上报',
+                    enabled: document.getElementById('empW_Enabled').checked
+                };
+                const r = await empApi('/api/employment/wps-config', { method: 'PUT', json: body });
+                await empLoadWpsCfg();
+                if (thenTest) {
+                    m.className = 'emp-msg ok'; m.textContent = '已保存，正在连接 WPS（自动建表可能需要十几秒）…';
+                    const pt = await empApi('/api/employment/wps-test', { method: 'POST' });
+                    m.className = 'emp-msg ok'; m.textContent = '✅ ' + (pt.message || 'WPS 连接成功') + '。现在可以开始正常接收上报了。';
+                } else {
+                    m.className = 'emp-msg ok'; m.textContent = r.message || '已保存';
+                }
+                empInitPage();
+            } catch (e) {
+                m.className = 'emp-msg err'; m.textContent = '没有成功：' + e.message;
+            } finally {
+                sb.disabled = false; tb.disabled = false;
+            }
+        }
+        function empCopyScript() {
+            if (!empState.wpsScript) { showToast('脚本还没加载出来，请点一下「WPS 云端归档设置」稍等'); return; }
+            const done = () => showToast('脚本已复制，去 WPS 脚本编辑器里 Ctrl+V 粘贴吧');
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(empState.wpsScript).then(done).catch(() => empFallbackCopy(empState.wpsScript, done));
+            else empFallbackCopy(empState.wpsScript, done);
+        }
+        function empFallbackCopy(text, done) {
+            const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); done(); } catch (e) { showToast('浏览器限制了自动复制，请点「下载脚本文件」'); }
+            document.body.removeChild(ta);
+        }
+        function empDownloadScript() {
+            if (!empState.wpsScript) { showToast('脚本还没加载出来'); return; }
+            const blob = new Blob([empState.wpsScript], { type: 'text/javascript;charset=utf-8' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'wps_airscript_employment.js';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        }
+</script>
     <!-- 编辑公告弹窗 -->
     <div class="modal-mask" id="noticeEditModal" style="display:none;" onclick="if(event.target===this)this.style.display='none';">
         <div class="modal">
