@@ -1073,7 +1073,7 @@
             <div class="emp-hero">
                 <div>
                     <div class="page-title" style="margin-bottom:0;">就业材料</div>
-                    <div class="emp-sub">仅教师可上传就业协议、Offer、劳动合同等截图或材料链接。原图确认存进 WPS 后，服务器只留文字记录和小预览图，不占服务器空间。</div>
+                    <div class="emp-sub">教师或总管账号可上传就业协议、Offer、劳动合同等截图或材料链接。原图确认存进 WPS 后，服务器只留文字记录和小预览图，不占服务器空间。</div>
                 </div>
                 <div class="emp-actions">
                     <span id="empCloudBadge" class="emp-badges emp-b-gray">正在读取云端状态…</span>
@@ -1088,7 +1088,7 @@
                 <button class="emp-tab" id="empTabWps" style="display:none;" onclick="empSwitchTab('wps')">WPS 云端归档设置</button>
             </div>
 
-            <div id="empOnlyTeacherTip" class="emp-card" style="display:none;margin-bottom:14px;padding:12px 16px;font-size:13px;color:#475569;line-height:1.7;">就业材料由教师账号统一上报，普通学生账号不开放上报入口。管理员可查看「全部上报（管理台账）」进行查询、审核与导出；教师可在「我的上报」跟进自己提交的材料。</div>
+            <div id="empOnlyTeacherTip" class="emp-card" style="display:none;margin-bottom:14px;padding:12px 16px;font-size:13px;color:#475569;line-height:1.7;">就业材料由教师账号或总管账号（周新越）上报，其他账号不开放上报入口。管理员可查看「全部上报（管理台账）」进行查询、审核与导出；上报人可在「我的上报」跟进自己提交的材料。</div>
 
             <!-- 上报表单 -->
             <div id="empViewSubmit">
@@ -5476,7 +5476,7 @@
         function empSwitchTab(tab) {
             if (user && user.role === 'class_admin') { showToast('当前学委工作台不开放就业材料板块'); return; }
             if (tab === 'wps' && !(empState.meta && empState.meta.can_config_wps)) { showToast('WPS 云端设置只有周新越本人可以修改'); return; }
-            if (tab === 'submit' && !empCanSubmit()) { showToast('就业材料仅限教师上报'); tab = empIsAdmin() ? 'admin' : 'mine'; }
+            if (tab === 'submit' && !empCanSubmit()) { showToast('就业材料仅限教师或总管账号上报'); tab = empIsAdmin() ? 'admin' : 'mine'; }
             if (tab === 'admin' && !empIsAdmin()) tab = 'mine';
             empState.tab = tab;
             const map = { submit: 'empViewSubmit', mine: 'empViewMine', admin: 'empViewAdmin', wps: 'empViewWps' };

@@ -128,7 +128,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.45.5"
+VERSION = "3.45.6"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -150,6 +150,17 @@ def is_teacher_account(user):
     except Exception:
         dep = (user or {}).get("department") if isinstance(user, dict) else ""
     return is_teacher_department(dep)
+
+
+def can_submit_emp(user):
+    """就业材料上报权限：教师可上报；总管周新越账号（zhouxinyue）也可代传。"""
+    if is_teacher_account(user):
+        return True
+    try:
+        uname = user["username"]
+    except Exception:
+        uname = (user or {}).get("username") if isinstance(user, dict) else ""
+    return str(uname or '').strip() == DATA_OWNER_USERNAME
 VERSION_DATE = "2026-12-25"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -8366,7 +8377,7 @@ def emp_meta(conn=Depends(get_db), user=Depends(get_current_user)):
         'major_suggestions': list(dict.fromkeys(default_majors + majors)),
         'category_suggestions': list(dict.fromkeys(default_cats + cats)),
         'is_admin': user.get('role') == 'admin',
-        'can_submit': is_teacher_account(user),
+        'can_submit': can_submit_emp(user),
         'is_teacher': is_teacher_account(user),
         'college_name': TEACHER_COLLEGE,
         'college_short': TEACHER_COLLEGE_SHORT,
@@ -8382,8 +8393,8 @@ async def emp_create_submission(
     files: List[UploadFile] = File(None),
     conn=Depends(get_db), user=Depends(get_current_user)
 ):
-    if not is_teacher_account(user):
-        raise HTTPException(status_code=403, detail='就业材料仅限教师上报；学生和管理员账号请查看相关记录')
+    if not can_submit_emp(user):
+        raise HTTPException(status_code=403, detail='就业材料仅限教师或总管账号（周新越）上报；其他账号请查看相关记录')
     major = (major or '').strip()[:50]
     category = (category or '').strip()[:50]
     company_name = (company_name or '').strip()[:100]
