@@ -1158,6 +1158,7 @@
                             <option value="failed">转存失败待重试</option>
                         </select>
                         <button class="emp-btn" onclick="empLoadMine(1)">查询</button>
+                        <button class="emp-btn green" id="empAutoMineBtn" style="display:none;" onclick="empAutoReviewBatch('mine', this)" title="自动核对本页状态为「已提交」的记录：信息齐全直接标为已审核，缺材料的留待人工核对">自动审核</button>
                     </div>
                     <div id="empMineList" class="emp-table-wrap">加载中…</div>
                     <div class="emp-pager" id="empMinePager"></div>
@@ -1183,13 +1184,13 @@
                         <div><span class="mini-label">上传开始日期</span><input class="emp-input" type="date" id="empAF_From"></div>
                         <div><span class="mini-label">上传结束日期</span><input class="emp-input" type="date" id="empAF_To"></div>
                         <div><span class="mini-label">云端转存状态</span><select class="emp-select" id="empAF_Sync"><option value="">全部云端状态</option><option value="synced">已存入WPS</option><option value="pending">待转存到WPS</option><option value="failed">转存失败待重试</option><option value="syncing">正在转存到WPS</option></select></div>
-                        <div class="emp-actions"><button class="emp-btn primary" onclick="empLoadAdmin(1)">查询统计</button><button class="emp-btn gray" onclick="empResetAdminFilter()">重置</button><button class="emp-btn green" id="empExportBtn" onclick="empExportExcel()">导出 Excel</button></div>
+                        <div class="emp-actions"><button class="emp-btn primary" onclick="empLoadAdmin(1)">查询统计</button><button class="emp-btn gray" onclick="empResetAdminFilter()">重置</button><button class="emp-btn green" id="empExportBtn" onclick="empExportExcel()">导出 Excel</button><button class="emp-btn" style="background:#eef2ff;color:#4338ca;" onclick="empAutoReviewBatch('all', this)" title="自动核对全部「已提交」记录：信息齐全直接标为已审核，缺材料的留待人工核对">自动审核</button></div>
                     </div>
                 </div>
                 <div class="emp-summary-grid" id="empSummaryBlocks"></div>
                 <div class="emp-card">
                     <div class="emp-card-title">谁上报了什么材料</div>
-                    <div class="emp-card-sub">点击「详情」可看原图、链接、审核和重试；点上方专业或填报人卡片可快速过滤。</div>
+                    <div class="emp-card-sub">点击「去审核」可直接审核材料；「自动审核」只自动通过信息齐全的记录，缺材料的留着人工核对。</div>
                     <div id="empAdminList" class="emp-table-wrap">加载中…</div>
                     <div class="emp-pager" id="empAdminPager"></div>
                 </div>
@@ -1898,6 +1899,14 @@
                 <b>安全保障：</b>正式执行前服务器会先<b>自动备份数据库</b>；历史就业上报台账里的填报账号同步更新；登录状态不会因改名而强制退出。建议执行后把对照表发给老师们，提醒登录后在右上角修改自己的密码。
             </div>
             <div id="trStatus" style="display:none;font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:12px;line-height:1.6;"></div>
+            <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:11px 13px;margin-bottom:12px;">
+                <div style="font-size:13px;font-weight:700;color:#92400e;margin-bottom:6px;">🔍 查某位老师的真实账号（例如 chenyue 登不上时，先查这里）</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input class="emp-input" id="trLookupKw" style="flex:1;min-width:200px;background:#fff;" placeholder="输入姓名（如 陈悦）或账号（如 chenyue）后回车" onkeydown="if(event.key==='Enter') teacherLookupAccount()">
+                    <button class="btn btn-primary" id="trLookupBtn" onclick="teacherLookupAccount()">查询账号</button>
+                </div>
+                <div id="trLookupResult" style="margin-top:8px;font-size:12px;color:#475569;line-height:1.7;"></div>
+            </div>
             <div id="trBody" style="max-height:330px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;">加载预览中…</div>
             <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;">
                 <button class="btn" style="background:#f1f5f9;color:#475569;" onclick="closeTeacherPinyinReset()">取消</button>
@@ -2796,7 +2805,7 @@
                 if (!filtered.length) { tbody.innerHTML='<tr><td colspan="10" class="empty">暂无物资</td></tr>'; return; }
                 let rows = [];
                 filtered.forEach(m=>{
-                    let img = m.image ? `<img src="${thumbOf(m.image)}" class="mat-img" loading="lazy" decoding="async" style="cursor:pointer;" onclick="viewImage('${m.image}','${m.name}')" title="点击放大">` : `<div class="mat-img-ph">📷</div>`;
+                    let img = m.image ? `<img src="${thumbOf(m.image)}" data-fb="${m.image}" onerror="if(this.dataset.fbd!=='1'){this.dataset.fbd='1';this.src=this.dataset.fb;}" class="mat-img" loading="lazy" decoding="async" style="cursor:pointer;" onclick="viewImage('${m.image}',decodeURIComponent('${encodeURIComponent(m.name||'')}'))" title="点击放大">` : `<div class="mat-img-ph">📷</div>`;
                     let nameHtml = `<strong>${m.name}</strong>`;
                     let actionBtns = isAdmin 
                         ? `<button class="btn btn-sm" style="background:#e3f2fd;color:#1976d2;margin-right:4px;" onclick="openEditMaterial('${m.id}')">编辑</button><button class="btn btn-sm" style="background:#f0f0f0;color:#666;margin-right:4px;" onclick="showQR('${m.id}','${m.name}','${m.qr_code}')">二维码</button><button class="btn btn-sm btn-danger" onclick="deleteMaterial('${m.id}','${m.name}')">删除</button>`
@@ -2849,7 +2858,7 @@
             if (!data.length) { tbody.innerHTML='<tr><td colspan="8" class="empty">暂无物资</td></tr>'; return; }
             tbody.innerHTML = data.map(m=>{
                 let sc = m.available_stock===0?'stock-out':m.available_stock<=5?'stock-low':'stock-ok';
-                let img = m.image ? `<img src="${thumbOf(m.image)}" class="mat-img" loading="lazy" decoding="async" style="cursor:pointer;" onclick="viewImage('${m.image}','${m.name}')" title="点击放大">` : `<div class="mat-img-ph">📦</div>`;
+                let img = m.image ? `<img src="${thumbOf(m.image)}" data-fb="${m.image}" onerror="if(this.dataset.fbd!=='1'){this.dataset.fbd='1';this.src=this.dataset.fb;}" class="mat-img" loading="lazy" decoding="async" style="cursor:pointer;" onclick="viewImage('${m.image}',decodeURIComponent('${encodeURIComponent(m.name||'')}'))" title="点击放大">` : `<div class="mat-img-ph">📦</div>`;
                 let selectBtn = m.available_stock > 0
                     ? `<button class="btn btn-sm btn-primary" onclick="selectBorrowMaterial('${m.id}')">选择</button>`
                     : `<button class="btn btn-sm" style="background:#f0f0f0;color:#999;cursor:not-allowed;" disabled>库存不足</button>`;
@@ -3310,7 +3319,20 @@
             return m ? '/thumb/' + encodeURIComponent(m[1]) : u;
         }
         function viewImage(src, name){
-            document.getElementById('viewImgSrc').src = src;
+            const im = document.getElementById('viewImgSrc');
+            im.style.display = '';
+            im.dataset.retried = '';
+            im.onerror = function(){
+                const m = /^(?:\/uploads\/|https?:\/\/[^/]+\/uploads\/)([^/?#]+)$/i.exec(this.src || '');
+                if (!this.dataset.retried && m) {
+                    this.dataset.retried = '1';
+                    this.src = '/static/uploads/' + m[1];
+                    return;
+                }
+                this.style.display = 'none';
+                document.getElementById('viewImgName').textContent = (name || '物资图片') + ' —— 服务器上暂未找到该图片文件（可联系管理员点「找回物资图片」尝试从回收区恢复）';
+            };
+            im.src = src;
             document.getElementById('viewImgName').textContent = name || '物资图片';
             document.getElementById('viewImgModal').style.display = 'flex';
         }
@@ -5695,6 +5717,7 @@
         }
 
         function empMyRowHtml(r) {
+            const canRevMe = !!(user && user.role === 'admin');
             const imgs = r.images || [];
             const review = r.review_status === '已退回' && r.review_note ? '<div style="font-size:11px;color:#dc2626;margin-top:4px;">退回说明：' + empEsc(r.review_note) + '</div>' : '';
             const canRetry = r.wps_sync_status === 'pending' || r.wps_sync_status === 'failed';
@@ -5705,11 +5728,12 @@
                 '<td>' + (imgs.length ? empThumbsHtml(imgs, r.image_count || imgs.length, empCtxOf(r)) : '<span style="color:#94a3b8;">链接材料</span>') + '</td>' +
                 '<td>' + empSyncBadge(r.wps_sync_status, r.wps_status_text) + review + '</td>' +
                 '<td>' + empReviewBadge(r.review_status) + '</td>' +
-                '<td><div class="emp-actions"><button class="emp-btn gray sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\')">详情</button>' +
+                '<td><div class="emp-actions"><button class="emp-btn ' + (canRevMe ? 'primary' : 'gray') + ' sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\', ' + (canRevMe ? 'true' : 'false') + ')">' + (canRevMe ? '去审核' : '详情') + '</button>' +
                 (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重新转存</button>' : '') + '</div></td></tr>';
         }
 
         async function empLoadMine(page) {
+            const _amb = document.getElementById('empAutoMineBtn'); if (_amb) _amb.style.display = (user && user.role === 'admin') ? '' : 'none';
             empState.pageMine = Math.max(1, page || 1);
             const box = document.getElementById('empMineList');
             box.textContent = '加载中…';
@@ -5786,7 +5810,7 @@
                                 '<td>' + (r.thumbs && r.thumbs.length ? empThumbsHtml(r.thumbs, r.image_count || 0, empCtxOf(r)) : '<span style="color:#94a3b8;">链接</span>') + '</td>' +
                                 '<td>' + empReviewBadge(r.review_status) + '</td>' +
                                 '<td title="' + empEsc(r.wps_sync_message || '') + '">' + empSyncBadge(r.wps_sync_status, r.wps_status_text) + '</td>' +
-                                '<td><div class="emp-actions"><button class="emp-btn gray sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\')">详情 / 审核</button>' +
+                                '<td><div class="emp-actions"><button class="emp-btn primary sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\', true)">去审核</button>' +
                                 (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重试</button>' : '') + '</div></td></tr>';
                         }).join('') + '</tbody></table>';
                 }
@@ -5828,7 +5852,7 @@
             }
         }
 
-        async function empOpenDetail(id) {
+        async function empOpenDetail(id, focusReview) {
             empState.detailId = id;
             const modal = document.getElementById('empDetailModal');
             modal.style.display = 'flex';
@@ -5836,7 +5860,7 @@
             try {
                 const d = await empApi('/api/employment/submissions/' + encodeURIComponent(id));
                 empState.detail = d;
-                document.getElementById('empDetailTitle').textContent = '上报详情 · ' + d.category;
+                document.getElementById('empDetailTitle').textContent = (d.can_review ? '材料审核 · ' : '上报详情 · ') + d.category;
                 const links = (d.links_list || []).map(u => '<div style="margin-top:4px;"><a href="' + empEsc(u) + '" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:none;word-break:break-all;">' + empEsc(u) + ' ↗</a></div>').join('') || '—';
                 let html = '<div class="emp-kv">' +
                     '<div><b>填报人：</b>' + empEsc(d.uploader_name) + '（' + empEsc(d.uploader_username) + '）</div>' +
@@ -5857,18 +5881,34 @@
                         d.images.map(im => { empImgCtx[im.id] = ctxD; return '<div class="im-card" onclick="empClickImage(\'' + empEsc(im.id) + '\')"><img data-emp-img="' + empEsc(im.thumb_api || im.full_api) + '" alt="截图"><div class="cap" title="' + empEsc(im.name) + '">' + empEsc(im.name) + '</div></div>'; }).join('') + '</div>';
                 }
                 if (d.can_review) {
-                    html += '<div class="emp-card" style="margin:16px 0 0;background:#f8faff;padding:14px;">' +
-                        '<div class="emp-label">管理员审核（保存后填报人能在「我的上报」看到）</div>' +
+                    html += '<div class="emp-card" id="empReviewCard" style="margin:16px 0 0;background:#f8faff;padding:14px;border:1px solid #c7d2fe;border-radius:12px;transition:box-shadow .4s;">' +
+                        '<div class="emp-label" style="color:#3730a3;font-weight:700;">审核操作（保存后填报人立即可见）</div>' +
+                        '<div style="font-size:12px;color:#64748b;margin:5px 0 10px;line-height:1.6;">可选手动选状态下拉保存，也可点「自动审核」自动核对完整性；底部还有「通过审核 / 退回补材料」一键按钮。</div>' +
                         '<div class="emp-actions"><select class="emp-select" style="max-width:150px;" id="empRevStatus">' +
                         ['已提交', '已审核', '已退回'].map(s => '<option value="' + s + '" ' + (d.review_status === s ? 'selected' : '') + '>' + s + '</option>').join('') +
-                        '</select><input class="emp-input" id="empRevNote" placeholder="审核说明（例如：材料齐全 / 退回补章）" value="' + empEsc(d.review_note || '') + '" style="flex:1;min-width:220px;"><button class="emp-btn primary" onclick="empSaveReview()">保存审核结果</button></div></div>';
+                        '</select><input class="emp-input" id="empRevNote" placeholder="审核说明（例如：材料齐全 / 退回补章）" value="' + empEsc(d.review_note || '') + '" style="flex:1;min-width:200px;"><button class="emp-btn primary" onclick="empSaveReview()">保存审核结果</button></div></div>';
                 }
                 document.getElementById('empDetailBody').innerHTML = html;
                 const canRetry = d.can_sync && (d.wps_sync_status === 'pending' || d.wps_sync_status === 'failed');
                 document.getElementById('empDetailFoot').innerHTML =
+                    (d.can_review ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-right:auto;">' +
+                        '<button class="emp-btn green" onclick="empAutoReviewOne(this)">自动审核</button>' +
+                        '<button class="emp-btn primary" onclick="empQuickReview(\'已审核\')">通过审核</button>' +
+                        '<button class="emp-btn amber" onclick="empQuickReview(\'已退回\')">退回补材料</button>' +
+                    '</div>' : '') +
                     (canRetry ? '<button class="emp-btn amber" onclick="empRetrySync(\'' + empEsc(d.id) + '\',this)">立即重新转存</button>' : '') +
                     '<button class="emp-btn gray" onclick="empCloseDetail()">关闭</button>';
                 empHydrateImgs(document.getElementById('empDetailBody'));
+                if (focusReview && d.can_review) {
+                    setTimeout(() => {
+                        const c = document.getElementById('empReviewCard');
+                        if (c) {
+                            c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            c.style.boxShadow = '0 0 0 4px rgba(99,102,241,.28)';
+                            setTimeout(() => { c.style.boxShadow = ''; }, 1800);
+                        }
+                    }, 90);
+                }
             } catch (e) {
                 document.getElementById('empDetailBody').innerHTML = '<div style="color:#dc2626;">' + empEsc(e.message) + '</div>';
             }
@@ -5888,6 +5928,73 @@
                 if (empState.tab === 'admin') empLoadAdmin(empState.pageAdmin);
                 if (empState.tab === 'mine') empLoadMine(empState.pageMine);
             } catch (e) { showToast('保存审核失败：' + e.message); }
+        }
+
+        async function empQuickReview(st) {
+            if (!empState.detail || !empState.detail.can_review) return;
+            const statusEl = document.getElementById('empRevStatus');
+            const noteEl = document.getElementById('empRevNote');
+            if (statusEl) statusEl.value = st;
+            let note = noteEl ? noteEl.value.trim() : '';
+            if (st === '已退回' && !note) {
+                showToast('退回材料请先写一句退回原因，例如：缺少公章截图');
+                if (noteEl) { noteEl.focus(); noteEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                return;
+            }
+            if (!note) note = st === '已审核' ? '材料审核通过' : '';
+            try {
+                await empApi('/api/employment/admin/' + encodeURIComponent(empState.detail.id) + '/review', { method: 'PUT', json: { review_status: st, review_note: note } });
+                showToast(st === '已审核' ? '已通过审核，状态已标为「已审核」' : '已退回该材料');
+                const id = empState.detail.id;
+                await empOpenDetail(id, true);
+                if (empState.tab === 'admin') empLoadAdmin(empState.pageAdmin);
+                if (empState.tab === 'mine') empLoadMine(empState.pageMine);
+            } catch (e) { showToast('操作失败：' + e.message); }
+        }
+
+        async function empAutoReviewOne(btn) {
+            if (!empState.detail) return;
+            const id = empState.detail.id;
+            if (btn) { btn.disabled = true; btn.textContent = '核对中…'; }
+            try {
+                const res = await empApi('/api/employment/admin/auto-review', { method: 'POST', json: { submission_id: id }, timeoutMs: 60000 });
+                showToast(res.passed ? '自动审核通过，已标为「已审核」' : (res.reason || res.message));
+                await empOpenDetail(id, true);
+                if (empState.tab === 'admin') empLoadAdmin(empState.pageAdmin);
+                if (empState.tab === 'mine') empLoadMine(empState.pageMine);
+            } catch (e) {
+                showToast('自动审核失败：' + e.message);
+                if (btn) { btn.disabled = false; btn.textContent = '自动审核'; }
+            }
+        }
+
+        function empRenderAutoBatchResult(scope, res) {
+            const targetId = scope === 'mine' ? 'empMineList' : 'empAdminList';
+            const prev = document.getElementById('empAutoBatchBanner');
+            if (prev) prev.remove();
+            const samples = (res.skipped_samples || []).map(s => '<div>· ' + empEsc(s.uploader_name || '未填姓名') + '（' + empEsc(s.category || '未分类') + '）：' + empEsc(s.reason) + '</div>').join('');
+            const box = document.getElementById(targetId);
+            if (box) box.insertAdjacentHTML('beforebegin',
+                '<div id="empAutoBatchBanner" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:13px;color:#166534;line-height:1.7;">' +
+                '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;"><b>' + empEsc(res.message) + '</b><button class="emp-btn gray sm" onclick="document.getElementById(\'empAutoBatchBanner\').remove()">知道了</button></div>' +
+                (res.skipped > 0 ? '<div style="margin-top:6px;color:#92400e;background:#fffbeb;border-radius:8px;padding:8px 10px;">未自动通过的记录保持「已提交」，常见原因如下（最多列前几条）：<div style="margin-top:4px;">' + samples + '</div></div>' : '') +
+                '</div>');
+        }
+
+        async function empAutoReviewBatch(scope, btn) {
+            const ruleText = '自动审核规则：\n1. 只检查状态为「已提交」的待审记录；\n2. 材料类别、专业、份数齐全，并且至少有截图或材料链接的 → 自动标为「已审核」；\n3. 缺东西的不乱改、不随便退回，保持待审状态留给你人工核对。\n\n';
+            if (!confirm(ruleText + (scope === 'mine' ? '本次范围：你本人上报的所有待审材料。确定开始吗？' : '本次范围：全部人员上报的所有待审材料。确定开始吗？'))) return;
+            if (btn) { btn.disabled = true; btn.dataset.oldText = btn.textContent; btn.textContent = '自动审核中…'; }
+            try {
+                const res = await empApi('/api/employment/admin/auto-review', { method: 'POST', json: { scope: scope }, timeoutMs: 120000 });
+                empRenderAutoBatchResult(scope, res);
+                showToast('自动审核完成：通过 ' + res.reviewed + ' 条，留待人工 ' + res.skipped + ' 条');
+                if (scope === 'mine') empLoadMine(1); else empLoadAdmin(1);
+            } catch (e) {
+                showToast('自动审核失败：' + e.message);
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = btn.dataset.oldText || '自动审核'; }
+            }
         }
 
         async function empFetchImgUrl(apiPath) {
@@ -6191,6 +6298,45 @@
                 document.getElementById('trCsvBtn').disabled = !teacherResetRows.length;
             }
         }
+        async function teacherLookupAccount() {
+            const kw = (document.getElementById('trLookupKw').value || '').trim();
+            if (!kw) { showToast('请输入老师姓名或账号再查询'); return; }
+            const out = document.getElementById('trLookupResult');
+            out.innerHTML = '<div style="color:#64748b;">正在查询…</div>';
+            try {
+                const d = await empApi('/api/admin/teachers/lookup?q=' + encodeURIComponent(kw), { timeoutMs: 30000 });
+                if (!d.items || !d.items.length) {
+                    out.innerHTML = '<div style="background:#fff;border:1px dashed #fcd34d;border-radius:8px;padding:8px 10px;color:#b45309;">没有找到姓名或账号包含「' + empEsc(kw) + '」的用户。请确认老师姓名是否已录入人员管理（比如名字写错了，或者他还没注册账号）。</div>';
+                    return;
+                }
+                const stMap = { approved: '正常', pending: '待审核', disabled: '已禁用', rejected: '未通过' };
+                out.innerHTML = d.items.map(it => {
+                    const pwTag = it.password_is_123456 ? '<span style="background:#dcfce7;color:#15803d;padding:1px 7px;border-radius:6px;font-weight:600;">密码是 123456</span>' : '<span style="background:#fee2e2;color:#b91c1c;padding:1px 7px;border-radius:6px;font-weight:600;">密码不是 123456</span>';
+                    return '<div style="background:#fff;border:1px solid #fde68a;border-radius:8px;padding:9px 10px;margin-top:6px;">' +
+                        '<div><b style="font-size:14px;">' + empEsc(it.real_name) + '</b>　当前登录账号：<code style="font-size:13px;font-weight:700;color:#1d4ed8;background:#eff6ff;padding:1px 6px;border-radius:4px;user-select:all;">' + empEsc(it.username) + '</code></div>' +
+                        '<div style="margin-top:4px;color:#475569;">部门：' + empEsc(it.department) + '　账号状态：' + empEsc(stMap[it.status] || it.status) + '　' + pwTag + '</div>' +
+                        '<div style="margin-top:4px;color:#334155;">' + empEsc(it.note) + '</div>' +
+                        (it.can_single_reset ? '<div style="margin-top:6px;"><button class="btn btn-primary" style="padding:4px 10px;font-size:12px;" onclick="teacherSingleReset(\'' + empEsc(it.id) + '\', \'' + empEsc(it.real_name) + '\')">单独把此人重置为全拼账号 + 123456</button></div>' : '') +
+                    '</div>';
+                }).join('');
+            } catch (e) {
+                out.innerHTML = '<div style="color:#b91c1c;">查询失败：' + empEsc(e.message) + '</div>';
+            }
+        }
+        async function teacherSingleReset(uid, realName) {
+            if (!confirm('确定单独把「' + realName + '」的登录账号重置为姓名全拼、密码改为 123456 吗？\n（执行前服务器会自动备份数据库，不受部门字段限制）')) return;
+            try {
+                const d = await empApi('/api/admin/teachers/pinyin-reset', { method: 'POST', json: { apply: true, only_user_ids: [uid] }, timeoutMs: 180000 });
+                const mine = (d.items || []).find(x => x.id === uid);
+                showToast('重置成功，新账号：' + (mine ? mine.new_username : ''));
+                document.getElementById('trLookupResult').insertAdjacentHTML('afterbegin',
+                    '<div style="background:#dcfce7;border:1px solid #86efac;color:#166534;padding:9px 11px;border-radius:8px;margin-bottom:8px;">✅ 已重置成功：新账号 <b style="font-size:14px;user-select:all;">' + empEsc(mine ? mine.new_username : '') + '</b>，密码 <b>123456</b>。请把新账号告诉这位老师（他下次登录用新账号+123456）。</div>');
+                await openTeacherPinyinReset();
+            } catch (e) {
+                showToast('单独重置失败：' + e.message);
+            }
+        }
+
         function downloadTeacherResetCsv() {
             if (!teacherResetRows.length) { showToast('暂无对照数据可下载'); return; }
             const esc = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';

@@ -124,6 +124,7 @@ _TEACHER_SURNAME_OVERRIDES = {
 def teacher_name_to_pinyin(name: str) -> str:
     """教师姓名 -> 全拼小写，常见多音姓氏按姓氏读音处理（如 单田->shantian、曾敏->zengmin）。"""
     raw = ''.join(str(name or '').split())
+    raw = re.sub(r'(副教授|教授|讲师|老师)+$', '', raw)
     if not raw:
         return ''
     if lazy_pinyin is None:
@@ -152,7 +153,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.45.7"
+VERSION = "3.45.8"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -1189,7 +1190,8 @@ def get_version():
 @app.post("/api/login")
 def login(req: LoginRequest, conn=Depends(get_db)):
     cur = conn.cursor()
-    cur.execute("SELECT * FROM users WHERE username = ?", (req.username,))
+    uname_in = str(req.username or "").strip()
+    cur.execute("SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (uname_in,))
     user = cur.fetchone()
     if not user or not verify_password(req.password, user["password_hash"]):
         raise HTTPException(status_code=400, detail="账号或密码错误")
@@ -3429,22 +3431,28 @@ def _extract_upload_urls(value):
 
 
 def _upload_url_to_files(url):
-    """URL 同时映射原图与对应缩略图路径（仅返回磁盘路径，不要求存在）。"""
+    """URL 映射到两个图片目录（新 UPLOAD_DIR 与老 static/uploads）下的可能磁盘路径，防止误清理。"""
     try:
         clean = unquote(urlsplit(str(url)).path)
     except Exception:
         return []
-    out = []
+    rel = ''
     if clean.startswith("/uploads/"):
         rel = clean[len("/uploads/"):]
-        p = _safe_join(UPLOAD_DIR, rel)
-        out.append(p)
-        if not rel.startswith("thumbs/") and "/" not in rel.replace("\\", "/"):
-            stem = os.path.splitext(os.path.basename(rel))[0]
-            out.append(os.path.join(UPLOAD_DIR, "thumbs", stem + "_thumb.jpg"))
     elif clean.startswith("/static/uploads/"):
         rel = clean[len("/static/uploads/"):]
-        out.append(_safe_join(LEGACY_UPLOAD_DIR, rel))
+    if not rel:
+        return []
+    out = []
+    for root in (UPLOAD_DIR, LEGACY_UPLOAD_DIR):
+        try:
+            out.append(_safe_join(root, rel))
+            norm_rel = rel.replace("\\", "/")
+            if not norm_rel.startswith("thumbs/") and "/" not in norm_rel:
+                stem = os.path.splitext(os.path.basename(rel))[0]
+                out.append(os.path.join(root, "thumbs", stem + "_thumb.jpg"))
+        except ValueError:
+            continue
     return out
 
 
@@ -5479,14 +5487,29 @@ class CachedStaticFiles(StaticFiles):
         return response
 
 
+def _locate_upload_file(rel):
+    """在新、老两个上传目录中查找相对路径文件，返回存在的绝对路径或 None。"""
+    rel_clean = str(rel or '').replace('\\', '/').lstrip('/')
+    if not rel_clean or rel_clean.endswith('/'):
+        return None
+    for root in (UPLOAD_DIR, LEGACY_UPLOAD_DIR):
+        try:
+            p = _safe_join(root, rel_clean)
+        except ValueError:
+            continue
+        if os.path.isfile(p):
+            return p
+    return None
+
+
 @app.get("/thumb/{filename}")
 def get_thumbnail(filename: str):
-    """列表缩略图：优先读已生成的缩略图，老图片按需生成并缓存"""
+    """列表缩略图：新、老两个上传目录都认；缓存统一写到新目录 thumbs。"""
     safe_name = os.path.basename(filename)
     if not safe_name or safe_name != filename:
         raise HTTPException(status_code=404, detail="文件不存在")
-    src_path = os.path.join(UPLOAD_DIR, safe_name)
-    if not os.path.isfile(src_path):
+    src_path = _locate_upload_file(safe_name)
+    if not src_path:
         raise HTTPException(status_code=404, detail="文件不存在")
     stem, _ = os.path.splitext(safe_name)
     thumb_dir = os.path.join(UPLOAD_DIR, "thumbs")
@@ -5518,6 +5541,19 @@ app.mount("/static", CachedStaticFiles(directory="static", max_age=86400), name=
 
 # 上传文件目录（UPLOAD_DIR 在顶部统一配置，支持环境变量覆盖）
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+@app.get("/uploads/{file_path:path}")
+def serve_upload_file(file_path: str):
+    """统一提供上传文件访问：新目录找不到时自动到老上传目录 static/uploads 找，避免旧物资图片裂图。"""
+    p = _locate_upload_file(file_path)
+    if not p:
+        raise HTTPException(status_code=404, detail="文件不存在")
+    ext = os.path.splitext(p)[1].lower()
+    mt = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
+          '.gif': 'image/gif', '.bmp': 'image/bmp'}.get(ext)
+    headers = {"Cache-Control": "public, max-age=31536000"}
+    return FileResponse(p, media_type=mt, headers=headers, filename=None)
+
+
 app.mount("/uploads", CachedStaticFiles(directory=UPLOAD_DIR, max_age=31536000), name="uploads")
 
 @app.get("/")
@@ -8603,13 +8639,40 @@ def emp_admin_export(q: str = '', major: str = '', category: str = '', date_from
                         background=BackgroundTask(lambda: shutil.rmtree(tmpdir, ignore_errors=True)))
 
 
-def _teacher_pinyin_plan(conn):
-    """生成所有教师账号改为姓名全拼的对照计划（不修改数据库）。"""
-    teachers = conn.execute("""SELECT id, username, real_name FROM users
-                               WHERE COALESCE(department,'') IN ('教师','老师') AND username <> ?
-                               ORDER BY real_name, created_at, id""", (DATA_OWNER_USERNAME,)).fetchall()
-    non_t_unames = {str(r[0] or '').lower() for r in conn.execute(
-        "SELECT username FROM users WHERE COALESCE(department,'') NOT IN ('教师','老师') OR username = ?", (DATA_OWNER_USERNAME,)).fetchall()}
+def _teacher_pinyin_plan(conn, extra_user_ids=None, only_ids=None):
+    """生成教师账号改为姓名全拼的对照计划（不修改数据库）；extra_user_ids 额外追加；only_ids 非空时仅处理这些人（单独重置）。"""
+    extra_ids = []
+    for x in (extra_user_ids or []):
+        sx = str(x or '').strip()
+        if sx and sx not in extra_ids:
+            extra_ids.append(sx)
+    only_clean = []
+    for x in (only_ids or []):
+        sx = str(x or '').strip()
+        if sx and sx not in only_clean:
+            only_clean.append(sx)
+    if only_clean:
+        marks_o = ','.join('?' * len(only_clean))
+        rows_o = conn.execute(f"SELECT id, username, real_name, department FROM users WHERE id IN ({marks_o}) AND username NOT IN (?, 'admin') ORDER BY real_name, created_at, id",
+                              only_clean + [DATA_OWNER_USERNAME]).fetchall()
+        found_map = {r['id']: dict(r) for r in rows_o}
+        teachers = [found_map[oid] for oid in only_clean if oid in found_map]
+    else:
+        teachers = [dict(r) for r in conn.execute("""SELECT id, username, real_name FROM users
+                                   WHERE TRIM(COALESCE(department,'')) IN ('教师','老师') AND username <> ?
+                                   ORDER BY real_name, created_at, id""", (DATA_OWNER_USERNAME,)).fetchall()]
+    in_ids = {r['id'] for r in teachers}
+    if extra_ids:
+        marks = ','.join('?' * len(extra_ids))
+        for r in conn.execute(f"SELECT id, username, real_name FROM users WHERE id IN ({marks}) AND username <> ? ORDER BY real_name, created_at, id",
+                              extra_ids + [DATA_OWNER_USERNAME]).fetchall():
+            if r['id'] not in in_ids:
+                teachers.append(dict(r))
+                in_ids.add(r['id'])
+    part_ids = [t['id'] for t in teachers] + [DATA_OWNER_USERNAME]
+    marks_part = ','.join('?' * len(part_ids))
+    non_t_unames = {str(r[0] or '').strip().lower() for r in conn.execute(
+        f"SELECT username FROM users WHERE id NOT IN ({marks_part})", part_ids).fetchall()}
     used_lower = set(non_t_unames) | {'zhouxinyue', 'admin'}
     plan = []
     for r in teachers:
@@ -8622,17 +8685,19 @@ def _teacher_pinyin_plan(conn):
             n += 1
             cand = '%s%d' % (base, n)
         used_lower.add(cand.lower())
+        dept_now = conn.execute("SELECT department FROM users WHERE id=?", (r['id'],)).fetchone()[0]
         plan.append({
             'id': r['id'], 'real_name': r['real_name'],
             'old_username': r['username'], 'new_username': cand,
-            'changed': cand != r['username'], 'initial_password': '123456'
+            'changed': cand != r['username'], 'initial_password': '123456',
+            'in_teacher_dept': str(dept_now or '').strip() in ('教师', '老师'),
         })
     return plan
 
 
-def _teacher_pinyin_apply(conn):
+def _teacher_pinyin_apply(conn, extra_user_ids=None, only_ids=None):
     """先在线备份 SQLite 数据库，再事务内两阶段改名并统一重置初始密码 123456。"""
-    plan = _teacher_pinyin_plan(conn)
+    plan = _teacher_pinyin_plan(conn, extra_user_ids, only_ids=only_ids)
     if not plan:
         return {'count': 0, 'items': [], 'backup_file': ''}
     conn.commit()
@@ -8675,16 +8740,64 @@ def _teacher_pinyin_apply(conn):
     return {'count': len(plan), 'items': plan, 'backup_file': bak_path, 'csv_file': csv_path}
 
 
+@app.get('/api/admin/teachers/lookup')
+def admin_teachers_lookup(q: str = '', conn=Depends(get_db), user=Depends(get_current_user)):
+    """仅总管可用：按姓名或账号查老师当前真实登录账号、密码是否已是123456、是否在教师初始化范围内。"""
+    _require_data_owner(user)
+    kw = (q or '').strip()
+    if not kw:
+        return {'items': []}
+    like = '%' + kw + '%'
+    rows = conn.execute("""SELECT id, username, real_name, department, role, status, password_hash FROM users
+                           WHERE LOWER(username) LIKE LOWER(?) OR real_name LIKE ?
+                           ORDER BY CASE WHEN LOWER(username)=LOWER(?) THEN 0 ELSE 1 END, real_name LIMIT 30""",
+                        (like, like, kw)).fetchall()
+    plan_map = {it['id']: it for it in _teacher_pinyin_plan(conn)}
+    out = []
+    for r in rows:
+        try:
+            is_123456 = bool(verify_password('123456', r['password_hash']))
+        except Exception:
+            is_123456 = False
+        dept = str(r['department'] or '').strip() or '未设置部门'
+        in_plan = r['id'] in plan_map
+        note = ''
+        if r['username'] == DATA_OWNER_USERNAME:
+            note = '这是你的总管保护账号，不在教师重置范围内'
+        elif not in_plan:
+            p_one = _teacher_pinyin_plan(conn, only_ids=[r['id']])
+            sp_new = p_one[0]['new_username'] if p_one else (r['username'] or '')
+            if dept not in ('教师', '老师'):
+                note = f'当前部门是「{dept}」，批量初始化不会动他；若点下方按钮单独重置：账号变为 {sp_new}、密码变为 123456'
+            else:
+                note = f'暂不随批量一起改；若点下方按钮单独重置：账号变为 {sp_new}、密码变为 123456'
+        else:
+            p = plan_map[r['id']]
+            if p['old_username'].lower() != p['new_username'].lower():
+                note = f'执行全拼初始化后账号将是 {p["new_username"]}，密码 123456'
+            else:
+                note = '账号已是全拼；执行初始化会把密码统一重置为 123456'
+        out.append({
+            'id': r['id'], 'username': r['username'], 'real_name': r['real_name'], 'department': dept,
+            'role': r['role'], 'status': r['status'], 'password_is_123456': is_123456,
+            'in_plan': in_plan, 'plan_new_username': plan_map[r['id']]['new_username'] if in_plan else '',
+            'can_single_reset': r['username'] not in (DATA_OWNER_USERNAME, 'admin'), 'note': note,
+        })
+    return {'items': out, 'kw': kw}
+
+
 @app.post('/api/admin/teachers/pinyin-reset')
 def admin_teachers_pinyin_reset(payload: dict = Body(default=None), conn=Depends(get_db), user=Depends(get_current_user)):
     """仅总管 zhouxinyue 可用：预览或执行把所有教师用户名改为全拼、密码改为 123456。"""
     _require_data_owner(user)
     apply_now = bool((payload or {}).get('apply')) if isinstance(payload, dict) else False
+    inc_ids = (payload or {}).get('include_user_ids') or []
+    only_ids = (payload or {}).get('only_user_ids') or []
     if not apply_now:
-        items = _teacher_pinyin_plan(conn)
+        items = _teacher_pinyin_plan(conn, inc_ids, only_ids=only_ids)
         return {'success': True, 'applied': False, 'count': len(items), 'items': items, 'initial_password': '123456'}
     try:
-        res = _teacher_pinyin_apply(conn)
+        res = _teacher_pinyin_apply(conn, inc_ids, only_ids=only_ids)
     except Exception as e:
         raise HTTPException(status_code=500, detail='重置未完成，数据库已回滚或保持原状（备份已保留）：' + str(e)[:200])
     return {'success': True, 'applied': True, 'initial_password': '123456', **res}
@@ -8910,6 +9023,66 @@ def emp_retry_sync(submission_id: str, user=Depends(get_current_user)):
     return {'success': True, 'message': msg or '已存入 WPS'}
 
 
+def _emp_auto_review_check(conn, r):
+    reasons = []
+    if not str(r['category'] or '').strip():
+        reasons.append('材料类别为空')
+    if not str(r['major'] or '').strip():
+        reasons.append('专业为空')
+    if (r['item_count'] or 0) <= 0:
+        reasons.append('材料份数为 0')
+    img_cnt = conn.execute('SELECT COUNT(*) FROM emp_images WHERE submission_id=?', (r['id'],)).fetchone()[0]
+    has_link = bool(str(r['links'] or '').strip())
+    if img_cnt <= 0 and not has_link:
+        reasons.append('既没有上传截图，也没有填材料链接')
+    return (not reasons, '、'.join(reasons))
+
+
+@app.post('/api/employment/admin/auto-review')
+def emp_auto_review(payload: dict = Body(default=None), conn=Depends(get_db), user=Depends(get_current_user)):
+    """管理员自动审核：只处理/核对完整性，齐全自动标为「已审核」，缺材料保持原状交人工核对。"""
+    _require_admin(user)
+    body = payload or {}
+    sub_id = str(body.get('submission_id') or '').strip()
+    scope = 'mine' if str(body.get('scope') or '') == 'mine' else 'all'
+    auto_note = '自动审核通过：类别、专业、份数及截图/链接齐全'
+    if sub_id:
+        r = conn.execute('SELECT * FROM emp_submissions WHERE id=?', (sub_id,)).fetchone()
+        if not r:
+            raise HTTPException(status_code=404, detail='上报记录不存在')
+        ok, why = _emp_auto_review_check(conn, r)
+        if ok:
+            conn.execute("UPDATE emp_submissions SET review_status='已审核', review_note=?, updated_at=? WHERE id=?",
+                         (auto_note, _emp_now(), sub_id))
+            conn.commit()
+            return {'success': True, 'single': True, 'passed': True, 'reviewed': 1, 'skipped': 0,
+                    'message': '自动审核已通过，状态已更新为「已审核」'}
+        return {'success': True, 'single': True, 'passed': False, 'reviewed': 0, 'skipped': 1, 'reason': why,
+                'message': f'未自动通过（{why}），已保留原状态「{r["review_status"]}」，请人工核对后手动审核'}
+    conds, params = ["review_status='已提交'"], []
+    if scope == 'mine':
+        conds.append('user_id=?')
+        params.append(user['id'])
+    rows = conn.execute(f"SELECT * FROM emp_submissions WHERE {' AND '.join(conds)} ORDER BY created_at ASC LIMIT 2000", params).fetchall()
+    passed_ids, skipped_samples = [], []
+    for r in rows:
+        ok, why = _emp_auto_review_check(conn, r)
+        if ok:
+            passed_ids.append(r['id'])
+        else:
+            skipped_samples.append({'uploader_name': r['uploader_name'] or '', 'category': r['category'] or '', 'reason': why})
+    now_s = _emp_now()
+    for i in range(0, len(passed_ids), 300):
+        chunk = passed_ids[i:i + 300]
+        marks = ','.join('?' * len(chunk))
+        conn.execute(f"UPDATE emp_submissions SET review_status='已审核', review_note=?, updated_at=? WHERE id IN ({marks})",
+                     [auto_note, now_s] + chunk)
+    conn.commit()
+    msg = f'自动审核完成：本次检查待审记录 {len(rows)} 条，自动通过 {len(passed_ids)} 条，留待人工核对 {len(skipped_samples)} 条。'
+    return {'success': True, 'single': False, 'scope': scope, 'scanned': len(rows), 'reviewed': len(passed_ids),
+            'skipped': len(skipped_samples), 'skipped_samples': skipped_samples[:8], 'message': msg}
+
+
 @app.put('/api/employment/admin/{submission_id}/review')
 def emp_review(submission_id: str, payload: dict = Body(...), conn=Depends(get_db), user=Depends(get_current_user)):
     _require_admin(user)
@@ -8960,6 +9133,7 @@ def _emp_worker_loop():
     while True:
         tick_no += 1
         try:
+            _early_retention_daily_once('worker')
             _emp_worker_tick(clean_thumbs=(tick_no % 15 == 1))
         except Exception as e:
             print('[就业云端同步] 后台巡检异常：', str(e)[:150])
@@ -8977,6 +9151,149 @@ def _ensure_emp_worker(force_scan=False):
             t.start()
     if force_scan:
         threading.Thread(target=_emp_worker_tick, daemon=True, name='emp-wps-wake').start()
+
+# ==================== 自动维护：早自习保留 60 天 + 物资图片跨目录找回 ====================
+EARLY_REPORT_KEEP_DAYS = 60
+_EARLY_CLEAN_STATE = {'day': ''}
+
+
+def _early_cleanup_60d(conn):
+    """只保留最近 60 天（含今天）的早自习检查记录；更老记录先导出小 JSON 归档再删除，班级与学生名册不动。"""
+    cutoff = (datetime.now().date() - timedelta(days=EARLY_REPORT_KEEP_DAYS - 1)).strftime('%Y-%m-%d')
+    old_rows = conn.execute('SELECT * FROM early_reports WHERE substr(report_date,1,10) < ? ORDER BY report_date', (cutoff,)).fetchall()
+    if not old_rows:
+        return {'deleted': 0, 'cutoff': cutoff, 'archive_file': ''}
+    arc_dir = os.path.join(os.path.dirname(os.path.abspath(DATABASE_FILE)) or 'data', 'backups', 'early_cleanup')
+    os.makedirs(arc_dir, exist_ok=True)
+    arc_path = os.path.join(arc_dir, 'early_reports_deleted_' + datetime.now().strftime('%Y%m%d_%H%M%S') + '.json')
+    with io.open(arc_path, 'w', encoding='utf-8') as f:
+        json.dump({'cutoff_date': cutoff, 'deleted_count': len(old_rows), 'rows': [dict(r) for r in old_rows]}, f, ensure_ascii=False)
+    conn.execute('DELETE FROM early_reports WHERE substr(report_date,1,10) < ?', (cutoff,))
+    conn.commit()
+    try:
+        arcs = sorted(fn for fn in os.listdir(arc_dir) if fn.startswith('early_reports_deleted_') and fn.endswith('.json'))
+        for old_fn in arcs[:-3]:
+            try:
+                os.remove(os.path.join(arc_dir, old_fn))
+            except OSError:
+                pass
+    except Exception:
+        pass
+    return {'deleted': len(old_rows), 'cutoff': cutoff, 'archive_file': arc_path}
+
+
+def _early_retention_daily_once(reason='daily'):
+    today_s = datetime.now().strftime('%Y-%m-%d')
+    if _EARLY_CLEAN_STATE.get('day') == today_s:
+        return
+    _EARLY_CLEAN_STATE['day'] = today_s
+    c = sqlite3.connect(DATABASE_FILE, timeout=30)
+    c.row_factory = sqlite3.Row
+    try:
+        res = _early_cleanup_60d(c)
+        if res['deleted']:
+            print(f"[早自习60天自动清理] {reason}：已清理 {res['deleted']} 条早于 {res['cutoff']} 的历史记录")
+    finally:
+        c.close()
+
+
+@app.post('/api/early/admin/cleanup-60d')
+def early_admin_cleanup_60d(conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    res = _early_cleanup_60d(conn)
+    return {'success': True, **res, 'keep_days': EARLY_REPORT_KEEP_DAYS,
+            'message': f"已清理 {res['deleted']} 条超过60天的早自习记录（保留 {res['cutoff']} 至今天，共60天）"}
+
+
+def _recover_material_image_files(conn):
+    """找回物资与借用归还图片：老目录存在的复制到新目录一份；被误搬进回收区的复制回来。"""
+    urls = set()
+    try:
+        for r in conn.execute("SELECT image FROM materials WHERE COALESCE(image,'')<>''").fetchall():
+            urls.add(r[0])
+    except Exception:
+        pass
+    try:
+        tcols = {c[1] for c in conn.execute("PRAGMA table_info(transactions)").fetchall()}
+        for col in ('borrow_image', 'return_image'):
+            if col in tcols:
+                for r in conn.execute(f"SELECT {col} FROM transactions WHERE COALESCE({col},'')<>''").fetchall():
+                    for u in _extract_upload_urls(r[0]):
+                        urls.add(u)
+    except Exception:
+        pass
+    checked, copied_legacy, restored_trash = 0, 0, 0
+    still_missing_list = []
+    trash_root = os.path.realpath(FILE_TRASH_DIR)
+    batch_dirs = []
+    if os.path.isdir(trash_root):
+        for bn in sorted(os.listdir(trash_root), reverse=True):
+            bp = os.path.join(trash_root, bn)
+            if os.path.isdir(bp):
+                batch_dirs.append(bp)
+    for u in sorted(urls):
+        clean = urlsplit(str(u)).path
+        if not (clean.startswith('/uploads/') or clean.startswith('/static/uploads/')):
+            continue
+        rel = clean.split('/uploads/', 1)[1] if '/uploads/' in clean else clean.split('/static/uploads/', 1)[1]
+        if not rel or rel.startswith('thumbs/'):
+            continue
+        if os.path.splitext(rel)[1].lower() not in ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'):
+            continue
+        checked += 1
+        try:
+            dest_new = _safe_join(UPLOAD_DIR, rel)
+            legacy_p = _safe_join(LEGACY_UPLOAD_DIR, rel)
+        except ValueError:
+            continue
+        if os.path.isfile(dest_new):
+            continue
+        if os.path.isfile(legacy_p):
+            os.makedirs(os.path.dirname(dest_new), exist_ok=True)
+            shutil.copy2(legacy_p, dest_new)
+            copied_legacy += 1
+            continue
+        found_trash = ''
+        for bp in batch_dirs:
+            for rk in ('uploads', 'legacy_uploads'):
+                cand = os.path.join(bp, 'files', rk, rel.replace('/', os.sep))
+                cand_rp = os.path.realpath(cand)
+                if cand_rp.startswith(os.path.realpath(bp)) and os.path.isfile(cand_rp):
+                    found_trash = cand_rp
+                    break
+            if found_trash:
+                break
+        if found_trash:
+            os.makedirs(os.path.dirname(dest_new), exist_ok=True)
+            shutil.copy2(found_trash, dest_new)
+            restored_trash += 1
+        else:
+            still_missing_list.append(clean)
+    return {'checked': checked, 'copied_legacy': copied_legacy, 'restored_trash': restored_trash,
+            'still_missing_count': len(still_missing_list), 'still_missing': still_missing_list[:20]}
+
+
+@app.post('/api/admin/material-images/recover')
+def admin_recover_material_images(conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    res = _recover_material_image_files(conn)
+    res['success'] = True
+    res['message'] = f"检查图片记录 {res['checked']} 条：从老目录补齐 {res['copied_legacy']} 张、从回收区找回 {res['restored_trash']} 张；仍缺失 {res['still_missing_count']} 张。"
+    return res
+
+
+try:
+    _early_retention_daily_once('startup')
+    _rc = sqlite3.connect(DATABASE_FILE, timeout=30)
+    _rc.row_factory = sqlite3.Row
+    try:
+        _rstats = _recover_material_image_files(_rc)
+        if _rstats['copied_legacy'] or _rstats['restored_trash']:
+            print('[物资图片自动找回]', _rstats)
+    finally:
+        _rc.close()
+except Exception as _e:
+    print('[启动自动维护提示] ', str(_e)[:200])
 
 if __name__ == "__main__":
     import uvicorn
