@@ -1157,8 +1157,10 @@
                             <option value="synced">已存入WPS</option>
                             <option value="pending">待转存到WPS</option>
                             <option value="failed">转存失败待重试</option>
+                            <option value="manual">Excel台账（无需转存）</option>
                         </select>
                         <button class="emp-btn" onclick="empLoadMine(1)">查询</button>
+                        <button class="emp-btn green" onclick="empExportMineExcel(this)" title="把当前筛选出的我的上报导出为 Excel">导出我的 Excel</button>
                         <button class="emp-btn green" id="empAutoMineBtn" style="display:none;" onclick="empAutoReviewBatch('mine', this)" title="自动核对本页状态为「已提交」的记录：信息齐全直接标为已审核，缺材料的留待人工核对">自动审核</button>
                     </div>
                     <div id="empMineList" class="emp-table-wrap">加载中…</div>
@@ -1184,8 +1186,8 @@
                         <div><span class="mini-label">审核状态</span><select class="emp-select" id="empAF_Review"><option value="">全部审核状态</option><option value="已提交">已提交</option><option value="已审核">已审核</option><option value="已退回">已退回</option></select></div>
                         <div><span class="mini-label">上传开始日期</span><input class="emp-input" type="date" id="empAF_From"></div>
                         <div><span class="mini-label">上传结束日期</span><input class="emp-input" type="date" id="empAF_To"></div>
-                        <div><span class="mini-label">云端转存状态</span><select class="emp-select" id="empAF_Sync"><option value="">全部云端状态</option><option value="synced">已存入WPS</option><option value="pending">待转存到WPS</option><option value="failed">转存失败待重试</option><option value="syncing">正在转存到WPS</option></select></div>
-                        <div class="emp-actions"><button class="emp-btn primary" onclick="empLoadAdmin(1)">查询统计</button><button class="emp-btn gray" onclick="empResetAdminFilter()">重置</button><button class="emp-btn green" id="empExportBtn" onclick="empExportExcel()">导出 Excel</button><button class="emp-btn" style="background:#eef2ff;color:#4338ca;" onclick="empAutoReviewBatch('all', this)" title="自动核对全部「已提交」记录：信息齐全直接标为已审核，缺材料的留待人工核对">自动审核</button></div>
+                        <div><span class="mini-label">云端转存状态</span><select class="emp-select" id="empAF_Sync"><option value="">全部云端状态</option><option value="synced">已存入WPS</option><option value="pending">待转存到WPS</option><option value="failed">转存失败待重试</option><option value="syncing">正在转存到WPS</option><option value="manual">Excel台账（无需转存）</option></select></div>
+                        <div class="emp-actions"><button class="emp-btn primary" onclick="empLoadAdmin(1)">查询统计</button><button class="emp-btn gray" onclick="empResetAdminFilter()">重置</button><button class="emp-btn green" id="empExportBtn" onclick="empExportExcel()" title="按当前筛选条件导出全部匹配记录为 Excel">导出 Excel</button><button class="emp-btn" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;" onclick="empOpenImportModal()" title="下载模板后批量导入文字台账">Excel 导入</button><button class="emp-btn" style="background:#eef2ff;color:#4338ca;" onclick="empAutoReviewBatch('all', this)" title="自动核对全部「已提交」记录：信息齐全直接标为已审核，缺材料的留待人工核对">自动审核</button></div>
                     </div>
                 </div>
                 <div class="emp-summary-grid" id="empSummaryBlocks"></div>
@@ -1849,6 +1851,38 @@
             <div class="emp-modal-body" id="empDetailBody">加载中…</div>
             <div class="emp-modal-foot" id="empDetailFoot">
                 <button class="emp-btn gray" onclick="empCloseDetail()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 就业材料 Excel 批量导入弹窗 -->
+    <div class="emp-modal-mask" id="empImportModal" style="display:none;z-index:10002;" onclick="if(event.target===this) empCloseImportModal()">
+        <div class="emp-modal-box" style="max-width:680px;">
+            <div class="emp-modal-head">
+                <div style="font-size:16px;font-weight:700;color:#1e293b;">Excel 批量导入就业台账</div>
+                <button class="emp-btn gray sm" onclick="empCloseImportModal()">✕ 关闭</button>
+            </div>
+            <div class="emp-modal-body">
+                <div class="emp-card" style="padding:14px;background:#f8faff;border:1px solid #e0e7ff;">
+                    <div class="emp-card-title" style="font-size:14px;">第一步：下载标准导入模板</div>
+                    <div class="emp-card-sub" style="margin-bottom:10px;">模板里带「填写说明与示例」工作表。必填报表人、专业、材料类别三列即可，日期可补历史日期。</div>
+                    <button class="emp-btn" style="background:#eef2ff;color:#4338ca;" onclick="empDownloadImportTemplate(this)">下载导入模板</button>
+                </div>
+                <div class="emp-card" style="padding:14px;margin-top:12px;">
+                    <div class="emp-card-title" style="font-size:14px;">第二步：上传填好的 Excel（支持 .xlsx / .csv）</div>
+                    <div style="margin:10px 0;"><input type="file" id="empImportFile" accept=".xlsx,.xlsm,.csv" class="emp-input" style="width:100%;box-sizing:border-box;"></div>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#334155;cursor:pointer;">
+                        <input type="checkbox" id="empImportSkipDup" checked> 自动跳过完全重复的记录（同填报人、专业、类别、单位、日期）
+                    </label>
+                    <div style="font-size:12px;color:#64748b;line-height:1.7;margin-top:10px;background:#f8fafc;padding:9px 11px;border-radius:8px;">
+                        小提示：① 导出的 Excel 也可以直接修改后重新导入；② 导入的是文字台账，不带服务器图片，云端状态会标为「Excel台账·无需转存图片」，不会进入 WPS 转存队列；③ 删除记录请慎重，删除时服务器本地图片会一并清理释放空间。
+                    </div>
+                </div>
+                <div id="empImportResult" style="margin-top:12px;"></div>
+            </div>
+            <div class="emp-modal-foot">
+                <button class="emp-btn primary" id="empImportSubmitBtn" onclick="empSubmitImport()">开始导入</button>
+                <button class="emp-btn gray" onclick="empCloseImportModal()">关闭</button>
             </div>
         </div>
     </div>
@@ -5730,7 +5764,8 @@
                 '<td>' + empSyncBadge(r.wps_sync_status, r.wps_status_text) + review + '</td>' +
                 '<td>' + empReviewBadge(r.review_status) + '</td>' +
                 '<td><div class="emp-actions"><button class="emp-btn ' + (canRevMe ? 'primary' : 'gray') + ' sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\', ' + (canRevMe ? 'true' : 'false') + ')">' + (canRevMe ? '去审核' : '详情') + '</button>' +
-                (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重新转存</button>' : '') + '</div></td></tr>';
+                (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重新转存</button>' : '') +
+                '<button class="emp-btn sm" style="background:#fef2f2;color:#dc2626;" onclick="empDeleteRecord(\'' + empEsc(r.id) + '\', decodeURIComponent(\'' + encodeURIComponent(r.category + (r.company_name ? ' · ' + r.company_name : '')) + '\'), false)">删除</button></div></td></tr>';
         }
 
         async function empLoadMine(page) {
@@ -5812,7 +5847,8 @@
                                 '<td>' + empReviewBadge(r.review_status) + '</td>' +
                                 '<td title="' + empEsc(r.wps_sync_message || '') + '">' + empSyncBadge(r.wps_sync_status, r.wps_status_text) + '</td>' +
                                 '<td><div class="emp-actions"><button class="emp-btn primary sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\', true)">去审核</button>' +
-                                (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重试</button>' : '') + '</div></td></tr>';
+                                (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重试</button>' : '') +
+                                '<button class="emp-btn sm" style="background:#fef2f2;color:#dc2626;" onclick="empDeleteRecord(\'' + empEsc(r.id) + '\', decodeURIComponent(\'' + encodeURIComponent(r.uploader_name + ' · ' + r.category) + '\'), false)">删除</button></div></td></tr>';
                         }).join('') + '</tbody></table>';
                 }
                 document.getElementById('empAdminPager').innerHTML = empPagerHtml('admin', data.page, data.page_size, data.total, 'empLoadAdmin');
@@ -5836,6 +5872,90 @@
                 showToast('Excel 已开始下载');
             } catch (e) { showToast('导出失败：' + e.message); }
             finally { btn.disabled = false; btn.textContent = '导出 Excel'; }
+        }
+
+        function _empDownloadBlob(blob, filename) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        }
+
+        async function empExportMineExcel(btn) {
+            if (btn) { btn.disabled = true; btn.textContent = '正在导出…'; }
+            try {
+                const qs = new URLSearchParams({ scope: 'mine', major: document.getElementById('empM_FMajor').value.trim(), sync_status: document.getElementById('empM_Sync').value });
+                const blob = await empApi('/api/employment/admin/export?' + qs.toString(), { blob: true, timeoutMs: 120000 });
+                _empDownloadBlob(blob, '我的就业材料上报_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+                showToast('我的上报 Excel 已开始下载');
+            } catch (e) { showToast('导出失败：' + e.message); }
+            finally { if (btn) { btn.disabled = false; btn.textContent = '导出我的 Excel'; } }
+        }
+
+        async function empDeleteRecord(id, label, fromDetail) {
+            if (!confirm('确定删除这条就业材料记录吗？' + (label ? '\n内容：' + label : '') +
+                '\n删除后会同时清理服务器上的本地原图和缩略图以释放空间。' +
+                '\n注意：如果图片此前已存入 WPS 表格，WPS 表格里的那一行需要到 WPS 中手动删除。')) return;
+            try {
+                const r = await empApi('/api/employment/submissions/' + encodeURIComponent(id), { method: 'DELETE', timeoutMs: 60000 });
+                showToast(r.message || '已删除记录');
+                if (fromDetail) empCloseDetail();
+                if (empState.tab === 'admin') empLoadAdmin(empState.pageAdmin);
+                if (empState.tab === 'mine') empLoadMine(empState.pageMine);
+            } catch (e) { showToast('删除失败：' + e.message); }
+        }
+
+        function empOpenImportModal() {
+            document.getElementById('empImportResult').innerHTML = '';
+            document.getElementById('empImportModal').style.display = 'flex';
+        }
+        function empCloseImportModal() {
+            document.getElementById('empImportModal').style.display = 'none';
+        }
+        async function empDownloadImportTemplate(btn) {
+            if (btn) { btn.disabled = true; btn.textContent = '正在下载…'; }
+            try {
+                const blob = await empApi('/api/employment/admin/import-template', { blob: true });
+                _empDownloadBlob(blob, '就业材料导入模板.xlsx');
+                showToast('模板已下载，按「填写说明」填好后上传即可');
+            } catch (e) { showToast('下载模板失败：' + e.message); }
+            finally { if (btn) { btn.disabled = false; btn.textContent = '下载导入模板'; } }
+        }
+        async function empSubmitImport() {
+            const fi = document.getElementById('empImportFile');
+            if (!fi.files || !fi.files.length) { showToast('请先选择填好的 Excel 文件'); fi.focus(); return; }
+            const btn = document.getElementById('empImportSubmitBtn');
+            btn.disabled = true; btn.textContent = '正在导入…';
+            try {
+                const fd = new FormData();
+                fd.append('file', fi.files[0]);
+                fd.append('skip_duplicates', document.getElementById('empImportSkipDup').checked ? 'true' : 'false');
+                const r = await empApi('/api/employment/admin/import', { method: 'POST', body: fd, timeoutMs: 180000 });
+                let html = '<div style="background:#f0fdf4;border:1px solid #86efac;color:#166534;padding:11px 13px;border-radius:10px;line-height:1.7;font-size:13px;">' +
+                    '<div style="font-weight:700;">' + empEsc(r.message) + '</div>' +
+                    '<div style="font-size:12px;margin-top:3px;">本次实际新增 <b>' + r.inserted + '</b> 条，跳过重复 <b>' + r.duplicates + '</b> 条，未导入行数 <b>' + r.errors + '</b>。</div>';
+                if (r.error_samples && r.error_samples.length) {
+                    html += '<div style="margin-top:6px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;padding:8px 10px;border-radius:8px;">' +
+                        '<b>未导入的行（请补好后可只导入这几行）：</b><br>' +
+                        r.error_samples.slice(0, 10).map(x => '第 ' + x.row + ' 行：' + empEsc(x.reason)).join('；') +
+                        (r.errors > 10 ? ' ……' : '') + '</div>';
+                }
+                if (r.unmatched_names && r.unmatched_names.length) {
+                    html += '<div style="margin-top:6px;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;padding:8px 10px;border-radius:8px;">' +
+                        '<b>提示：以下填报人没在系统账号里匹配到</b>（记录已按填写的姓名记入台账，账号归属暂记为你的账号）：' +
+                        empEsc(r.unmatched_names.join('、')) + '</div>';
+                }
+                html += '</div>';
+                document.getElementById('empImportResult').innerHTML = html;
+                showToast('导入完成：新增 ' + r.inserted + ' 条');
+                empLoadAdmin(1);
+                empLoadMine(1);
+            } catch (e) {
+                document.getElementById('empImportResult').innerHTML = '<div style="background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;padding:10px 12px;border-radius:10px;">导入失败：' + empEsc(e.message) + '</div>';
+            } finally {
+                btn.disabled = false; btn.textContent = '开始导入';
+            }
         }
 
         async function empRetrySync(id, btn) {
@@ -5898,7 +6018,8 @@
                         '<button class="emp-btn amber" onclick="empQuickReview(\'已退回\')">退回补材料</button>' +
                     '</div>' : '') +
                     (canRetry ? '<button class="emp-btn amber" onclick="empRetrySync(\'' + empEsc(d.id) + '\',this)">立即重新转存</button>' : '') +
-                    '<button class="emp-btn gray" onclick="empCloseDetail()">关闭</button>';
+                    ((d.can_delete || (d.can_review && !d.can_delete)) ? '<button class="emp-btn" style="background:#fef2f2;color:#dc2626;" onclick="empDeleteRecord(\'' + empEsc(d.id) + '\', decodeURIComponent(\'' + encodeURIComponent(d.uploader_name + ' · ' + d.category) + '\'), true)">删除记录</button>' : '') +
+                    '<button class="emp-btn gray" ' + ((d.can_delete || d.can_review) ? '' : 'style=""') + ' onclick="empCloseDetail()">关闭</button>';
                 empHydrateImgs(document.getElementById('empDetailBody'));
                 if (focusReview && d.can_review) {
                     setTimeout(() => {

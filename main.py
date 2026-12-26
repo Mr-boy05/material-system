@@ -153,7 +153,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.45.9"
+VERSION = "3.45.10"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -8395,7 +8395,7 @@ def _emp_sub_brief(conn, row, token, include_images=True):
     d['image_count'] = cnt_row[0] if cnt_row else 0
     status_map = {
         'pending': '待转存到WPS', 'syncing': '正在转存到WPS',
-        'synced': '已存入WPS', 'failed': '转存失败待重试'
+        'synced': '已存入WPS', 'failed': '转存失败待重试', 'manual': 'Excel台账 · 无需转存图片'
     }
     d['wps_status_text'] = status_map.get(d.get('wps_sync_status'), d.get('wps_sync_status') or '')
     d['links_list'] = [x.strip() for x in (d.get('links') or '').splitlines() if x.strip()][:20]
@@ -8622,9 +8622,15 @@ def emp_admin_list(page: int = 1, page_size: int = 20, q: str = '', major: str =
 
 @app.get('/api/employment/admin/export')
 def emp_admin_export(q: str = '', major: str = '', category: str = '', date_from: str = '', date_to: str = '',
-                     sync_status: str = '', review_status: str = '', conn=Depends(get_db), user=Depends(get_current_user)):
-    _require_admin(user)
-    where, params = _emp_build_where(q=q, major=major, category=category, date_from=date_from, date_to=date_to, sync_status=sync_status, review_status=review_status)
+                     sync_status: str = '', review_status: str = '', scope: str = '',
+                     conn=Depends(get_db), user=Depends(get_current_user)):
+    # scope=mine 时任何登录用户都可导出自己的记录；不传 scope 默认导出全部台账（仅管理员）
+    if scope == 'mine':
+        uid_filter = user['id']
+    else:
+        _require_admin(user)
+        uid_filter = ''
+    where, params = _emp_build_where(q=q, major=major, category=category, date_from=date_from, date_to=date_to, sync_status=sync_status, review_status=review_status, user_id=uid_filter)
     rows = conn.execute(f'SELECT * FROM emp_submissions s WHERE {where} ORDER BY created_at DESC LIMIT 100000', params).fetchall()
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -8632,183 +8638,310 @@ def emp_admin_export(q: str = '', major: str = '', category: str = '', date_from
     ws.append(['序号', '填报人', '登录账号', '专业', '材料类别', '企业/单位', '材料份数', '图片张数', '相关链接', '备注', '上传时间', '审核状态', '审核说明', '云端存储状态', '最近存入WPS时间', '转存说明'])
     for row_no, r in enumerate(rows, 1):
         cnt = conn.execute('SELECT COUNT(*) FROM emp_images WHERE submission_id=?', (r['id'],)).fetchone()[0]
-        status_text = {'pending': '待转存到WPS', 'syncing': '正在转存到WPS', 'synced': '已存入WPS', 'failed': '转存失败待重试'}.get(r['wps_sync_status'], r['wps_sync_status'])
+        status_text = {'pending': '待转存到WPS', 'syncing': '正在转存到WPS', 'synced': '已存入WPS', 'failed': '转存失败待重试', 'manual': 'Excel台账（无需转存图片）'}.get(r['wps_sync_status'], r['wps_sync_status'])
         ws.append([row_no, r['uploader_name'], r['uploader_username'], r['major'], r['category'], r['company_name'], r['item_count'], cnt,
                    (r['links'] or '').replace('\n', ' '), r['remark'], r['created_at'], r['review_status'], r['review_note'], status_text, r['last_sync_at'], r['wps_sync_message']])
-    for col, w in {'A': 8, 'B': 12, 'C': 16, 'D': 20, 'E': 22, 'F': 24, 'G': 10, 'H': 10, 'I': 36, 'J': 30, 'K': 20, 'L': 12, 'M': 22, 'N': 16, 'O': 20, 'P': 42}.items():
+    for col, w in {'A': 8, 'B': 12, 'C': 16, 'D': 20, 'E': 22, 'F': 24, 'G': 10, 'H': 10, 'I': 36, 'J': 30, 'K': 20, 'L': 12, 'M': 22, 'N': 20, 'O': 20, 'P': 42}.items():
         ws.column_dimensions[col].width = w
     tmpdir = tempfile.mkdtemp(prefix='emp_export_')
     path = os.path.join(tmpdir, 'emp.xlsx')
     wb.save(path)
-    fname = quote(f"就业材料上报_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx")
+    prefix_name = '我的就业材料上报_' if scope == 'mine' else '就业材料上报_'
+    fname = quote(f"{prefix_name}{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx")
     return FileResponse(path, media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                         filename=f"emp_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx",
                         headers={'Content-Disposition': f"attachment; filename*=UTF-8''{fname}"},
                         background=BackgroundTask(lambda: shutil.rmtree(tmpdir, ignore_errors=True)))
 
 
-def _teacher_pinyin_plan(conn, extra_user_ids=None, only_ids=None):
-    """生成教师账号改为姓名全拼的对照计划（不修改数据库）；extra_user_ids 额外追加；only_ids 非空时仅处理这些人（单独重置）。"""
-    extra_ids = []
-    for x in (extra_user_ids or []):
-        sx = str(x or '').strip()
-        if sx and sx not in extra_ids:
-            extra_ids.append(sx)
-    only_clean = []
-    for x in (only_ids or []):
-        sx = str(x or '').strip()
-        if sx and sx not in only_clean:
-            only_clean.append(sx)
-    if only_clean:
-        marks_o = ','.join('?' * len(only_clean))
-        rows_o = conn.execute(f"SELECT id, username, real_name, department FROM users WHERE id IN ({marks_o}) AND username NOT IN (?, 'admin') ORDER BY real_name, created_at, id",
-                              only_clean + [DATA_OWNER_USERNAME]).fetchall()
-        found_map = {r['id']: dict(r) for r in rows_o}
-        teachers = [found_map[oid] for oid in only_clean if oid in found_map]
-    else:
-        teachers = [dict(r) for r in conn.execute("""SELECT id, username, real_name FROM users
-                                   WHERE TRIM(COALESCE(department,'')) IN ('教师','老师') AND username <> ?
-                                   ORDER BY real_name, created_at, id""", (DATA_OWNER_USERNAME,)).fetchall()]
-    in_ids = {r['id'] for r in teachers}
-    if extra_ids:
-        marks = ','.join('?' * len(extra_ids))
-        for r in conn.execute(f"SELECT id, username, real_name FROM users WHERE id IN ({marks}) AND username <> ? ORDER BY real_name, created_at, id",
-                              extra_ids + [DATA_OWNER_USERNAME]).fetchall():
-            if r['id'] not in in_ids:
-                teachers.append(dict(r))
-                in_ids.add(r['id'])
-    part_ids = [t['id'] for t in teachers] + [DATA_OWNER_USERNAME]
-    marks_part = ','.join('?' * len(part_ids))
-    non_t_unames = {str(r[0] or '').strip().lower() for r in conn.execute(
-        f"SELECT username FROM users WHERE id NOT IN ({marks_part})", part_ids).fetchall()}
-    used_lower = set(non_t_unames) | {'zhouxinyue', 'admin'}
-    plan = []
-    for r in teachers:
-        base = teacher_name_to_pinyin(r['real_name'])
-        if not base:
-            u_old = str(r['username'] or '').strip().lower()
-            base = u_old if u_old.isalnum() else 'teacher'
-        cand, n = base, 1
-        while cand.lower() in used_lower:
-            n += 1
-            cand = '%s%d' % (base, n)
-        used_lower.add(cand.lower())
-        dept_now = conn.execute("SELECT department FROM users WHERE id=?", (r['id'],)).fetchone()[0]
-        plan.append({
-            'id': r['id'], 'real_name': r['real_name'],
-            'old_username': r['username'], 'new_username': cand,
-            'changed': cand != r['username'], 'initial_password': '123456',
-            'in_teacher_dept': str(dept_now or '').strip() in ('教师', '老师'),
-        })
-    return plan
-
-
-def _teacher_pinyin_apply(conn, extra_user_ids=None, only_ids=None):
-    """先在线备份 SQLite 数据库，再事务内两阶段改名并统一重置初始密码 123456。"""
-    plan = _teacher_pinyin_plan(conn, extra_user_ids, only_ids=only_ids)
-    if not plan:
-        return {'count': 0, 'items': [], 'backup_file': ''}
+def _emp_delete_record_core(conn, sub_id):
+    r = conn.execute('SELECT * FROM emp_submissions WHERE id=?', (sub_id,)).fetchone()
+    if not r:
+        raise HTTPException(status_code=404, detail='这条记录已不存在（可能已被删除），刷新列表即可')
+    imgs = conn.execute('SELECT local_url, thumb_url FROM emp_images WHERE submission_id=?', (sub_id,)).fetchall()
+    freed, removed_files = 0, 0
+    for im in imgs:
+        for u in (im['local_url'], im['thumb_url']):
+            if not u:
+                continue
+            p = _emp_abs_from_url(u)
+            if p and os.path.isfile(p):
+                try:
+                    freed += os.path.getsize(p)
+                    os.remove(p)
+                    removed_files += 1
+                except OSError:
+                    pass
+    conn.execute('DELETE FROM emp_images WHERE submission_id=?', (sub_id,))
+    conn.execute('DELETE FROM emp_submissions WHERE id=?', (sub_id,))
     conn.commit()
-    os.makedirs(BACKUP_DIR, exist_ok=True)
-    stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    bak_path = os.path.join(BACKUP_DIR, f'before_teacher_pinyin_{stamp}.db')
-    src = sqlite3.connect(os.path.abspath(DATABASE_FILE), timeout=30)
-    dst = sqlite3.connect(bak_path, timeout=30)
+    return r, freed, removed_files
+
+
+@app.delete('/api/employment/submissions/{submission_id}')
+def emp_delete_submission(submission_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
+    """本人可删除自己上报的记录；管理员可删除任意记录。同时清理服务器本地原图与小缩略图释放空间。"""
+    r0 = conn.execute('SELECT user_id FROM emp_submissions WHERE id=?', (submission_id,)).fetchone()
+    if not r0:
+        raise HTTPException(status_code=404, detail='这条记录已不存在（可能已被删除），刷新列表即可')
+    if user.get('role') != 'admin' and r0['user_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='只能删除自己上报的记录，或请管理员删除')
+    r, freed, removed_files = _emp_delete_record_core(conn, submission_id)
+    mb = round(freed / 1024 / 1024, 2)
+    return {
+        'success': True, 'id': submission_id, 'freed_bytes': freed, 'removed_files': removed_files,
+        'message': f"已删除「{r['uploader_name']} - {r['category']}」记录" + (f"，并释放服务器空间 {mb} MB" if freed else ''),
+        'wps_note': '若图片此前已存入 WPS 表格，WPS 表格里的那一行需到 WPS 中手动删除',
+    }
+
+
+EMP_IMPORT_HEADERS = ['填报人（登录账号或姓名）', '专业', '材料类别', '企业/单位', '材料份数', '上传日期(YYYY-MM-DD)', '材料链接（可空，多个用空格分开）', '审核状态（默认已提交）', '审核说明', '备注']
+
+
+@app.get('/api/employment/admin/import-template')
+def emp_import_template(user=Depends(get_current_user)):
+    _require_admin(user)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = '就业材料导入'
+    ws.append(EMP_IMPORT_HEADERS)
+    widths = [24, 22, 22, 26, 10, 20, 36, 20, 22, 30]
+    from openpyxl.styles import Font as _Font, PatternFill as _Fill
+    for i, w in enumerate(widths, 1):
+        ws.column_dimensions[chr(64 + i)].width = w
+        cell = ws.cell(1, i)
+        cell.font = _Font(bold=True, color='FFFFFF')
+        cell.fill = _Fill('solid', fgColor='4F46E5')
+    ws.freeze_panes = 'A2'
+
+    ws2 = wb.create_sheet('填写说明与示例')
+    ws2.append(['填写项', '说明'])
+    tips = [
+        ('填报人（必填）', '优先填登录账号（如 liqing），也可填真实姓名；系统会自动匹配账号归属。匹配不到系统账号时，仍按你写的姓名记入台账。'),
+        ('专业、材料类别（必填）', '这两列必须填写，例如：大数据管理与应用 / Offer/录用截图。留空的行会跳过并在结果里提示行号。'),
+        ('企业/单位、材料份数', '选填；材料份数不填默认 1 份。'),
+        ('上传日期', '选填，格式 2026-10-15；不填默认今天。适合把以前的历史材料补录成原日期。'),
+        ('材料链接', '选填，http:// 或 https:// 开头，多个链接用空格或换行分开。'),
+        ('审核状态', '只能填：已提交 / 已审核 / 已退回；不填默认「已提交」。'),
+        ('关于图片与WPS', 'Excel 导入的是文字台账记录（不带服务器图片），云端状态统一标为「Excel台账·无需转存图片」，不会进入图片转存队列，也不会卡在“待转存”。'),
+        ('防重复', '网页上默认勾选“跳过完全重复的记录”（同填报人、同专业、同类别、同单位、同日期视为重复）。导出的 Excel 也可以直接修改后再导入。'),
+    ]
+    for row in tips:
+        ws2.append(list(row))
+    ws2.append([])
+    ws2.append(['示例数据（请不要放进“就业材料导入”页一起导入，正式导入页只从第2行填真实数据）'])
+    ws2.append(EMP_IMPORT_HEADERS)
+    ws2.append(['liqing', '大数据管理与应用', 'Offer/录用截图', '重庆示例科技公司', 1, '2026-12-20', 'https://example.com/offer', '已审核', '材料齐全', '示例行'])
+    ws2.column_dimensions['A'].width = 26
+    ws2.column_dimensions['B'].width = 95
+
+    tmpdir = tempfile.mkdtemp(prefix='emp_tpl_')
+    path = os.path.join(tmpdir, 'tpl.xlsx')
+    wb.save(path)
+    fname = quote('就业材料导入模板.xlsx')
+    return FileResponse(path, media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        filename='emp_import_template.xlsx',
+                        headers={'Content-Disposition': f"attachment; filename*=UTF-8''{fname}"},
+                        background=BackgroundTask(lambda: shutil.rmtree(tmpdir, ignore_errors=True)))
+
+
+@app.post('/api/employment/admin/import')
+async def emp_import_excel(file: UploadFile = File(...), skip_duplicates: bool = Form(True),
+                           conn=Depends(get_db), user=Depends(get_current_user)):
+    _require_admin(user)
+    fn = (file.filename or '').lower()
+    raw = await file.read()
+    if len(raw) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail='文件不能超过 8MB')
+    rows = []
     try:
-        src.backup(dst)
-    finally:
-        dst.close()
-        src.close()
-
-    cur = conn.cursor()
-    try:
-        # 第一阶段先改成临时账号，避免两个教师新旧用户名互换时撞 UNIQUE 约束
-        for i, it in enumerate(plan):
-            cur.execute('UPDATE users SET username=? WHERE id=?', (f'tmp_pinyin_reset_{it["id"][:24]}_{i}', it['id']))
-        has_emp_sub = cur.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='emp_submissions'").fetchone()
-        for it in plan:
-            pw_hash = bcrypt.hashpw(b'123456', bcrypt.gensalt(rounds=10)).decode('utf-8')
-            cur.execute('UPDATE users SET username=?, password_hash=? WHERE id=?',
-                        (it['new_username'], pw_hash, it['id']))
-            if has_emp_sub:
-                cur.execute('UPDATE emp_submissions SET uploader_username=? WHERE user_id=?',
-                            (it['new_username'], it['id']))
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-
-    csv_path = os.path.join(BACKUP_DIR, f'teacher_accounts_{stamp}.csv')
-    import csv as _csv
-    with io.open(csv_path, 'w', encoding='utf-8-sig', newline='') as f:
-        w = _csv.writer(f)
-        w.writerow(['姓名', '原用户名', '新用户名', '初始密码'])
-        for it in plan:
-            w.writerow([it['real_name'], it['old_username'], it['new_username'], '123456'])
-    return {'count': len(plan), 'items': plan, 'backup_file': bak_path, 'csv_file': csv_path}
-
-
-@app.get('/api/admin/teachers/lookup')
-def admin_teachers_lookup(q: str = '', conn=Depends(get_db), user=Depends(get_current_user)):
-    """仅总管可用：按姓名或账号查老师当前真实登录账号、密码是否已是123456、是否在教师初始化范围内。"""
-    _require_data_owner(user)
-    kw = (q or '').strip()
-    if not kw:
-        return {'items': []}
-    like = '%' + kw + '%'
-    rows = conn.execute("""SELECT id, username, real_name, department, role, status, password_hash FROM users
-                           WHERE LOWER(username) LIKE LOWER(?) OR real_name LIKE ?
-                           ORDER BY CASE WHEN LOWER(username)=LOWER(?) THEN 0 ELSE 1 END, real_name LIMIT 30""",
-                        (like, like, kw)).fetchall()
-    plan_map = {it['id']: it for it in _teacher_pinyin_plan(conn)}
-    out = []
-    for r in rows:
-        try:
-            is_123456 = bool(verify_password('123456', r['password_hash']))
-        except Exception:
-            is_123456 = False
-        dept = str(r['department'] or '').strip() or '未设置部门'
-        in_plan = r['id'] in plan_map
-        note = ''
-        if r['username'] == DATA_OWNER_USERNAME:
-            note = '这是你的总管保护账号，不在教师重置范围内'
-        elif not in_plan:
-            p_one = _teacher_pinyin_plan(conn, only_ids=[r['id']])
-            sp_new = p_one[0]['new_username'] if p_one else (r['username'] or '')
-            if dept not in ('教师', '老师'):
-                note = f'当前部门是「{dept}」，批量初始化不会动他；若点下方按钮单独重置：账号变为 {sp_new}、密码变为 123456'
-            else:
-                note = f'暂不随批量一起改；若点下方按钮单独重置：账号变为 {sp_new}、密码变为 123456'
+        if fn.endswith(('.xlsx', '.xlsm')):
+            wb = openpyxl.load_workbook(BytesIO(raw), data_only=True, read_only=True)
+            ws = wb.active
+            for idx, rvals in enumerate(ws.iter_rows(values_only=True)):
+                if idx >= 2000:
+                    break
+                rows.append(list(rvals))
+            wb.close()
+        elif fn.endswith('.csv'):
+            import csv as _csv
+            try:
+                text = raw.decode('utf-8-sig')
+            except UnicodeDecodeError:
+                text = raw.decode('gbk', errors='ignore')
+            for rlist in _csv.reader(io.StringIO(text)):
+                rows.append(rlist)
         else:
-            p = plan_map[r['id']]
-            if p['old_username'].lower() != p['new_username'].lower():
-                note = f'执行全拼初始化后账号将是 {p["new_username"]}，密码 123456'
-            else:
-                note = '账号已是全拼；执行初始化会把密码统一重置为 123456'
-        out.append({
-            'id': r['id'], 'username': r['username'], 'real_name': r['real_name'], 'department': dept,
-            'role': r['role'], 'status': r['status'], 'password_is_123456': is_123456,
-            'in_plan': in_plan, 'plan_new_username': plan_map[r['id']]['new_username'] if in_plan else '',
-            'can_single_reset': r['username'] not in (DATA_OWNER_USERNAME, 'admin'), 'note': note,
-        })
-    return {'items': out, 'kw': kw}
-
-
-@app.post('/api/admin/teachers/pinyin-reset')
-def admin_teachers_pinyin_reset(payload: dict = Body(default=None), conn=Depends(get_db), user=Depends(get_current_user)):
-    """仅总管 zhouxinyue 可用：预览或执行把所有教师用户名改为全拼、密码改为 123456。"""
-    _require_data_owner(user)
-    apply_now = bool((payload or {}).get('apply')) if isinstance(payload, dict) else False
-    inc_ids = (payload or {}).get('include_user_ids') or []
-    only_ids = (payload or {}).get('only_user_ids') or []
-    if not apply_now:
-        items = _teacher_pinyin_plan(conn, inc_ids, only_ids=only_ids)
-        return {'success': True, 'applied': False, 'count': len(items), 'items': items, 'initial_password': '123456'}
-    try:
-        res = _teacher_pinyin_apply(conn, inc_ids, only_ids=only_ids)
+            raise HTTPException(status_code=400, detail='请上传 .xlsx 格式的 Excel 文件（或 .csv），老版 .xls 请先另存为 .xlsx')
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail='重置未完成，数据库已回滚或保持原状（备份已保留）：' + str(e)[:200])
-    return {'success': True, 'applied': True, 'initial_password': '123456', **res}
+        raise HTTPException(status_code=400, detail='文件解析失败，请确认是下载的标准模板或导出的 Excel：' + str(e)[:100])
+
+    hi, colmap = None, {}
+
+    def _find_col(headers, keys, excludes=()):
+        for i, hv in enumerate(headers):
+            s = str(hv or '').strip()
+            if not s:
+                continue
+            if any(k in s for k in keys) and not any(x in s for x in excludes):
+                return i
+        return None
+
+    for idx, rvals in enumerate(rows[:8]):
+        svals = [str(v or '').strip() for v in rvals]
+        has_major = any('专业' in s for s in svals)
+        has_cat = any('类别' in s for s in svals)
+        if has_major and has_cat:
+            hi = idx
+            colmap['person'] = _find_col(rvals, ('填报人', '姓名'), ('审核',))
+            colmap['login'] = _find_col(rvals, ('登录账号', '账号'))
+            colmap['major'] = _find_col(rvals, ('专业',))
+            colmap['cat'] = _find_col(rvals, ('类别',))
+            colmap['company'] = _find_col(rvals, ('单位', '企业'), ('填报',))
+            colmap['count'] = _find_col(rvals, ('份数', '数量'))
+            colmap['date'] = _find_col(rvals, ('上传日期', '上传时间', '日期'), ('存入',))
+            colmap['links'] = _find_col(rvals, ('链接',), ('WPS',))
+            colmap['rev'] = _find_col(rvals, ('审核状态',))
+            colmap['rev_note'] = _find_col(rvals, ('审核说明',))
+            colmap['remark'] = _find_col(rvals, ('备注',))
+            break
+    if hi is None:
+        raise HTTPException(status_code=400, detail='没找到表头行（需包含「专业」「材料类别」列），请使用页面提供的导入模板')
+
+    def cell(rvals, key):
+        ci = colmap.get(key)
+        if ci is None or ci >= len(rvals):
+            return ''
+        v = rvals[ci]
+        return '' if v is None else (v if isinstance(v, datetime) else str(v).strip())
+
+    all_users = [dict(u) for u in conn.execute('SELECT id, username, real_name, department FROM users').fetchall()]
+    by_login = {}
+    by_rname = {}
+    for u in all_users:
+        by_login.setdefault(str(u['username'] or '').lower(), u)
+        if u['real_name']:
+            by_rname.setdefault(u['real_name'], []).append(u)
+
+    now_str = _emp_now()
+    importer_id = user['id']
+    inserted, duplicates, err_count = 0, 0, 0
+    error_samples, unmatched_map, seen_batch = [], {}, set()
+
+    for ridx in range(hi + 1, len(rows)):
+        rvals = rows[ridx]
+        if not rvals or all((v is None or str(v).strip() == '') for v in rvals):
+            continue
+        excel_row_no = ridx + 1
+        major = str(cell(rvals, 'major') or '')[:50]
+        category = str(cell(rvals, 'cat') or '')[:50]
+        if not major or not category:
+            err_count += 1
+            if len(error_samples) < 20:
+                error_samples.append({'row': excel_row_no, 'reason': '专业或材料类别为空'})
+            continue
+        person_cell = str(cell(rvals, 'person') or '').strip()
+        login_cell = str(cell(rvals, 'login') or '').strip()
+        lookup_key = login_cell or person_cell
+        if not lookup_key:
+            err_count += 1
+            if len(error_samples) < 20:
+                error_samples.append({'row': excel_row_no, 'reason': '填报人为空'})
+            continue
+        mu = by_login.get(lookup_key.lower()) or None
+        if not mu and person_cell:
+            cands = by_rname.get(person_cell) or []
+            if cands:
+                mu = next((x for x in cands if str(x.get('department') or '').strip() in ('教师', '老师')), cands[0])
+        if not mu and login_cell:
+            cands2 = by_rname.get(login_cell) or []
+            if cands2:
+                mu = cands2[0]
+        if mu:
+            uid = mu['id']
+            uname_disp = person_cell if (person_cell and person_cell != (mu["username"] or "")) else (mu["real_name"] or mu["username"])
+            ulogin = mu['username']
+            dept = mu['department'] or ''
+        else:
+            uid = importer_id
+            uname_disp = person_cell or login_cell
+            ulogin = ''
+            dept = ''
+            unmatched_map[uname_disp] = unmatched_map.get(uname_disp, 0) + 1
+
+        company = str(cell(rvals, 'company') or '')[:100]
+        cnt_raw = cell(rvals, 'count')
+        try:
+            item_count = int(float(str(cnt_raw))) if str(cnt_raw).strip() else 1
+        except Exception:
+            item_count = 1
+        item_count = max(1, min(99999, item_count))
+
+        dt_val = cell(rvals, 'date')
+        created_at = now_str
+        if isinstance(dt_val, datetime):
+            created_at = dt_val.strftime('%Y-%m-%d %H:%M:%S')
+        elif str(dt_val or '').strip():
+            dm = re.search(r'(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})', str(dt_val))
+            if dm:
+                yy, mm, dd = int(dm.group(1)), int(dm.group(2)), int(dm.group(3))
+                try:
+                    datetime(yy, mm, dd)
+                    tm = re.search(r'(\d{1,2}):(\d{2})', str(dt_val))
+                    hh_s = f'{int(tm.group(1)):02d}:{int(tm.group(2)):02d}:00' if tm else '12:00:00'
+                    created_at = f'{yy:04d}-{mm:02d}-{dd:02d} {hh_s}'
+                except ValueError:
+                    pass
+
+        link_raw = str(cell(rvals, 'links') or '').replace(',', ' ').replace('，', ' ').replace(';', ' ').replace('；', ' ')
+        clean_links = []
+        for tok_s in link_raw.split():
+            if tok_s.lower().startswith(('http://', 'https://')) and len(tok_s) < 600:
+                clean_links.append(tok_s)
+        links_str = '\n'.join(list(dict.fromkeys(clean_links))[:20])
+
+        rev = str(cell(rvals, 'rev') or '').strip()
+        if rev not in ('已提交', '已审核', '已退回'):
+            rev = '已提交'
+        rev_note = str(cell(rvals, 'rev_note') or '').strip()[:500]
+        remark = str(cell(rvals, 'remark') or '').strip()[:1000]
+
+        day_key = created_at[:10]
+        dup_key = (uname_disp, major, category, company, day_key)
+        if skip_duplicates:
+            if dup_key in seen_batch:
+                duplicates += 1
+                continue
+            ex = conn.execute("SELECT 1 FROM emp_submissions WHERE uploader_name=? AND major=? AND category=? AND COALESCE(company_name,'')=? AND substr(created_at,1,10)=? LIMIT 1",
+                              (uname_disp, major, category, company, day_key)).fetchone()
+            if ex:
+                duplicates += 1
+                continue
+        seen_batch.add(dup_key)
+
+        sub_id = str(uuid.uuid4())
+        conn.execute("""INSERT INTO emp_submissions
+            (id,user_id,uploader_name,uploader_username,department,major,category,company_name,item_count,links,remark,
+             review_status,review_note,wps_sync_status,wps_sync_message,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (sub_id, uid, uname_disp, ulogin, dept, major, category, company, item_count, links_str, remark,
+             rev, rev_note, 'manual', 'Excel 导入的台账记录（无本地图片需要转存）', created_at, now_str))
+        inserted += 1
+
+    conn.commit()
+    unmatched_list = sorted(unmatched_map.keys())
+    parts = [f'成功导入 {inserted} 条']
+    if duplicates:
+        parts.append(f'自动跳过重复 {duplicates} 条')
+    if err_count:
+        parts.append(f'有 {err_count} 行因必填项缺失未导入')
+    msg = '导入完成：' + '，'.join(parts) + '。导入的记录为纯文字台账，不会占用服务器图片空间。'
+    return {
+        'success': True, 'inserted': inserted, 'duplicates': duplicates, 'errors': err_count,
+        'error_samples': error_samples, 'unmatched_names': unmatched_list[:30], 'message': msg,
+    }
 
 
 @app.get('/api/employment/wps-config')
@@ -8920,6 +9053,7 @@ def emp_sub_detail(submission_id: str, conn=Depends(get_db), user=Depends(get_cu
         im['full_api'] = f"/api/employment/images/{im['id']}/file"
     items['can_sync'] = user.get('role') == 'admin' or r['user_id'] == user['id']
     items['can_review'] = user.get('role') == 'admin'
+    items['can_delete'] = user.get('role') == 'admin' or r['user_id'] == user['id']
     return items
 
 
