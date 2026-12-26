@@ -113,6 +113,30 @@ def name_to_username(name: str) -> str:
     return py or "".join(raw.split())
 
 
+_TEACHER_SURNAME_OVERRIDES = {
+    '单': 'shan', '解': 'xie', '查': 'zha', '曾': 'zeng', '区': 'ou', '朴': 'piao',
+    '仇': 'qiu', '缪': 'miao', '乐': 'yue', '覃': 'qin', '翟': 'zhai', '盖': 'ge',
+    '乜': 'nie', '冼': 'xian', '宁': 'ning', '都': 'du', '繁': 'po', '繆': 'miao',
+    '令狐': 'linghu', '尉迟': 'yuchi', '长孙': 'zhangsun', '万俟': 'moqi', '欧阳': 'ouyang',
+}
+
+
+def teacher_name_to_pinyin(name: str) -> str:
+    """教师姓名 -> 全拼小写，常见多音姓氏按姓氏读音处理（如 单田->shantian、曾敏->zengmin）。"""
+    raw = ''.join(str(name or '').split())
+    if not raw:
+        return ''
+    if lazy_pinyin is None:
+        return name_to_username(raw)
+    for sur_len in (2, 1):
+        sur = raw[:sur_len]
+        if len(raw) > sur_len and sur in _TEACHER_SURNAME_OVERRIDES:
+            py = _TEACHER_SURNAME_OVERRIDES[sur] + ''.join(lazy_pinyin(raw[sur_len:]))
+            py = ''.join(ch for ch in py if ch.isalnum()).lower()
+            return py
+    return name_to_username(raw)
+
+
 def unique_username(cur, base: str) -> str:
     """重名账号自动追加 2、3、4…"""
     if not base:
@@ -128,7 +152,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.45.6"
+VERSION = "3.45.7"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -7953,7 +7977,7 @@ def _emp_get_cfg(conn=None):
     own = conn is None
     c = conn or _emp_connect()
     try:
-        keys = ('wps_emp_webhook', 'wps_emp_token', 'wps_emp_sheet', 'wps_emp_enabled')
+        keys = ('wps_emp_webhook', 'wps_emp_token', 'wps_emp_sheet', 'wps_emp_enabled', 'wps_emp_sheet_url')
         vals = {}
         for k in keys:
             r = c.execute('SELECT value FROM config WHERE key=?', (k,)).fetchone()
@@ -7962,6 +7986,7 @@ def _emp_get_cfg(conn=None):
             'webhook': vals['wps_emp_webhook'].strip() or os.environ.get('WPS_AIRSCRIPT_WEBHOOK', '').strip(),
             'token': vals['wps_emp_token'].strip() or os.environ.get('WPS_AIRSCRIPT_TOKEN', '').strip(),
             'sheet': vals['wps_emp_sheet'].strip() or os.environ.get('WPS_EMP_SHEET', '').strip() or '就业材料上报',
+            'sheet_url': vals['wps_emp_sheet_url'].strip() or os.environ.get('WPS_EMP_SHEET_URL', '').strip(),
             'enabled': (vals['wps_emp_enabled'] if vals['wps_emp_enabled'] else ('1' if vals['wps_emp_webhook'] else '')) == '1',
         }
     finally:
@@ -8314,7 +8339,7 @@ def _emp_compress_image(raw, original_name):
 def _emp_image_brief(row, token):
     return {
         'id': row['id'], 'name': row['original_name'], 'size_bytes': row['size_bytes'],
-        'in_wps': bool(row['in_wps']), 'sort_order': row['sort_order'],
+        'in_wps': bool(row['in_wps']), 'sort_order': row['sort_order'], 'has_local': bool((row['local_url'] or '').strip()),
         'thumb_api': f"/api/employment/images/{row['id']}/file?thumb=1&token={quote(token)}",
         'full_api': f"/api/employment/images/{row['id']}/file?token={quote(token)}",
     }
@@ -8382,6 +8407,7 @@ def emp_meta(conn=Depends(get_db), user=Depends(get_current_user)):
         'college_name': TEACHER_COLLEGE,
         'college_short': TEACHER_COLLEGE_SHORT,
         'can_config_wps': bool(user.get('role') == 'admin' and user.get('username') == DATA_OWNER_USERNAME),
+        'wps_sheet_url': cfg.get('sheet_url') or '',
     }
 
 
@@ -8577,12 +8603,99 @@ def emp_admin_export(q: str = '', major: str = '', category: str = '', date_from
                         background=BackgroundTask(lambda: shutil.rmtree(tmpdir, ignore_errors=True)))
 
 
+def _teacher_pinyin_plan(conn):
+    """生成所有教师账号改为姓名全拼的对照计划（不修改数据库）。"""
+    teachers = conn.execute("""SELECT id, username, real_name FROM users
+                               WHERE COALESCE(department,'') IN ('教师','老师') AND username <> ?
+                               ORDER BY real_name, created_at, id""", (DATA_OWNER_USERNAME,)).fetchall()
+    non_t_unames = {str(r[0] or '').lower() for r in conn.execute(
+        "SELECT username FROM users WHERE COALESCE(department,'') NOT IN ('教师','老师') OR username = ?", (DATA_OWNER_USERNAME,)).fetchall()}
+    used_lower = set(non_t_unames) | {'zhouxinyue', 'admin'}
+    plan = []
+    for r in teachers:
+        base = teacher_name_to_pinyin(r['real_name'])
+        if not base:
+            u_old = str(r['username'] or '').strip().lower()
+            base = u_old if u_old.isalnum() else 'teacher'
+        cand, n = base, 1
+        while cand.lower() in used_lower:
+            n += 1
+            cand = '%s%d' % (base, n)
+        used_lower.add(cand.lower())
+        plan.append({
+            'id': r['id'], 'real_name': r['real_name'],
+            'old_username': r['username'], 'new_username': cand,
+            'changed': cand != r['username'], 'initial_password': '123456'
+        })
+    return plan
+
+
+def _teacher_pinyin_apply(conn):
+    """先在线备份 SQLite 数据库，再事务内两阶段改名并统一重置初始密码 123456。"""
+    plan = _teacher_pinyin_plan(conn)
+    if not plan:
+        return {'count': 0, 'items': [], 'backup_file': ''}
+    conn.commit()
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    bak_path = os.path.join(BACKUP_DIR, f'before_teacher_pinyin_{stamp}.db')
+    src = sqlite3.connect(os.path.abspath(DATABASE_FILE), timeout=30)
+    dst = sqlite3.connect(bak_path, timeout=30)
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+
+    cur = conn.cursor()
+    try:
+        # 第一阶段先改成临时账号，避免两个教师新旧用户名互换时撞 UNIQUE 约束
+        for i, it in enumerate(plan):
+            cur.execute('UPDATE users SET username=? WHERE id=?', (f'tmp_pinyin_reset_{it["id"][:24]}_{i}', it['id']))
+        has_emp_sub = cur.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='emp_submissions'").fetchone()
+        for it in plan:
+            pw_hash = bcrypt.hashpw(b'123456', bcrypt.gensalt(rounds=10)).decode('utf-8')
+            cur.execute('UPDATE users SET username=?, password_hash=? WHERE id=?',
+                        (it['new_username'], pw_hash, it['id']))
+            if has_emp_sub:
+                cur.execute('UPDATE emp_submissions SET uploader_username=? WHERE user_id=?',
+                            (it['new_username'], it['id']))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+    csv_path = os.path.join(BACKUP_DIR, f'teacher_accounts_{stamp}.csv')
+    import csv as _csv
+    with io.open(csv_path, 'w', encoding='utf-8-sig', newline='') as f:
+        w = _csv.writer(f)
+        w.writerow(['姓名', '原用户名', '新用户名', '初始密码'])
+        for it in plan:
+            w.writerow([it['real_name'], it['old_username'], it['new_username'], '123456'])
+    return {'count': len(plan), 'items': plan, 'backup_file': bak_path, 'csv_file': csv_path}
+
+
+@app.post('/api/admin/teachers/pinyin-reset')
+def admin_teachers_pinyin_reset(payload: dict = Body(default=None), conn=Depends(get_db), user=Depends(get_current_user)):
+    """仅总管 zhouxinyue 可用：预览或执行把所有教师用户名改为全拼、密码改为 123456。"""
+    _require_data_owner(user)
+    apply_now = bool((payload or {}).get('apply')) if isinstance(payload, dict) else False
+    if not apply_now:
+        items = _teacher_pinyin_plan(conn)
+        return {'success': True, 'applied': False, 'count': len(items), 'items': items, 'initial_password': '123456'}
+    try:
+        res = _teacher_pinyin_apply(conn)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail='重置未完成，数据库已回滚或保持原状（备份已保留）：' + str(e)[:200])
+    return {'success': True, 'applied': True, 'initial_password': '123456', **res}
+
+
 @app.get('/api/employment/wps-config')
 def emp_wps_config(conn=Depends(get_db), user=Depends(get_current_user)):
     _require_data_owner(user)
     cfg = _emp_get_cfg(conn)
     return {
-        'webhook': cfg['webhook'], 'sheet_name': cfg['sheet'], 'enabled': cfg['enabled'],
+        'webhook': cfg['webhook'], 'sheet_name': cfg['sheet'], 'enabled': cfg['enabled'], 'sheet_url': cfg.get('sheet_url') or '',
         'has_token': bool(cfg['token']), 'token_hint': ('••••' + cfg['token'][-4:]) if cfg['token'] else '',
         'script_code': _wps_script_text(),
     }
@@ -8595,6 +8708,11 @@ def emp_wps_save(payload: dict = Body(...), conn=Depends(get_db), user=Depends(g
         raise HTTPException(status_code=400, detail='参数格式不对')
     webhook = _emp_validate_webhook(str(payload.get('webhook') or ''))
     sheet_name = str(payload.get('sheet_name') or '就业材料上报').strip()[:40] or '就业材料上报'
+    sheet_url = str(payload.get('sheet_url') or '').strip()
+    if sheet_url:
+        su_low = sheet_url.lower()
+        if len(sheet_url) > 500 or not su_low.startswith(('https://', 'http://')) or ('kdocs.cn' not in su_low and 'wps.cn' not in su_low):
+            raise HTTPException(status_code=400, detail='WPS 表格直达链接请粘贴浏览器地址栏里的金山文档/WPS 网址（例如 https://www.kdocs.cn/l/...）')
     enabled = 1 if payload.get('enabled') else 0
     token = str(payload.get('token') or '').strip()
     cur = conn.cursor()
@@ -8604,6 +8722,7 @@ def emp_wps_save(payload: dict = Body(...), conn=Depends(get_db), user=Depends(g
             raise HTTPException(status_code=400, detail='脚本令牌长度异常')
         cur.execute("INSERT INTO config(key,value) VALUES('wps_emp_token',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (token,))
     cur.execute("INSERT INTO config(key,value) VALUES('wps_emp_sheet',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (sheet_name,))
+    cur.execute("INSERT INTO config(key,value) VALUES('wps_emp_sheet_url',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (sheet_url,))
     cur.execute("INSERT INTO config(key,value) VALUES('wps_emp_enabled',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(enabled),))
     conn.commit()
     if enabled:
@@ -8650,40 +8769,21 @@ def _get_wps_urls_cached(record_id):
 
 @app.get('/api/employment/images/{image_id}/file')
 def emp_image_file(image_id: str, thumb: int = 0, conn=Depends(get_db), user=Depends(get_current_user)):
-    r = conn.execute('''SELECT i.*, s.user_id, s.wps_record_id, s.wps_sync_status
-                        FROM emp_images i JOIN emp_submissions s ON s.id=i.submission_id WHERE i.id=?''', (image_id,)).fetchone()
+    # 只读服务器本地图片（原图或几十 KB 的小缩略图），绝不反向下行拉取 WPS 原图
+    r = conn.execute('''SELECT i.*, s.user_id FROM emp_images i JOIN emp_submissions s ON s.id=i.submission_id WHERE i.id=?''', (image_id,)).fetchone()
     if not r:
         raise HTTPException(status_code=404, detail='图片记录不存在')
     if user.get('role') != 'admin' and r['user_id'] != user['id']:
         raise HTTPException(status_code=403, detail='只能查看自己上报的图片')
     tpath = _emp_abs_from_url(r['thumb_url'])
     if thumb and tpath and os.path.isfile(tpath):
-        return FileResponse(tpath, media_type='image/jpeg', headers={'Cache-Control': 'private, max-age=86400'})
+        return FileResponse(tpath, media_type='image/jpeg', headers={'Cache-Control': 'private, max-age=86400', 'X-Emp-Img-Kind': 'thumb'})
     lpath = _emp_abs_from_url(r['local_url'])
     if lpath and os.path.isfile(lpath):
-        return FileResponse(lpath, media_type=r['mime_type'] or 'image/jpeg', headers={'Cache-Control': 'private, max-age=600'})
-    if r['wps_record_id']:
-        try:
-            files = _get_wps_urls_cached(r['wps_record_id'])
-            url = ''
-            for f in files:
-                if f.get('name') and f.get('name') == r['original_name'] and f.get('url'):
-                    url = f['url']; break
-            if not url:
-                # 按上传顺序匹配（文件名被压缩改成 .jpg 后一般一一对应）
-                pos_r = conn.execute('SELECT COUNT(*) FROM emp_images WHERE submission_id=(SELECT submission_id FROM emp_images WHERE id=?) AND sort_order<?', (image_id, r['sort_order'])).fetchone()[0]
-                if pos_r < len(files):
-                    url = files[pos_r].get('url') or ''
-            if not url:
-                raise RuntimeError('WPS 里没找到对应图片的下载地址')
-            with __import__('urllib.request', fromlist=['urlopen']).urlopen(url, timeout=45) as resp:
-                raw = resp.read(30 * 1024 * 1024 + 1)
-            if len(raw) > 30 * 1024 * 1024:
-                raise RuntimeError('云端图片文件过大')
-            return Response(content=raw, media_type=r['mime_type'] or 'image/jpeg', headers={'Cache-Control': 'private, max-age=1800'})
-        except Exception as e:
-            raise HTTPException(status_code=502, detail='从 WPS 读取图片失败：' + str(e)[:160])
-    raise HTTPException(status_code=404, detail='图片原件暂不可用，请稍后重试')
+        return FileResponse(lpath, media_type=r['mime_type'] or 'image/jpeg', headers={'Cache-Control': 'private, max-age=600', 'X-Emp-Img-Kind': 'full'})
+    if tpath and os.path.isfile(tpath):
+        return FileResponse(tpath, media_type='image/jpeg', headers={'Cache-Control': 'private, max-age=3600', 'X-Emp-Img-Kind': 'thumb'})
+    raise HTTPException(status_code=404, detail='本地图片文件不存在（已归档的原图请前往 WPS 查看）')
 
 
 @app.get('/api/employment/submissions/{submission_id}')

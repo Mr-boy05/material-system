@@ -933,6 +933,7 @@
                         <button class="btn btn-danger" onclick="batchDeleteUsers()">🗑️ 批量删除</button>
                         <button class="btn btn-primary" onclick="openUserModal()">+ 新增用户</button>
                         <button class="btn" style="background:#f3e5f5;color:#7b1fa2;" onclick="openCohortManager()">🎓 管理届别</button>
+                        <button class="btn" id="btnTeacherPinyinReset" style="display:none;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-weight:600;" onclick="openTeacherPinyinReset()">🔤 教师账号初始化全拼</button>
                     </div>
                 </div>
                 <div class="user-filter-bar" id="userFilterBar" style="display:none;">
@@ -1213,6 +1214,11 @@
                             <label class="emp-label">WPS 里存放的数据表名称</label>
                             <input class="emp-input" id="empW_Sheet" value="就业材料上报" maxlength="40">
                             <div style="font-size:12px;color:#64748b;margin-top:5px;">不用手动建表头，测试连接时会自动创建并补齐字段。</div>
+                        </div>
+                        <div class="emp-full">
+                            <label class="emp-label">WPS 表格直达链接（选填，方便一键跳转看原图）</label>
+                            <input class="emp-input" id="empW_SheetUrl" placeholder="粘贴浏览器地址栏里的 WPS 多维表格网址，例如 https://www.kdocs.cn/l/xxxxx">
+                            <div style="font-size:12px;color:#64748b;margin-top:5px;">原图转存到 WPS 后服务器会删掉原图以省空间。填上这个网址后，点小图就能一键跳到 WPS 表格看高清原图。</div>
                         </div>
                         <div class="emp-full">
                             <label style="font-size:14px;color:#1e293b;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="empW_Enabled"> 开启自动把新上报图片转存到 WPS（转存成功后自动清理服务器原图）</label>
@@ -1853,6 +1859,51 @@
                 <button class="emp-btn gray sm" onclick="empCloseFullImg()">关闭原图</button>
             </div>
             <div style="overflow:auto;text-align:center;min-height:120px;"><img id="empFullImgEl" alt="材料原图" style="max-width:88vw;max-height:80vh;width:auto;height:auto;object-fit:contain;"></div>
+        </div>
+    </div>
+
+    <!-- 已归档到 WPS：不拉取服务器/云端大图，只看本地小图并一键去 WPS -->
+    <div class="emp-modal-mask" id="empWpsImgModal" style="z-index:10002;background:rgba(15,23,42,.72);display:none;" onclick="if(event.target===this) empCloseWpsImgModal()">
+        <div style="background:#fff;border-radius:16px;padding:22px 24px;width:600px;max-width:94vw;max-height:90vh;overflow:auto;color:#1e293b;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span style="font-size:16px;font-weight:800;">☁️ 高清原图已转存到 WPS 云盘</span>
+                <button class="emp-btn gray sm" onclick="empCloseWpsImgModal()">关闭</button>
+            </div>
+            <div style="font-size:13px;color:#475569;line-height:1.75;background:#f0f7ff;border:1px solid #dbeafe;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+                为了节约服务器空间，图片确认存入 WPS 后，服务器已自动删除高清原图（不再从云端拉取大图到网页）。下面是服务器保留的小缩略图，够看清大概内容；需要高清大图点下方按钮去 WPS 查看即可。
+            </div>
+            <div style="text-align:center;background:#f8fafc;border-radius:10px;padding:10px;min-height:90px;margin-bottom:10px;">
+                <img id="empWpsThumbEl" alt="小缩略图" style="max-width:100%;max-height:44vh;border-radius:8px;display:none;">
+                <div id="empWpsThumbTip" style="font-size:12px;color:#94a3b8;padding:24px 0;">正在读取本地小缩略图…</div>
+            </div>
+            <div id="empWpsInfoText" style="font-size:12.5px;color:#64748b;margin-bottom:14px;line-height:1.6;"></div>
+            <div class="emp-actions" style="justify-content:flex-end;flex-wrap:wrap;">
+                <button class="emp-btn gray" onclick="empCopyWpsFindText()">复制查找信息</button>
+                <a class="emp-btn primary" id="empWpsOpenBtn" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:none;">打开 WPS 表格看高清原图</a>
+            </div>
+            <div id="empWpsOwnerHint" style="font-size:12px;color:#64748b;margin-top:10px;display:none;">还没填表格直达网址：可到「WPS 云端归档设置」把浏览器地址栏里的表格网址粘贴进「WPS 表格直达链接」并保存，之后就能一键直达。</div>
+        </div>
+    </div>
+
+    <!-- 教师账号全拼初始化（仅总管周新越可见） -->
+    <div class="emp-modal-mask" id="teacherResetModal" style="z-index:10003;background:rgba(15,23,42,.6);display:none;" onclick="if(event.target===this) closeTeacherPinyinReset()">
+        <div style="background:#fff;border-radius:16px;padding:24px 26px;width:680px;max-width:95vw;max-height:90vh;overflow:auto;color:#1e293b;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span style="font-size:17px;font-weight:800;">🔤 教师账号初始化为姓名全拼</span>
+                <button class="btn" onclick="closeTeacherPinyinReset()">关闭</button>
+            </div>
+            <div style="font-size:13px;color:#334155;line-height:1.8;background:#f8faff;border:1px solid #e0e7ff;border-radius:10px;padding:12px 14px;margin-bottom:14px;">
+                <b>会做什么：</b>把所有部门为「教师」的账号，用户名改为<b>姓名全拼小写</b>（如 陈雅婷 → chenyating，多音姓氏已适配，重名自动加 2、3），密码统一重置为 <b>123456</b>。<br>
+                <b>不会动谁：</b>学生账号、非教师管理员、<code>zhouxinyue</code> 和 <code>admin</code> 完全不变。<br>
+                <b>安全保障：</b>正式执行前服务器会先<b>自动备份数据库</b>；历史就业上报台账里的填报账号同步更新；登录状态不会因改名而强制退出。建议执行后把对照表发给老师们，提醒登录后在右上角修改自己的密码。
+            </div>
+            <div id="trStatus" style="display:none;font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:12px;line-height:1.6;"></div>
+            <div id="trBody" style="max-height:330px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;">加载预览中…</div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;">
+                <button class="btn" style="background:#f1f5f9;color:#475569;" onclick="closeTeacherPinyinReset()">取消</button>
+                <button class="btn" id="trCsvBtn" style="background:#e8f5e9;color:#15803d;" onclick="downloadTeacherResetCsv()" disabled>下载账号对照表 (.csv)</button>
+                <button class="btn btn-primary" id="trApplyBtn" onclick="applyTeacherPinyinReset()" disabled>确认备份并执行重置</button>
+            </div>
         </div>
     </div>
 
@@ -3361,6 +3412,7 @@
             if (cav) cav.style.display = tab==='classadmin' ? 'block' : 'none';
             if (tab==='contact') renderContacts();
             if (tab==='classadmin') loadClassAdmins();
+            refreshTeacherResetBtn();
         }
 
         // ---------- 学委账号板块 ----------
@@ -5623,10 +5675,19 @@
             }
         }
 
-        function empThumbsHtml(imgs, moreCount) {
+        const empImgCtx = {};
+        function empCtxOf(r) {
+            return {
+                archived: (r.wps_sync_status === 'synced'),
+                info: ((r.uploader_name || user.real_name || user.username || '') + ' · ' + (r.category || '') + ' · ' + (r.created_at || '').slice(0, 16)).trim(),
+                findText: ((r.uploader_name || user.real_name || user.username || '') + ' / ' + (r.category || '') + ' / 上传时间 ' + (r.created_at || '').slice(0, 16) + ' / 记录号 ' + r.id)
+            };
+        }
+        function empThumbsHtml(imgs, moreCount, ctx) {
             let html = '<div class="emp-thumbs">';
             (imgs || []).slice(0, 4).forEach(im => {
-                html += '<img data-emp-img="' + empEsc(im.thumb_api || ('/api/employment/images/' + im.id + '/file?thumb=1')) + '" alt="缩略图" onclick="empViewFullImg(\'' + empEsc(im.id) + '\')">';
+                empImgCtx[im.id] = ctx || {};
+                html += '<img data-emp-img="' + empEsc(im.thumb_api || ('/api/employment/images/' + im.id + '/file?thumb=1')) + '" alt="缩略图" title="' + ((ctx && ctx.archived) ? '原图已存 WPS，点击查看小图与 WPS 入口' : '点击查看清晰大图') + '" onclick="empClickImage(\'' + empEsc(im.id) + '\')">';
             });
             if (moreCount > 4) html += '<div class="emp-more-img">+' + (moreCount - 4) + '</div>';
             html += '</div>';
@@ -5641,7 +5702,7 @@
                 '<td style="white-space:nowrap;">' + empEsc((r.created_at || '').slice(0, 16)) + '</td>' +
                 '<td><b>' + empEsc(r.category) + '</b><div style="font-size:12px;color:#64748b;">' + empEsc(r.major) + '</div></td>' +
                 '<td>' + empEsc(r.company_name || '—') + '<div style="font-size:12px;color:#64748b;">' + (r.item_count || 0) + ' 份 · ' + (r.image_count || 0) + ' 图</div></td>' +
-                '<td>' + (imgs.length ? empThumbsHtml(imgs, r.image_count || imgs.length) : '<span style="color:#94a3b8;">链接材料</span>') + '</td>' +
+                '<td>' + (imgs.length ? empThumbsHtml(imgs, r.image_count || imgs.length, empCtxOf(r)) : '<span style="color:#94a3b8;">链接材料</span>') + '</td>' +
                 '<td>' + empSyncBadge(r.wps_sync_status, r.wps_status_text) + review + '</td>' +
                 '<td>' + empReviewBadge(r.review_status) + '</td>' +
                 '<td><div class="emp-actions"><button class="emp-btn gray sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\')">详情</button>' +
@@ -5722,7 +5783,7 @@
                                 '<td><b>' + empEsc(r.uploader_name) + '</b><div style="font-size:11px;color:#64748b;">' + empEsc(r.uploader_username) + (r.department ? ' · ' + empEsc(r.department) : '') + '</div></td>' +
                                 '<td>' + empEsc(r.major) + '<div style="font-size:12px;color:#475569;">' + empEsc(r.category) + '</div></td>' +
                                 '<td style="white-space:nowrap;">' + r.item_count + ' 份<br><span style="color:#64748b;font-size:12px;">' + (r.image_count || 0) + ' 图</span></td>' +
-                                '<td>' + (r.thumbs && r.thumbs.length ? empThumbsHtml(r.thumbs, r.image_count || 0) : '<span style="color:#94a3b8;">链接</span>') + '</td>' +
+                                '<td>' + (r.thumbs && r.thumbs.length ? empThumbsHtml(r.thumbs, r.image_count || 0, empCtxOf(r)) : '<span style="color:#94a3b8;">链接</span>') + '</td>' +
                                 '<td>' + empReviewBadge(r.review_status) + '</td>' +
                                 '<td title="' + empEsc(r.wps_sync_message || '') + '">' + empSyncBadge(r.wps_sync_status, r.wps_status_text) + '</td>' +
                                 '<td><div class="emp-actions"><button class="emp-btn gray sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\')">详情 / 审核</button>' +
@@ -5791,8 +5852,9 @@
                     '<div style="grid-column:1/-1;"><b>材料链接：</b>' + links + '</div>' +
                     '</div>';
                 if (d.images && d.images.length) {
-                    html += '<div style="font-weight:700;font-size:14px;margin-top:8px;">材料图片（点击看清晰大图）</div><div class="emp-detail-imgs">' +
-                        d.images.map(im => '<div class="im-card" onclick="empViewFullImg(\'' + empEsc(im.id) + '\')"><img data-emp-img="' + empEsc(im.thumb_api || im.full_api) + '" alt="截图"><div class="cap" title="' + empEsc(im.name) + '">' + empEsc(im.name) + '</div></div>').join('') + '</div>';
+                    const ctxD = empCtxOf(d);
+                    html += '<div style="font-weight:700;font-size:14px;margin-top:8px;">' + (ctxD.archived ? '材料图片（原图已存 WPS，点击看小缩略图与 WPS 入口）' : '材料图片（点击看清晰大图）') + '</div><div class="emp-detail-imgs">' +
+                        d.images.map(im => { empImgCtx[im.id] = ctxD; return '<div class="im-card" onclick="empClickImage(\'' + empEsc(im.id) + '\')"><img data-emp-img="' + empEsc(im.thumb_api || im.full_api) + '" alt="截图"><div class="cap" title="' + empEsc(im.name) + '">' + empEsc(im.name) + '</div></div>'; }).join('') + '</div>';
                 }
                 if (d.can_review) {
                     html += '<div class="emp-card" style="margin:16px 0 0;background:#f8faff;padding:14px;">' +
@@ -5854,19 +5916,63 @@
         async function empViewFullImg(imageId) {
             const m = document.getElementById('empFullImgModal');
             m.style.display = 'flex';
-            document.getElementById('empFullImgName').textContent = '正在从存储中读取清晰原图…';
+            document.getElementById('empFullImgName').textContent = '正在读取服务器本地原图…';
             const im = document.getElementById('empFullImgEl');
             im.removeAttribute('src');
             try {
-                const url = await empFetchImgUrl('/api/employment/images/' + encodeURIComponent(imageId) + '/file');
+                const api = '/api/employment/images/' + encodeURIComponent(imageId) + '/file';
+                const res = await fetch(api, { headers: { 'Authorization': 'Bearer ' + token } });
+                if (!res.ok) {
+                    let detail = '图片读取失败';
+                    try { detail = (await res.json()).detail || detail; } catch (e) {}
+                    throw new Error(detail);
+                }
+                const kind = res.headers.get('X-Emp-Img-Kind') || 'full';
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                if (im.src && im.src.startsWith('blob:')) { try { URL.revokeObjectURL(im.src); } catch (e) {} }
                 im.src = url;
-                document.getElementById('empFullImgName').textContent = '材料清晰原图（来源：服务器原件或 WPS 云盘）';
+                document.getElementById('empFullImgName').textContent = kind === 'thumb'
+                    ? '服务器当前只有小缩略图（高清原图请前往 WPS 云盘查看）'
+                    : '材料高清原图（读取自服务器本地，未额外占用 WPS 流量）';
             } catch (e) {
-                document.getElementById('empFullImgName').textContent = '原图暂时读取失败，请稍后重试';
+                document.getElementById('empFullImgName').textContent = '图片暂时读取失败：' + e.message;
             }
         }
+        function empClickImage(imageId) {
+            const ctx = empImgCtx[imageId] || {};
+            if (ctx.archived) { empOpenWpsImgModal(imageId, ctx); return; }
+            empViewFullImg(imageId);
+        }
+        let empWpsCurCtx = null;
+        async function empOpenWpsImgModal(imageId, ctx) {
+            empWpsCurCtx = ctx;
+            document.getElementById('empWpsImgModal').style.display = 'flex';
+            document.getElementById('empWpsInfoText').textContent = '材料信息：' + (ctx.info || '—');
+            const url = (empState.meta && empState.meta.wps_sheet_url) || '';
+            const openBtn = document.getElementById('empWpsOpenBtn');
+            if (url) { openBtn.href = url; openBtn.style.display = ''; } else { openBtn.removeAttribute('href'); openBtn.style.display = 'none'; }
+            document.getElementById('empWpsOwnerHint').style.display = (!url && user.username === 'zhouxinyue') ? '' : 'none';
+            const im = document.getElementById('empWpsThumbEl');
+            const tip = document.getElementById('empWpsThumbTip');
+            im.style.display = 'none'; im.removeAttribute('src'); tip.style.display = ''; tip.textContent = '正在读取本地小缩略图…';
+            try {
+                const u = await empFetchImgUrl('/api/employment/images/' + encodeURIComponent(imageId) + '/file?thumb=1');
+                im.src = u; im.style.display = ''; tip.style.display = 'none';
+            } catch (e) {
+                tip.textContent = '本地小缩略图暂不可用，可直接点击上方按钮去 WPS 查看高清原图';
+            }
+        }
+        function empCloseWpsImgModal() { document.getElementById('empWpsImgModal').style.display = 'none'; }
+        function empCopyWpsFindText() {
+            const txt = (empWpsCurCtx && empWpsCurCtx.findText) || '';
+            if (!txt) { showToast('没有可复制的信息'); return; }
+            const done = () => showToast('查找信息已复制，到 WPS 表格里粘贴搜索即可定位');
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, done);
+            else done();
+        }
         function empCloseFullImg() { document.getElementById('empFullImgModal').style.display = 'none'; }
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') { empCloseFullImg(); empCloseDetail(); } });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') { empCloseFullImg(); empCloseWpsImgModal(); empCloseDetail(); closeTeacherPinyinReset(); } });
 
         // ---------- WPS 设置（仅周新越） ----------
         async function empLoadWpsCfg() {
@@ -5874,6 +5980,7 @@
                 const d = await empApi('/api/employment/wps-config');
                 document.getElementById('empW_Webhook').value = d.webhook || '';
                 document.getElementById('empW_Sheet').value = d.sheet_name || '就业材料上报';
+                document.getElementById('empW_SheetUrl').value = d.sheet_url || '';
                 document.getElementById('empW_Enabled').checked = !!d.enabled;
                 const ti = document.getElementById('empW_Token');
                 ti.value = '';
@@ -5900,6 +6007,7 @@
                     webhook: document.getElementById('empW_Webhook').value.trim(),
                     token: document.getElementById('empW_Token').value.trim(),
                     sheet_name: document.getElementById('empW_Sheet').value.trim() || '就业材料上报',
+                    sheet_url: document.getElementById('empW_SheetUrl').value.trim(),
                     enabled: document.getElementById('empW_Enabled').checked
                 };
                 const r = await empApi('/api/employment/wps-config', { method: 'PUT', json: body, timeoutMs: 20000 });
@@ -6009,6 +6117,94 @@
         }
       };
     })();
+
+        // ---------- 教师账号全拼初始化（仅总管周新越） ----------
+        let teacherResetRows = [];
+        let teacherResetApplied = false;
+        function refreshTeacherResetBtn() {
+            const b = document.getElementById('btnTeacherPinyinReset');
+            if (!b) return;
+            b.style.display = (user && user.role === 'admin' && user.username === 'zhouxinyue') ? '' : 'none';
+        }
+        function trRenderTable(rows) {
+            if (!rows || !rows.length) {
+                document.getElementById('trBody').innerHTML = '<div style="padding:28px;text-align:center;color:#64748b;">当前还没有部门为「教师」的账号，无需处理。</div>';
+                return;
+            }
+            let htm = '<table class="emp-table" style="margin:0;"><thead><tr><th>姓名</th><th>原登录账号</th><th>新登录账号（全拼）</th><th>新密码</th></tr></thead><tbody>';
+            rows.forEach(r => {
+                htm += '<tr><td><b>' + empEsc(r.real_name) + '</b></td><td style="color:#64748b;">' + empEsc(r.old_username) + '</td><td><b style="color:#4338ca;">' + empEsc(r.new_username) + '</b></td><td>' + (teacherResetApplied ? '123456' : '<span style="color:#94a3b8;">执行后变为</span> 123456') + '</td></tr>';
+            });
+            document.getElementById('trBody').innerHTML = htm + '</tbody></table>';
+        }
+        function trSetMsg(text, kind) {
+            const box = document.getElementById('trStatus');
+            if (!text) { box.style.display = 'none'; return; }
+            box.style.display = '';
+            if (kind === 'ok') { box.style.background = '#f0fdf4'; box.style.color = '#15803d'; box.style.border = '1px solid #bbf7d0'; }
+            else if (kind === 'err') { box.style.background = '#fef2f2'; box.style.color = '#b91c1c'; box.style.border = '1px solid #fecaca'; }
+            else { box.style.background = '#eff6ff'; box.style.color = '#1d4ed8'; box.style.border = '1px solid #bfdbfe'; }
+            box.textContent = text;
+        }
+        async function openTeacherPinyinReset() {
+            if (!(user && user.role === 'admin' && user.username === 'zhouxinyue')) { showToast('只有周新越本人的管理员账号可以执行教师账号初始化'); return; }
+            document.getElementById('teacherResetModal').style.display = 'flex';
+            teacherResetRows = []; teacherResetApplied = false;
+            document.getElementById('trCsvBtn').disabled = true;
+            document.getElementById('trApplyBtn').disabled = true;
+            document.getElementById('trApplyBtn').textContent = '确认备份并执行重置';
+            document.getElementById('trBody').innerHTML = '<div style="padding:28px;text-align:center;color:#64748b;">正在计算全拼用户名预览…</div>';
+            trSetMsg('', '');
+            try {
+                const d = await empApi('/api/admin/teachers/pinyin-reset', { method: 'POST', json: { apply: false }, timeoutMs: 60000 });
+                teacherResetRows = d.items || [];
+                trRenderTable(teacherResetRows);
+                trSetMsg('共找到 ' + d.count + ' 个教师账号（含原「老师」部门已合并为教师的账号）。请核对右侧新用户名预览，确认无误后点击下方执行。', 'info');
+                document.getElementById('trCsvBtn').disabled = !teacherResetRows.length;
+                document.getElementById('trApplyBtn').disabled = !teacherResetRows.length;
+            } catch (e) {
+                document.getElementById('trBody').innerHTML = '<div style="padding:24px;color:#b91c1c;">预览加载失败：' + empEsc(e.message) + '</div>';
+                trSetMsg('加载失败：' + e.message, 'err');
+            }
+        }
+        function closeTeacherPinyinReset() { const m = document.getElementById('teacherResetModal'); if (m) m.style.display = 'none'; }
+        async function applyTeacherPinyinReset() {
+            if (!teacherResetRows.length || teacherResetApplied) return;
+            if (!confirm('确定要把这 ' + teacherResetRows.length + ' 个教师账号的用户名改为姓名全拼、密码统一重置为 123456 吗？\n\n执行前服务器会自动备份数据库。')) return;
+            const btn = document.getElementById('trApplyBtn');
+            btn.disabled = true; document.getElementById('trCsvBtn').disabled = true;
+            btn.textContent = '正在备份数据库并重置，请稍候…';
+            trSetMsg('正在备份数据库并重置教师账号，请不要关闭窗口…', 'info');
+            try {
+                const d = await empApi('/api/admin/teachers/pinyin-reset', { method: 'POST', json: { apply: true }, timeoutMs: 180000 });
+                teacherResetRows = d.items || [];
+                teacherResetApplied = true;
+                trRenderTable(teacherResetRows);
+                btn.textContent = '已执行完成（已重置 ' + d.count + ' 个账号）';
+                trSetMsg('执行成功！已为 ' + d.count + ' 个教师设置全拼用户名和初始密码 123456。数据库已自动备份（' + (d.backup_file || '').split(/[\\/]/).pop() + '）。请点下方「下载账号对照表」保存并发给老师们，提醒登录后自行修改密码。', 'ok');
+                document.getElementById('trCsvBtn').disabled = !teacherResetRows.length;
+                try { if (typeof loadUsers === 'function') loadUsers(); } catch (e) {}
+                try { if (typeof renderContacts === 'function') renderContacts(); } catch (e) {}
+            } catch (e) {
+                trSetMsg('执行失败：' + e.message + '（数据库已回滚保护，原备份仍保留）', 'err');
+                btn.disabled = false; btn.textContent = '重新尝试执行';
+                document.getElementById('trCsvBtn').disabled = !teacherResetRows.length;
+            }
+        }
+        function downloadTeacherResetCsv() {
+            if (!teacherResetRows.length) { showToast('暂无对照数据可下载'); return; }
+            const esc = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+            const lines = [['姓名', '原用户名', '新用户名', '初始密码'].map(esc).join(',')];
+            teacherResetRows.forEach(r => lines.push([r.real_name, r.old_username, r.new_username, '123456'].map(esc).join(',')));
+            const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = '教师账号全拼初始化对照表' + (teacherResetApplied ? '_已执行' : '_预览') + '.csv';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        }
+        refreshTeacherResetBtn();
+
     </script>
 
 <script>
