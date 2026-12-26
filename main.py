@@ -153,7 +153,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.45.8"
+VERSION = "3.45.9"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -232,6 +232,7 @@ PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_DIR = (os.path.abspath(os.environ["UPLOAD_DIR"]) if os.environ.get("UPLOAD_DIR")
               else os.path.join(DATABASE_DIR_ABS, "uploads"))
 LEGACY_UPLOAD_DIR = os.path.join(PROJECT_ROOT, "static", "uploads")
+ROOT_UPLOAD_DIR = os.path.join(PROJECT_ROOT, "uploads")
 FILE_TRASH_DIR = os.path.join(DATABASE_DIR_ABS, "file_trash")
 BACKUP_DIR = os.path.join(DATABASE_DIR_ABS, "backups")
 MAX_UPLOAD_SIZE = 500 * 1024 * 1024  # 活动/技能文档上传上限：500MB
@@ -3348,7 +3349,7 @@ def update_material_image(material_id: str, file: UploadFile = File(...), conn=D
 
 # ---------- 数据治理、孤儿巡检、安全备份恢复与文件回收区 ----------
 _FILE_OP_LOCK = threading.RLock()
-TRASH_RETENTION_DAYS = 7
+TRASH_RETENTION_DAYS = 30  # 回收站保留30天（原7天太短，误搬的图片容易被彻底清掉）
 ORPHAN_GRACE_HOURS = 24
 MAX_RESTORE_DB_SIZE = 2 * 1024 * 1024 * 1024  # 2GB，流式落临时文件，不整库读进内存
 _URL_PATH_RE = re.compile(r"(?:/static/uploads|/uploads)/([A-Za-z0-9_\-./%]+)")
@@ -3431,20 +3432,20 @@ def _extract_upload_urls(value):
 
 
 def _upload_url_to_files(url):
-    """URL 映射到两个图片目录（新 UPLOAD_DIR 与老 static/uploads）下的可能磁盘路径，防止误清理。"""
+    """URL 映射到所有上传目录（新 data/uploads、老 static/uploads、根目录 uploads）下的可能磁盘路径，防止误清理。"""
     try:
         clean = unquote(urlsplit(str(url)).path)
     except Exception:
         return []
     rel = ''
-    if clean.startswith("/uploads/"):
-        rel = clean[len("/uploads/"):]
-    elif clean.startswith("/static/uploads/"):
-        rel = clean[len("/static/uploads/"):]
+    if '/uploads/' in clean:
+        rel = clean.split('/uploads/', 1)[1]
+    elif '/static/uploads/' in clean:
+        rel = clean.split('/static/uploads/', 1)[1]
     if not rel:
         return []
     out = []
-    for root in (UPLOAD_DIR, LEGACY_UPLOAD_DIR):
+    for root in (UPLOAD_DIR, LEGACY_UPLOAD_DIR, ROOT_UPLOAD_DIR):
         try:
             out.append(_safe_join(root, rel))
             norm_rel = rel.replace("\\", "/")
@@ -5488,17 +5489,24 @@ class CachedStaticFiles(StaticFiles):
 
 
 def _locate_upload_file(rel):
-    """在新、老两个上传目录中查找相对路径文件，返回存在的绝对路径或 None。"""
-    rel_clean = str(rel or '').replace('\\', '/').lstrip('/')
+    """在新目录、老 static/uploads、项目根 uploads 三个目录中找文件；原图不在但小缩略图还在时自动用缩略图顶上。"""
+    rel_clean = unquote(str(rel or '')).replace('\\', '/').lstrip('/')
     if not rel_clean or rel_clean.endswith('/'):
         return None
-    for root in (UPLOAD_DIR, LEGACY_UPLOAD_DIR):
+    for root in (UPLOAD_DIR, LEGACY_UPLOAD_DIR, ROOT_UPLOAD_DIR):
         try:
             p = _safe_join(root, rel_clean)
         except ValueError:
             continue
         if os.path.isfile(p):
             return p
+    if not rel_clean.startswith('thumbs/'):
+        stem = os.path.splitext(os.path.basename(rel_clean))[0]
+        if stem:
+            for root in (UPLOAD_DIR, LEGACY_UPLOAD_DIR, ROOT_UPLOAD_DIR):
+                cand = os.path.join(root, 'thumbs', stem + '_thumb.jpg')
+                if os.path.isfile(cand):
+                    return cand
     return None
 
 
@@ -9206,11 +9214,19 @@ def early_admin_cleanup_60d(conn=Depends(get_db), user=Depends(get_current_user)
 
 
 def _recover_material_image_files(conn):
-    """找回物资与借用归还图片：老目录存在的复制到新目录一份；被误搬进回收区的复制回来。"""
+    """找回物资与借用归还图片：各老目录存在的复制到新目录；回收区（按清单或原路径）复制找回；仅原图丢失但有缩略图的单独标记。"""
     urls = set()
+    mat_name_by_clean = {}
     try:
-        for r in conn.execute("SELECT image FROM materials WHERE COALESCE(image,'')<>''").fetchall():
-            urls.add(r[0])
+        for r in conn.execute("SELECT name, image FROM materials WHERE COALESCE(image,'')<>''").fetchall():
+            urls.add(r['image'] if isinstance(r, sqlite3.Row) else r[1])
+            nm = r['name'] if isinstance(r, sqlite3.Row) else r[0]
+            raw_im = r['image'] if isinstance(r, sqlite3.Row) else r[1]
+            try:
+                cl = unquote(urlsplit(str(raw_im)).path)
+                mat_name_by_clean[cl] = nm
+            except Exception:
+                pass
     except Exception:
         pass
     try:
@@ -9222,7 +9238,7 @@ def _recover_material_image_files(conn):
                         urls.add(u)
     except Exception:
         pass
-    checked, copied_legacy, restored_trash = 0, 0, 0
+    checked, copied_legacy, restored_trash, thumb_only = 0, 0, 0, 0
     still_missing_list = []
     trash_root = os.path.realpath(FILE_TRASH_DIR)
     batch_dirs = []
@@ -9231,11 +9247,32 @@ def _recover_material_image_files(conn):
             bp = os.path.join(trash_root, bn)
             if os.path.isdir(bp):
                 batch_dirs.append(bp)
-    for u in sorted(urls):
-        clean = urlsplit(str(u)).path
-        if not (clean.startswith('/uploads/') or clean.startswith('/static/uploads/')):
+    # 预读每批 manifest，建立 rel_path / 文件名 到物理文件的精确索引
+    manifest_entries = []
+    for bp in batch_dirs:
+        mp = os.path.join(bp, 'manifest.json')
+        if not os.path.isfile(mp):
             continue
-        rel = clean.split('/uploads/', 1)[1] if '/uploads/' in clean else clean.split('/static/uploads/', 1)[1]
+        try:
+            with io.open(mp, 'r', encoding='utf-8') as f:
+                mdata = json.load(f)
+            for ent in mdata.get('entries', []):
+                rkey = str(ent.get('root_key', ''))
+                rrel = str(ent.get('rel_path', '')).replace('\\', '/')
+                fp = os.path.realpath(os.path.join(bp, 'files', rkey, rrel.replace('/', os.sep)))
+                if fp.startswith(os.path.realpath(bp)) and os.path.isfile(fp):
+                    manifest_entries.append((rrel, os.path.basename(rrel), fp))
+        except Exception:
+            continue
+
+    for u in sorted(urls):
+        try:
+            clean = unquote(urlsplit(str(u)).path)
+        except Exception:
+            clean = str(u)
+        if '/uploads/' not in clean:
+            continue
+        rel = clean.split('/uploads/', 1)[1]
         if not rel or rel.startswith('thumbs/'):
             continue
         if os.path.splitext(rel)[1].lower() not in ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'):
@@ -9243,34 +9280,56 @@ def _recover_material_image_files(conn):
         checked += 1
         try:
             dest_new = _safe_join(UPLOAD_DIR, rel)
-            legacy_p = _safe_join(LEGACY_UPLOAD_DIR, rel)
         except ValueError:
             continue
         if os.path.isfile(dest_new):
             continue
-        if os.path.isfile(legacy_p):
+        found_old = ''
+        for root_old in (LEGACY_UPLOAD_DIR, ROOT_UPLOAD_DIR):
+            try:
+                p_old = _safe_join(root_old, rel)
+            except ValueError:
+                continue
+            if os.path.isfile(p_old):
+                found_old = p_old
+                break
+        if found_old:
             os.makedirs(os.path.dirname(dest_new), exist_ok=True)
-            shutil.copy2(legacy_p, dest_new)
+            shutil.copy2(found_old, dest_new)
             copied_legacy += 1
             continue
         found_trash = ''
-        for bp in batch_dirs:
-            for rk in ('uploads', 'legacy_uploads'):
-                cand = os.path.join(bp, 'files', rk, rel.replace('/', os.sep))
-                cand_rp = os.path.realpath(cand)
-                if cand_rp.startswith(os.path.realpath(bp)) and os.path.isfile(cand_rp):
-                    found_trash = cand_rp
-                    break
-            if found_trash:
+        for rrel, bname, fp in manifest_entries:
+            if rrel == rel:
+                found_trash = fp
                 break
+        if not found_trash and '/' not in rel:
+            bn = os.path.basename(rel)
+            matches = [fp for (_rr, nb, fp) in manifest_entries if nb == bn]
+            if len(matches) == 1:
+                found_trash = matches[0]
+        if not found_trash:
+            for bp in batch_dirs:
+                for rk in ('uploads', 'uploads_root', 'legacy_uploads'):
+                    cand = os.path.join(bp, 'files', rk, rel.replace('/', os.sep))
+                    cand_rp = os.path.realpath(cand)
+                    if cand_rp.startswith(os.path.realpath(bp)) and os.path.isfile(cand_rp):
+                        found_trash = cand_rp
+                        break
+                if found_trash:
+                    break
         if found_trash:
             os.makedirs(os.path.dirname(dest_new), exist_ok=True)
             shutil.copy2(found_trash, dest_new)
             restored_trash += 1
+            continue
+        if _locate_upload_file(rel):
+            thumb_only += 1
         else:
-            still_missing_list.append(clean)
+            still_missing_list.append({'name': mat_name_by_clean.get(clean, ''), 'url': clean})
     return {'checked': checked, 'copied_legacy': copied_legacy, 'restored_trash': restored_trash,
-            'still_missing_count': len(still_missing_list), 'still_missing': still_missing_list[:20]}
+            'thumb_only_count': thumb_only, 'still_missing_count': len(still_missing_list),
+            'still_missing': [x['url'] for x in still_missing_list[:20]], 'missing_items': still_missing_list[:20]}
 
 
 @app.post('/api/admin/material-images/recover')
@@ -9278,7 +9337,8 @@ def admin_recover_material_images(conn=Depends(get_db), user=Depends(get_current
     _require_admin(user)
     res = _recover_material_image_files(conn)
     res['success'] = True
-    res['message'] = f"检查图片记录 {res['checked']} 条：从老目录补齐 {res['copied_legacy']} 张、从回收区找回 {res['restored_trash']} 张；仍缺失 {res['still_missing_count']} 张。"
+    res['message'] = (f"检查图片记录 {res['checked']} 条：从老目录补齐 {res['copied_legacy']} 张、从回收区找回 {res['restored_trash']} 张、"
+                      f"原图不在但有缩略图兜底 {res.get('thumb_only_count', 0)} 张；完全找不到文件的 {res['still_missing_count']} 张。")
     return res
 
 

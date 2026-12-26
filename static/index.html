@@ -631,6 +631,7 @@
         .ct-pacc { font-size:11px; color:#94a3b8; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .ct-tag { display:inline-block; padding:2px 8px; border-radius:6px; background:#f1f5f9; color:#475569; font-size:11.5px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .ct-tag-teacher { background:#ecfdf5; color:#0f766e; font-weight:600; }
+        .ct-tag-ca { background:#e6fbf3; color:#0d9488; font-weight:600; }
         .ct-tag-school { background:#eff6ff; color:#2563eb; }
         .ct-muted { color:#b0b9c7; font-size:12px; }
         .ct-contact { display:flex; align-items:center; gap:6px; min-width:0; color:#475569; font-size:12.5px; }
@@ -3394,8 +3395,8 @@
 
         function userRow(u) {
             const isT = isTeacherDept(u.department);
-            const roleColor = u.role==='admin' ? '#f5576c' : (isT ? '#0f766e' : '#4facfe');
-            const roleText = u.role==='admin' ? '管理员' : (isT ? '教师' : '普通用户');
+            const roleColor = u.role==='admin' ? '#f5576c' : (u.role==='class_admin' ? '#0d9488' : (isT ? '#0f766e' : '#4facfe'));
+            const roleText = u.role==='admin' ? '管理员' : (u.role==='class_admin' ? '学委' : (isT ? '教师' : '普通用户'));
             const initial = (u.real_name || u.username || '?').charAt(0).toUpperCase();
             const stMap = { pending:['待审核','#ff9800'], approved:['正常','#4caf50'], rejected:['已拒绝','#f44336'], disabled:['已禁用','#9e9e9e'] };
             const st = stMap[u.status] || ['正常','#4caf50'];
@@ -6730,6 +6731,7 @@ function contactDeptNorm(u) {
 function contactDeptTitle(key) {
     if (key === 'all') return '全部联系人';
     if (key === '__teacher__') return '教师（城治学院）';
+    if (key === '__ca__') return '学委';
     return key;
 }
 function contactSetDept(key) {
@@ -6759,7 +6761,7 @@ function renderCohortTabs() {
         sel.innerHTML = opts.map(function(o){ return '<option value="' + esc(o.k) + '">' + esc(o.label) + '</option>'; }).join('');
     }
     sel.value = contactCohort;
-    var isTF = contactDeptFilter === '__teacher__';
+    var isTF = (contactDeptFilter === '__teacher__' || contactDeptFilter === '__ca__');
     sel.disabled = isTF;
     sel.style.opacity = isTF ? '0.5' : '1';
 }
@@ -6768,16 +6770,18 @@ function renderContacts() {
     if (!body) return;
     renderCohortTabs();
 
-    var teachers = allUsers.filter(function(u){ return isTeacherDept(u.department); });
+    var teachers = allUsers.filter(function(u){ return isTeacherDept(u.department) && u.role !== 'class_admin'; });
+    var caUsers = allUsers.filter(function(u){ return u.role === 'class_admin'; });
     var deptMap = {};
     allUsers.forEach(function(u){
-        if (isTeacherDept(u.department)) return;
+        if (isTeacherDept(u.department) || u.role === 'class_admin') return;
         var d = contactDeptNorm(u) || '未分配部门';
         (deptMap[d] = deptMap[d] || []).push(u);
     });
     var deptNames = Object.keys(deptMap).sort(function(a,b){ return a.localeCompare(b, 'zh-CN'); });
     var navItems = [{key:'all', label:'全部联系人', count:allUsers.length, cls:''},
-        {key:'__teacher__', label:'教师 · 城治学院', count:teachers.length, cls:'teacher-item'}].concat(
+        {key:'__teacher__', label:'教师 · 城治学院', count:teachers.length, cls:'teacher-item'},
+        {key:'__ca__', label:'学委', count:caUsers.length, cls:'teacher-item'}].concat(
         deptNames.map(function(d){ return {key:d, label:d, count:deptMap[d].length, cls:''}; })
     );
     document.getElementById('contactDeptNav').innerHTML = navItems.map(function(it){
@@ -6789,10 +6793,12 @@ function renderContacts() {
     var users = allUsers.slice();
     if (contactDeptFilter === '__teacher__') {
         users = teachers.slice();
+    } else if (contactDeptFilter === '__ca__') {
+        users = caUsers.slice();
     } else if (contactDeptFilter !== 'all') {
-        users = users.filter(function(u){ return !isTeacherDept(u.department) && (contactDeptNorm(u) || '未分配部门') === contactDeptFilter; });
+        users = users.filter(function(u){ return u.role !== 'class_admin' && !isTeacherDept(u.department) && (contactDeptNorm(u) || '未分配部门') === contactDeptFilter; });
     }
-    if (contactDeptFilter !== '__teacher__' && contactCohort !== 'all') {
+    if (contactDeptFilter !== '__teacher__' && contactDeptFilter !== '__ca__' && contactCohort !== 'all') {
         users = users.filter(function(u){
             if (isTeacherDept(u.department)) return false;
             return contactCohort === '未设置届别' ? !(u.cohort || '') : (u.cohort || '') === contactCohort;
@@ -6801,7 +6807,7 @@ function renderContacts() {
     var q = (contactQuery || '').trim().toLowerCase();
     if (q) {
         users = users.filter(function(u){
-            return [u.real_name||'', u.username||'', contactDeptNorm(u), u.phone||'', u.email||'', isTeacherDept(u.department)?'城治学院 重庆超大城市数字化治理学院':(u.cohort||'')].some(function(v){
+            return [u.real_name||'', u.username||'', u.role === 'class_admin' ? '学委 ' + (contactDeptNorm(u)||'') : contactDeptNorm(u), u.phone||'', u.email||'', isTeacherDept(u.department)?'城治学院 重庆超大城市数字化治理学院':(u.cohort||'')].some(function(v){
                 return String(v).toLowerCase().indexOf(q) >= 0;
             });
         });
@@ -6814,7 +6820,7 @@ function renderContacts() {
     });
 
     document.getElementById('contactScopeTitle').textContent = contactDeptTitle(contactDeptFilter);
-    document.getElementById('contactCount').textContent = '共 ' + users.length + ' 位成员' + (contactDeptFilter === '__teacher__' ? ' · 归属重庆超大城市数字化治理学院（城治学院）' : '');
+    document.getElementById('contactCount').textContent = '共 ' + users.length + ' 位成员' + (contactDeptFilter === '__teacher__' ? ' · 归属重庆超大城市数字化治理学院（城治学院）' : (contactDeptFilter === '__ca__' ? ' · 身份为学委' : ''));
     if (!users.length) {
         body.innerHTML = '<div class="ct-empty">' + (q ? '没有匹配「' + esc(q) + '」的联系人，换个关键词试试' : '当前分类下暂无成员') + '</div>';
         return;
@@ -6822,12 +6828,13 @@ function renderContacts() {
     var colors = ['#6366f1','#0ea5e9','#10b981','#f59e0b','#ec4899','#8b5cf6','#14b8a6','#f43f5e','#64748b'];
     var html = '';
     users.forEach(function(u){
-        var isT = isTeacherDept(u.department);
+        var isCA = (u.role === 'class_admin');
+        var isT = isTeacherDept(u.department) && !isCA;
         var nm = u.real_name || u.username || '?';
         var hash = 0;
         for (var i=0;i<nm.length;i++) hash = (hash * 31 + nm.charCodeAt(i)) >>> 0;
-        var avc = isT ? '#0d9488' : colors[hash % colors.length];
-        var deptTxt = isT ? '教师' : (contactDeptNorm(u) || '未分配部门');
+        var avc = isCA ? '#0ea5e9' : (isT ? '#0d9488' : colors[hash % colors.length]);
+        var deptTxt = isCA ? '学委' : (isT ? '教师' : (contactDeptNorm(u) || '未分配部门'));
         var affHtml = isT
             ? '<span class="ct-tag ct-tag-school" title="重庆超大城市数字化治理学院（城治学院）">城治学院</span>'
             : (u.cohort ? '<span class="ct-tag">' + esc(u.cohort) + '</span>' : '<span class="ct-muted">未设届别</span>');
@@ -6837,7 +6844,7 @@ function renderContacts() {
         html += '<div class="ct-row" onclick="viewUserDetail(\'' + escJs(u.id) + '\')">' +
             '<div class="ct-person"><div class="ct-av" style="background:' + avc + ';">' + esc(nm.charAt(0)) + '</div>' +
                 '<div style="min-width:0;"><div class="ct-pname">' + esc(nm) + '</div><div class="ct-pacc">@' + esc(u.username || '') + '</div></div></div>' +
-            '<div><span class="ct-tag ' + (isT ? 'ct-tag-teacher' : '') + '">' + esc(deptTxt) + '</span></div>' +
+            '<div><span class="ct-tag ' + (isCA ? 'ct-tag-ca' : (isT ? 'ct-tag-teacher' : '')) + '">' + esc(deptTxt) + '</span></div>' +
             '<div>' + affHtml + '</div>' +
             '<div class="ct-contact">' + contactHtml + '</div>' +
             '<div class="ct-arrow">›</div></div>';
