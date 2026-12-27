@@ -8,14 +8,15 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
 body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef2f7; color: #1e293b; height: 100dvh; display: flex; flex-direction: column; }
-.topbar { background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; padding: 7px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; box-shadow: 0 2px 8px rgba(15,23,42,.18); z-index: 10; flex-shrink: 0; }
-.topbar .brand { font-size: 14.5px; font-weight: 700; margin-right: auto; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-.badge { font-size: 10.5px; font-weight: 500; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,.22); color: #fff; }
+.topbar { background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; padding: 8px 10px; display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; box-shadow: 0 2px 8px rgba(15,23,42,.18); z-index: 10; flex-shrink: 0; }
+.topbar .brand { font-size: 15px; font-weight: 700; margin-right: auto; display: flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; overflow: hidden; }
+.badge { font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.22); color: #fff; }
 .badge.ok { background: #dcfce7; color: #15803d; }
 .badge.warn { background: #fef3c7; color: #b45309; }
-.btn { border: none; background: rgba(255,255,255,.2); color: #fff; font-size: 12px; padding: 5px 8px; border-radius: 7px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.btn { border: none; background: rgba(255,255,255,.2); color: #fff; font-size: 12.5px; padding: 6px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 .btn:active { opacity: .8; }
 .btn.primary { background: #2563eb; color: #fff; padding: 12px 16px; font-size: 16px; font-weight: 700; border-radius: 12px; width: 100%; }
+.btn.primary:disabled { opacity: .7; }
 .btn.light { background: #eff6ff; color: #1d4ed8; }
 
 .zoombar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 6px 8px; display: none; align-items: center; gap: 5px; flex-shrink: 0; z-index: 9; overflow-x: auto; }
@@ -23,7 +24,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 .zpill.active { background: #2563eb; border-color: #2563eb; color: #fff; }
 .zstep { width: 28px; height: 26px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; color: #1d4ed8; font-size: 16px; font-weight: 700; line-height: 1; padding: 0; flex-shrink: 0; }
 #zoomLabel { font-size: 11.5px; color: #64748b; min-width: 36px; text-align: center; flex-shrink: 0; }
-.ztip { font-size: 11px; color: #94a3b8; margin-left: auto; white-space: nowrap; padding-right: 2px; }
 
 .card { background: #fff; border-radius: 16px; margin: 14px auto; width: min(92%, 440px); padding: 20px 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); overflow-y: auto; max-height: calc(100dvh - 90px); }
 .card h3 { margin: 0 0 6px; font-size: 18px; }
@@ -32,9 +32,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft
 .captcha-row input { flex: 1; min-width: 0; padding: 12px; font-size: 18px; letter-spacing: 3px; border: 1.5px solid #cbd5e1; border-radius: 10px; }
 #capImg { height: 46px; width: 122px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer; object-fit: cover; background: #f8fafc; flex-shrink: 0; }
 .field { width: 100%; padding: 11px 12px; font-size: 15px; border: 1.5px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; }
-.msg { font-size: 13px; padding: 10px 12px; border-radius: 10px; margin-top: 10px; display: none; line-height: 1.5; }
-.msg.err { display: block; background: #fef2f2; color: #b91c1c; }
-.msg.ok { display: block; background: #f0fdf4; color: #166534; }
+.msg { font-size: 13px; padding: 10px 12px; border-radius: 10px; margin-top: 10px; display: none; line-height: 1.5; word-break: break-word; }
+.msg.err { display: block; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.msg.ok { display: block; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
 details { margin-top: 14px; border-top: 1px dashed #e2e8f0; padding-top: 12px; }
 summary { font-size: 13px; color: #2563eb; cursor: pointer; font-weight: 600; }
 details textarea { width: 100%; min-height: 76px; font-size: 12px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin: 8px 0; box-sizing: border-box; }
@@ -45,12 +45,24 @@ details .btn.light { width: 100%; padding: 10px; font-size: 14px; }
 #scaleCanvas { position: relative; margin: 0; }
 #ekFrame { position: absolute; left: 0; top: 0; border: 0; background: #fff; transform-origin: 0 0; -webkit-transform-origin: 0 0; display: block; }
 #loadingMask { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(241,245,249,.85); font-size: 14px; color: #2563eb; font-weight: 600; z-index: 5; pointer-events: none; }
+
+#toastMask { position: fixed; inset: 0; background: rgba(15,23,42,.42); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 24px; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+#toastBox { background: #fff; border-radius: 18px; width: min(84vw, 320px); padding: 24px 20px 18px; box-shadow: 0 20px 50px rgba(15,23,42,.25); text-align: center; animation: popIn .2s ease-out; }
+@keyframes popIn { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.t-icon { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700; }
+.t-icon.ok { background: #dcfce7; color: #16a34a; }
+.t-icon.err { background: #fee2e2; color: #dc2626; }
+.t-icon.warn { background: #fef3c7; color: #d97706; }
+.t-icon.loading { border: 5px solid #dbeafe; border-top-color: #2563eb; width: 50px; height: 50px; animation: spin .85s linear infinite; margin-bottom: 18px; }
+.t-title { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+.t-body { font-size: 14px; color: #475569; line-height: 1.6; white-space: pre-line; word-break: break-word; }
+.t-close { margin-top: 16px; background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 9px 24px; font-size: 14px; font-weight: 600; display: none; }
 </style>
 </head>
 <body>
 <div class="topbar">
   <div class="brand">✅ 二课 <span class="badge" id="stBadge">检测中…</span></div>
-  <button class="btn" onclick="goEk(PROXY_ENTRY)">审核列表</button>
   <button class="btn" onclick="goEk('/ekp/')">后台首页</button>
   <button class="btn" onclick="reloadFrame()">刷新</button>
 </div>
@@ -72,19 +84,19 @@ details .btn.light { width: 100%; padding: 10px; font-size: 14px; }
 </div>
 
 <div id="loginCard" class="card" style="display:none;">
-  <h3>登录一下就能审（只需验证码）</h3>
-  <div class="muted">密码已由服务器自动保存并代填，你只用输下面 4 位图形验证码。整个电脑原页面会按比例缩小装进手机屏幕。</div>
+  <h3 id="loginTitle">登录一下就能审</h3>
+  <div class="muted" id="loginSubTip">密码已由服务器自动保存并代填，你只用输下面 4 位图形验证码。登录成功后会自动进入第二课堂「后台首页」，点左侧菜单即可去审核。</div>
   <div class="captcha-row">
     <input id="capInput" maxlength="6" placeholder="输入验证码" inputmode="text" autocomplete="off" onkeydown="if(event.key==='Enter'){doLogin();}">
     <img id="capImg" alt="验证码" title="点击刷新验证码" onclick="loadCaptcha()">
   </div>
-  <button class="btn primary" id="loginBtn" onclick="doLogin()">登录并查看原画面</button>
+  <button class="btn primary" id="loginBtn" onclick="doLogin()">登录并进入后台审核</button>
   <div class="msg" id="loginMsg"></div>
 
   <details id="advBox">
     <summary>账号密码不是已保存的那个？点这里改</summary>
     <div style="margin-top:10px;">
-      <input class="field" id="ekUser" placeholder="统一身份认证账号（学号/工号）" value="20240582028" autocomplete="username">
+      <input class="field" id="ekUser" placeholder="统一身份认证账号（学号/工号）" value="" autocomplete="username">
       <input class="field" id="ekPwd" type="password" placeholder="统一身份认证密码（留空自动用已保存密码）" autocomplete="current-password">
     </div>
   </details>
@@ -103,15 +115,27 @@ details .btn.light { width: 100%; padding: 10px; font-size: 14px; }
       <iframe id="ekFrame" title="第二课堂审核原画面" scrolling="yes"></iframe>
     </div>
   </div>
-  <div id="loadingMask">正在加载第二课堂原画面…</div>
+  <div id="loadingMask">正在加载第二课堂后台原画面…</div>
+</div>
+
+<div id="toastMask" onclick="onMaskTap(event)">
+  <div id="toastBox">
+    <div class="t-icon loading" id="tIcon"></div>
+    <div class="t-title" id="tTitle"></div>
+    <div class="t-body" id="tBody"></div>
+    <button class="t-close" id="tCloseBtn" onclick="event.stopPropagation(); onToastPrimary()">知道了</button>
+  </div>
 </div>
 
 <script>
-const PROXY_ENTRY = '/ekp/Activity/Activity/checkList.html';
+const PROXY_ENTRY = '/ekp/';
 const DESKTOP_W = 1366;
 let currentUrl = PROXY_ENTRY;
 let zoomPref = 'fit';
 let curScale = 0.3;
+let loginBusy = false;
+let toastTimer = null;
+let toastAutoAction = null;
 try { zoomPref = localStorage.getItem('ekMobileZoom') || 'fit'; } catch (e) {}
 
 async function api(path, opts) {
@@ -132,6 +156,56 @@ async function api(path, opts) {
   return r;
 }
 
+function showToast(type, title, body, autoMs, afterFn) {
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  toastAutoAction = (typeof afterFn === 'function') ? afterFn : null;
+  const mask = document.getElementById('toastMask');
+  const icon = document.getElementById('tIcon');
+  const closeBtn = document.getElementById('tCloseBtn');
+  icon.className = 't-icon ' + type;
+  icon.textContent = type === 'ok' ? '✓' : (type === 'err' ? '✕' : (type === 'warn' ? '!' : ''));
+  document.getElementById('tTitle').textContent = title || '';
+  document.getElementById('tBody').textContent = body || '';
+  document.getElementById('tBody').style.display = body ? 'block' : 'none';
+  closeBtn.style.display = (type === 'loading') ? 'none' : 'inline-block';
+  closeBtn.textContent = type === 'ok' ? '立即进入' : '知道了';
+  mask.style.display = 'flex';
+  if (autoMs && autoMs > 0) {
+    toastTimer = setTimeout(function() {
+      const cb = toastAutoAction;
+      toastAutoAction = null;
+      hideToast();
+      if (cb) cb();
+    }, autoMs);
+  }
+}
+
+function hideToast() {
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  toastAutoAction = null;
+  document.getElementById('toastMask').style.display = 'none';
+}
+
+function onToastPrimary() {
+  const cb = toastAutoAction;
+  if (cb) {
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    toastAutoAction = null;
+    hideToast();
+    cb();
+  } else {
+    hideToast();
+  }
+}
+
+function onMaskTap(ev) {
+  if (ev.target === document.getElementById('toastMask')) {
+    if (document.getElementById('tIcon').classList.contains('loading')) return;
+    hideToast();
+  }
+}
+
+function setScaleInfo() {}
 function getScaleForStage() {
   const stage = document.getElementById('scaleStage');
   const sw = (stage && stage.clientWidth) || window.innerWidth || 390;
@@ -190,11 +264,18 @@ function setBadge(ok, text) {
   b.textContent = text || (ok ? '已连接' : '待验证');
 }
 
+function showInlineMsg(kind, text) {
+  const m = document.getElementById('loginMsg');
+  m.className = 'msg ' + kind;
+  m.textContent = text || '';
+}
+
 function showLogin(msg) {
+  hideToast();
   document.getElementById('loginCard').style.display = 'block';
   document.getElementById('frameWrap').style.display = 'none';
   document.getElementById('zoomBar').style.display = 'none';
-  if (msg) { const m = document.getElementById('loginMsg'); m.className = 'msg err'; m.textContent = msg; }
+  if (msg) showInlineMsg('err', msg);
   loadCaptcha();
 }
 
@@ -204,49 +285,75 @@ async function loadCaptcha() {
     const blob = await r.blob();
     document.getElementById('capImg').src = URL.createObjectURL(blob);
   } catch (e) {
-    const m = document.getElementById('loginMsg'); m.className = 'msg err'; m.textContent = '验证码加载失败：' + e.message;
+    showInlineMsg('err', '验证码图片加载失败：' + e.message + '（点验证码图片可重试）');
   }
 }
 
 async function doLogin() {
+  if (loginBusy) return;
   const btn = document.getElementById('loginBtn');
-  const code = document.getElementById('capInput').value.trim();
-  if (!code) { document.getElementById('capInput').focus(); return; }
-  btn.disabled = true; btn.textContent = '正在登录并进入原画面…';
-  const m = document.getElementById('loginMsg');
-  m.className = 'msg'; m.style.display = 'none';
+  const capEl = document.getElementById('capInput');
+  const code = capEl.value.trim();
+  if (!code) {
+    showInlineMsg('err', '请先输入图片里的 4 位验证码再点登录。');
+    showToast('warn', '还没填验证码', '请先把右边图片里的 4 位验证码填进去，\n然后再点「登录并进入后台审核」。', 2600, function() { capEl.focus(); });
+    try { capEl.focus(); } catch (e) {}
+    return;
+  }
+  loginBusy = true;
+  btn.disabled = true; btn.textContent = '正在登录验证，请稍候…';
+  showToast('loading', '正在登录验证…', '正在通过学校统一身份认证登录，\n一般需要 5～15 秒，请不要重复点击。');
+  showInlineMsg('ok', '正在提交登录，请稍候…');
+  let timeoutId = null;
   try {
-    const d = await api('/api/ek/login', { method: 'POST', json: {
+    const reqP = api('/api/ek/login', { method: 'POST', json: {
       username: document.getElementById('ekUser').value.trim(),
       password: document.getElementById('ekPwd').value,
       captcha: code
     }});
+    const timeoutP = new Promise(function(_, rej) { timeoutId = setTimeout(function() { rej(new Error('登录请求超时了，学校认证服务器响应较慢，请重新输入验证码后再试一次')); }, 55000); });
+    const d = await Promise.race([reqP, timeoutP]);
     if (d.success) {
-      m.className = 'msg ok'; m.textContent = d.message || '登录成功';
-      document.getElementById('capInput').value = '';
-      setTimeout(() => startFrame(), 350);
+      setBadge(true, '已连接');
+      capEl.value = '';
+      showInlineMsg('ok', '登录成功！正在自动进入第二课堂「后台首页」…');
+      showToast('ok', '登录成功！', '验证通过，正在为你自动跳转到\n第二课堂「后台首页」。', 1300, function() { startFrame(); });
     } else {
-      m.className = 'msg err'; m.textContent = d.message || '登录未通过，请重试';
-      document.getElementById('capInput').value = '';
+      const reason = d.message || '账号、密码或验证码不正确';
+      setBadge(false, '待验证');
+      capEl.value = '';
+      showInlineMsg('err', '登录失败：' + reason + '（验证码已自动刷新）');
       loadCaptcha();
+      showToast('err', '登录未通过', reason + '\n\n验证码已自动刷新，请看清新图片后重新输入。', 3800, function() { try { capEl.focus(); } catch (e) {} });
     }
   } catch (e) {
-    m.className = 'msg err'; m.textContent = e.message;
+    setBadge(false, '待验证');
+    const reason = (e && e.message) || '网络异常，请检查网络后重试';
+    capEl.value = '';
+    showInlineMsg('err', '登录失败：' + reason);
     loadCaptcha();
+    showToast('err', '登录出错', reason + '\n\n请重新输入验证码后再点一次登录。', 3800, function() { try { capEl.focus(); } catch (e2) {} });
   } finally {
-    btn.disabled = false; btn.textContent = '登录并查看原画面';
+    if (timeoutId) clearTimeout(timeoutId);
+    loginBusy = false;
+    btn.disabled = false; btn.textContent = '登录并进入后台审核';
   }
 }
 
 async function doImportCookie() {
   const c = document.getElementById('cookieInput').value.trim();
-  if (!c) return;
-  const m = document.getElementById('loginMsg');
+  if (!c) { showToast('warn', '还没粘贴 Cookie', '请先把复制到的 Cookie 粘贴进输入框。', 2400); return; }
+  showToast('loading', '正在导入 Cookie…', '请稍候');
   try {
     const d = await api('/api/ek/import-cookie', { method: 'POST', json: { cookie: c } });
-    if (d.success) { document.getElementById('cookieInput').value = ''; startFrame(); }
-    else { m.className = 'msg err'; m.textContent = d.message || 'Cookie 无效'; loadCaptcha(); }
-  } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
+    if (d.success) {
+      document.getElementById('cookieInput').value = '';
+      setBadge(true, '已连接');
+      showToast('ok', '连接成功！', '已恢复你的第二课堂登录状态，即将进入后台首页。', 1200, function() { startFrame(); });
+    } else {
+      showToast('err', 'Cookie 无效', d.message || 'Cookie 已过期，请换一个新的', 3000);
+    }
+  } catch (e) { showToast('err', '导入失败', e.message, 3200); }
 }
 
 function goEk(url) {
@@ -264,7 +371,7 @@ function goEk(url) {
   frame.src = url;
 }
 function reloadFrame() { applyScale(true); document.getElementById('ekFrame').src = currentUrl; }
-function startFrame() { goEk(PROXY_ENTRY); }
+function startFrame() { goEk('/ekp/'); }
 
 document.getElementById('ekFrame').addEventListener('load', () => {
   setTimeout(() => { document.getElementById('loadingMask').style.display = 'none'; }, 400);
@@ -273,6 +380,7 @@ window.addEventListener('message', (ev) => {
   if (ev.data && ev.data.type === 'ek-session-expired') {
     setBadge(false, '会话已过期');
     showLogin('登录状态已过期，重新输入一次验证码即可继续审核。');
+    showToast('warn', '登录状态已过期', '学校后台会话到期了，重新输一次验证码登录即可。', 3200);
   }
   if (ev.data && ev.data.type === 'ek-auth-expired') {
     showLogin('访问授权已刷新，若提示未授权请重新进入。');
@@ -289,7 +397,11 @@ window.addEventListener('message', (ev) => {
   }
   try {
     const st = await api('/api/ek/status');
-    if (st.saved_username) document.getElementById('ekUser').value = st.saved_username;
+    document.getElementById('ekUser').value = st.saved_username || (st.is_owner !== false ? '20240582028' : '');
+    if (st.is_owner === false && !st.has_saved_password) {
+      document.getElementById('loginTitle').textContent = '登录你的二课账号';
+      document.getElementById('loginSubTip').textContent = '当前登录的不是周新越本人账号，请展开下方「点这里改」填入你自己的统一认证账号与密码，再输入验证码登录。';
+    }
     if (st.logged_in) { setBadge(true, '已连接'); startFrame(); }
     else { setBadge(false, '待验证'); showLogin(); }
   } catch (e) {

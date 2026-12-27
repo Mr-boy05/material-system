@@ -15,7 +15,7 @@
 
   <view class="card primary-card">
     <view class="card-title">方式一：复制链接，去手机浏览器直接审（最推荐）</view>
-    <view class="muted">打开后直接进入「审核活动」完整原画面，电脑原界面按比例缩小铺满手机屏幕；顶部可切换「适中 / 放大 / 原大」查看小字。24 小时内有效，掉线时输一次验证码即可恢复。</view>
+    <view class="muted">打开后登录成功会自动进入第二课堂「后台首页」完整原画面（进去点左侧「审核活动」即可审），电脑原界面按比例缩小铺满手机屏幕；顶部可切换「适中 / 放大 / 原大」查看小字。24 小时内有效，登录是否成功都会弹出明确提示。</view>
     <view class="link-box" selectable="true">{{mobileUrl || '正在生成链接…'}}</view>
     <view class="exp" wx:if="{{expireAt}}">有效期至：{{expireAt}}</view>
     <button class="btn-main" bindtap="copyMobileUrl">一键复制审核直达链接</button>
