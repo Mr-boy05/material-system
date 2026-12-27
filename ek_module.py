@@ -201,16 +201,17 @@ class _EkState:
             return False
         return True
 
-    def probe_session_ok(self):
+    def probe_session_ok(self, opener=None):
         """优先用后台首页判断会话（部分环境直接访问 checkList 会被踢去角色页）。"""
+        op = opener or self.opener
         try:
-            st1, _, raw1 = _http(self.opener, 'GET', EK_ORIGIN + '/', timeout=15)
+            st1, _, raw1 = _http(op, 'GET', EK_ORIGIN + '/', timeout=15)
             if self._is_ek_logged_in_html(st1, raw1.decode('utf-8', 'ignore')):
                 return True
         except Exception:
             pass
         try:
-            st2, _, raw2 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
+            st2, _, raw2 = _http(op, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
             return self._is_ek_logged_in_html(st2, raw2.decode('utf-8', 'ignore'))
         except Exception:
             return False
@@ -231,6 +232,9 @@ class _EkState:
     def _auto_pick_role(self):
         """已登录后若停留在选角色页，自动选中「二级学院管理员」提交；返回提示。"""
         try:
+            # 已经能打开后台首页（角色已选好），跳过角色页避免无谓 Cookie 轮换/覆盖
+            if self.probe_session_ok():
+                return '已进入第二课堂后台（角色已生效）'
             st, hdrs, raw, final_url = _http_follow(self.opener, EK_ORIGIN + EK_ROLE_PATH, timeout=15)
             txt = raw.decode('utf-8', 'ignore')
             opts = re.findall(r'<option[^>]*value=["\']([^"\'>]*)["\'][^>]*>([\s\S]*?)</option>', txt, re.I)
@@ -242,8 +246,7 @@ class _EkState:
                     break
             if not opts:
                 # 页面上选项若为空，说明角色已在会话中或列表由登录态接口渲染；再验证一次审核列表
-                st2, _, raw2 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
-                if self._is_ek_logged_in_html(st2, raw2.decode('utf-8', 'ignore')):
+                if self.probe_session_ok():
                     return '已进入审核后台'
                 return '已进入后台，如提示选角色请点页面上方「确认角色页」手动选一次'
             if target is None:
@@ -397,7 +400,7 @@ class _EkState:
             note = self._auto_pick_role()
             st_fin = self.check_status()
             if not st_fin['logged_in']:
-                return {'success': False, 'message': '登录信息已获取，但审核列表检查未通过：' + note}
+                return {'success': False, 'message': '登录信息已获取，但后台会话确认未通过：' + note}
             return {'success': True, 'message': '已进入第二课堂审核后台', 'status': st_fin}
 
     def import_cookie(self, raw_cookie):
@@ -546,6 +549,14 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
             'proxy_entry': PROXY_PREFIX + EK_CHECK_PATH,
             'saved_username': saved_u,
             'has_saved_password': has_pwd,
+        }
+
+    @app.get('/api/ek/saved-credentials')
+    def ek_saved_credentials(user=Depends(_auth_bearer_only), conn=Depends(get_db)):
+        """供管理员本人浏览器自动回填账号与密码（仅限 Bearer 令牌，代理 Cookie 不可读）。"""
+        return {
+            'username': _cfg_get(conn, 'ek_sso_username', '20240582028'),
+            'password': _cfg_get(conn, 'ek_sso_password', ''),
         }
 
     @app.get('/api/ek/captcha')

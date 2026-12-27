@@ -1293,13 +1293,13 @@
     <div id="ekPcLoginStrip" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#f8fbff;border:1px solid #e0edff;border-radius:10px;margin-bottom:10px;">
       <input id="ekPcUser" class="form-input" style="width:140px;padding:8px 10px;font-size:13px;" value="20240582028" placeholder="统一认证账号" title="统一身份认证账号">
       <div style="position:relative;">
-        <input id="ekPcPwd" type="password" class="form-input" style="width:195px;padding:8px 30px 8px 10px;font-size:13px;" placeholder="密码（已存过可留空）" title="统一身份认证密码">
+        <input id="ekPcPwd" type="password" class="form-input" oninput="ekPcPwdEdited()" style="width:195px;padding:8px 30px 8px 10px;font-size:13px;" placeholder="密码（首次输入后自动保存）" title="统一身份认证密码">
         <span onclick="var i=document.getElementById('ekPcPwd');i.type=i.type==='password'?'text':'password'" style="position:absolute;right:8px;top:8px;cursor:pointer;font-size:13px;">👁</span>
       </div>
-      <input id="ekPcCapInput" class="form-input" style="width:105px;padding:8px 10px;font-size:13px;" maxlength="6" placeholder="验证码" title="右侧图片中的4位验证码">
+      <input id="ekPcCapInput" onkeydown="if(event.key==='Enter'){ekDoPcLogin();}" class="form-input" style="width:105px;padding:8px 10px;font-size:13px;" maxlength="6" placeholder="验证码" title="右侧图片中的4位验证码">
       <img id="ekPcCapImg" alt="点击换验证码" title="看不清？点击换一张" onclick="ekLoadPcCaptcha()" style="height:36px;width:96px;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;background:#fff;">
       <button class="ek-mini-btn primary" id="ekPcLoginBtn" style="padding:8px 18px;font-size:13.5px;" onclick="ekDoPcLogin()">登录并进入审核</button>
-      <span style="font-size:11.5px;color:#94a3b8;">密码只保存在你自己服务器里，之后过期通常只需输验证码</span>
+      <span style="font-size:11.5px;color:#94a3b8;"><span id="ekPwdSavedTip">密码只保存在你自己服务器里，首次输入后下次自动填入</span></span>
     </div>
     <div id="ekPcLoginMsg" style="display:none;margin-bottom:10px;font-size:12.5px;padding:8px 11px;border-radius:8px;"></div>
 
@@ -1316,7 +1316,7 @@
     </div>
 
     <!-- 默认收起的备用 Cookie 入口，不再占一大块地方 -->
-    <details style="margin-top:8px;">
+    <details style="margin-top:8px;" ontoggle="setTimeout(ekFitFrameHeight,60)">
       <summary style="font-size:11.5px;color:#94a3b8;cursor:pointer;">备用方式：电脑已登录第二课堂时可用 Cookie 直接导入（一般不用管）</summary>
       <div style="margin-top:8px;display:flex;gap:6px;align-items:center;">
         <input id="ekPcCookieInput" class="form-input" style="flex:1;font-size:12px;padding:7px 10px;" placeholder="在已登录页面按F12控制台执行 copy(document.cookie) 后粘贴到这里">
@@ -1332,7 +1332,7 @@
       <button class="ek-mini-btn" onclick="ekReloadFrame()">刷新</button>
       <button class="ek-mini-btn primary" onclick="ekToggleFullscreen()">退出全屏</button>
     </div>
-    <iframe id="ekPcFrame" src="/ek-preview" title="第二课堂审核窗口" style="width:100%;height:calc(100vh - 245px);min-height:540px;border:none;border-radius:10px;background:#f3f6fb;"></iframe>
+    <iframe id="ekPcFrame" src="/ek-preview" title="第二课堂审核窗口" style="width:100%;height:600px;min-height:0;border:none;border-radius:10px;background:#f3f6fb;display:block;"></iframe>
   </div>
 </div>
 
@@ -7072,12 +7072,46 @@ function ekSetBadge(ok, text) {
   b.style.color = ok ? '#15803d' : '#b45309';
 }
 
+function ekFitFrameHeight() {
+  const frame = document.getElementById('ekPcFrame');
+  const wrap = document.getElementById('ekPcFrameWrap');
+  const page = document.getElementById('page-ek-review');
+  if (!frame || !wrap || !page || page.style.display === 'none') return;
+  if (ekPcState.fullscreen) return;
+  const rect = frame.getBoundingClientRect();
+  if (!rect || rect.top <= 0) return;
+  const avail = Math.max(420, Math.floor(window.innerHeight - rect.top - 20));
+  wrap.style.height = 'auto';
+  frame.style.height = avail + 'px';
+  frame.style.minHeight = '0';
+}
+window.addEventListener('resize', function() { ekFitFrameHeight(); });
+function ekPcPwdEdited() {
+  const tip = document.getElementById('ekPwdSavedTip');
+  if (tip) { tip.style.color = '#64748b'; tip.textContent = '使用当前输入的密码登录，成功后自动覆盖保存'; }
+}
+async function ekAutofillSavedPassword() {
+  try {
+    const d = await ekApi('/api/ek/saved-credentials');
+    if (d.username) document.getElementById('ekPcUser').value = d.username;
+    if (d.password) {
+      document.getElementById('ekPcPwd').value = d.password;
+      const tip = document.getElementById('ekPwdSavedTip');
+      if (tip) { tip.style.color = '#16a34a'; tip.textContent = '密码已保存并自动填入，只需输验证码（回车即登录）'; }
+    }
+  } catch (e) {}
+}
 async function ekInitPage() {
+  ekFitFrameHeight();
+  setTimeout(ekFitFrameHeight, 300);
+  setTimeout(ekFitFrameHeight, 900);
   try { await ekApi('/api/ek/proxy-auth', { method: 'POST' }); } catch (e) {}
   ekLoadPcCaptcha();
   try {
     const st = await ekApi('/api/ek/status');
     if (st.saved_username) document.getElementById('ekPcUser').value = st.saved_username;
+    if (st.has_saved_password) ekAutofillSavedPassword();
+    setTimeout(ekFitFrameHeight, 150);
     if (st.logged_in) {
       ekSetBadge(true, '已登录 · 可直接审核');
       if (!ekPcState.frameIsReal) ekGoUrl('/ekp/');
@@ -7135,7 +7169,7 @@ async function ekDoPcLogin() {
       captcha: code
     }});
     if (d.success) {
-      document.getElementById('ekPcPwd').value = '';
+      ekAutofillSavedPassword();
       document.getElementById('ekPcCapInput').value = '';
       ekSetBadge(true, '已登录 · 可直接审核');
       ekShowPcMsg('登录成功！下方已自动进入二课审核页面。', true);
@@ -7175,6 +7209,7 @@ async function ekDoImportCookiePc() {
 }
 
 function ekGoUrl(url) {
+  setTimeout(ekFitFrameHeight, 80);
   if (!url) return;
   // 未登录状态下点审核列表，先提示登录，但仍尝试加载（若服务端已登录直接就能看）
   ekPcState.currentUrl = url;
@@ -7190,9 +7225,16 @@ function ekOpenExternal() {
 }
 function ekToggleFullscreen() {
   const wrap = document.getElementById('ekPcFrameWrap');
+  const frame = document.getElementById('ekPcFrame');
   ekPcState.fullscreen = !ekPcState.fullscreen;
   wrap.classList.toggle('ek-fullscreen', ekPcState.fullscreen);
   wrap.querySelector('.ek-frame-tools').style.display = ekPcState.fullscreen ? 'flex' : 'none';
+  if (ekPcState.fullscreen) {
+    wrap.style.height = '';
+    frame.style.height = '';
+  } else {
+    ekFitFrameHeight();
+  }
 }
 async function ekMintMobileLink() {
   const a = document.getElementById('ekMobileLinkBtn');
