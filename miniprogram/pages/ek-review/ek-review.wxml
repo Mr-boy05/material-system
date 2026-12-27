@@ -15,7 +15,7 @@
 
   <view class="card primary-card">
     <view class="card-title">方式一：复制链接，去手机浏览器直接审（最推荐）</view>
-    <view class="muted">链接由系统生成，24 小时内有效。打开后直接进入「审核活动」列表，自动保持登录；掉线时页面上输入一次图形验证码即可恢复。</view>
+    <view class="muted">打开后直接进入「审核活动」完整原画面，电脑原界面按比例缩小铺满手机屏幕；顶部可切换「适中 / 放大 / 原大」查看小字。24 小时内有效，掉线时输一次验证码即可恢复。</view>
     <view class="link-box" selectable="true">{{mobileUrl || '正在生成链接…'}}</view>
     <view class="exp" wx:if="{{expireAt}}">有效期至：{{expireAt}}</view>
     <button class="btn-main" bindtap="copyMobileUrl">一键复制审核直达链接</button>
@@ -26,7 +26,7 @@
 
   <view class="card" wx:if="{{qrDataUrl}}">
     <view class="card-title">方式二：微信内长按识别二维码（方便快速拉起）</view>
-    <view class="muted" style="text-align:center;">长按下方二维码 → 选择「识别图中二维码」，即可拉起内置浏览器进入审核页</view>
+    <view class="muted" style="text-align:center;">长按下方二维码 → 选择「识别图中二维码」，即可进入按比例缩放的第二课堂原画面审核页</view>
     <view class="qr-wrap">
       <image src="{{qrDataUrl}}" mode="aspectFit" class="qr-img" show-menu-by-longpress="{{true}}" />
     </view>

@@ -652,8 +652,9 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
             if not _check_mobile_ticket(conn, ekmt):
                 return HTMLResponse('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;padding:40px 22px;text-align:center;color:#334155;background:#f8fafc;"><h3>链接已过期或失效</h3><p style="font-size:14px;color:#64748b;">请回到小程序「二课审核」页，重新复制最新的审核链接。</p></body>', status_code=410)
             resp = RedirectResponse(url='/ek-mobile', status_code=302)
+            resp.headers['Cache-Control'] = 'no-cache'
             return _proxy_auth_response(resp, request)
-        return FileResponse(html_path)
+        return FileResponse(html_path, headers={'Cache-Control': 'no-cache'})
 
     @app.get('/ek-preview')
     def ek_preview_page():

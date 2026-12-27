@@ -74,7 +74,7 @@ Page({
       success: () => {
         wx.showModal({
           title: '链接已复制',
-          content: '请退出微信，打开手机自带浏览器（Safari / Chrome）在地址栏粘贴打开。已通过服务器伪装电脑模式，不会再提示「请用电脑浏览器」，点开即可直接审核。',
+          content: '请退出微信，打开手机自带浏览器（Safari / Chrome）粘贴打开。会把电脑原审核页面按比例缩小装进手机屏幕，原菜单和按钮都在；字小可点顶部「适中/放大」左右滑动看。',
           showCancel: false,
           confirmText: '知道了'
         })
