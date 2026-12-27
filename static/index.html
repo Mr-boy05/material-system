@@ -1076,7 +1076,7 @@
             <div class="emp-hero">
                 <div>
                     <div class="page-title" style="margin-bottom:0;">就业材料</div>
-                    <div class="emp-sub">教师或总管账号可上传就业协议、Offer、劳动合同等截图或材料链接。原图确认存进 WPS 后，服务器只留文字记录和小预览图，不占服务器空间。</div>
+                    <div class="emp-sub">教师或周新越本人账号可上传就业协议、Offer、劳动合同等截图或材料链接，其他账号可只读查看台账。原图确认存进 WPS 后，服务器只留文字记录和小预览图，不占服务器空间。</div>
                 </div>
                 <div class="emp-actions">
                     <span id="empCloudBadge" class="emp-badges emp-b-gray">正在读取云端状态…</span>
@@ -1091,7 +1091,7 @@
                 <button class="emp-tab" id="empTabWps" style="display:none;" onclick="empSwitchTab('wps')">WPS 云端归档设置</button>
             </div>
 
-            <div id="empOnlyTeacherTip" class="emp-card" style="display:none;margin-bottom:14px;padding:12px 16px;font-size:13px;color:#475569;line-height:1.7;">就业材料由教师账号或总管账号（周新越）上报，其他账号不开放上报入口。管理员可查看「全部上报（管理台账）」进行查询、审核与导出；上报人可在「我的上报」跟进自己提交的材料。</div>
+            <div id="empOnlyTeacherTip" class="emp-card" style="display:none;margin-bottom:14px;padding:12px 16px;font-size:13px;color:#475569;line-height:1.7;">您当前是只读查看模式：可以查看下方的就业上报记录和详情截图；只有教师或周新越本人账号可以上报材料和管理后台台账。</div>
 
             <!-- 上报表单 -->
             <div id="empViewSubmit">
@@ -1171,7 +1171,7 @@
 
             <!-- 管理员全部台账 -->
             <div id="empViewAdmin" style="display:none;">
-                <div id="empAdminNonOwnerTip" class="emp-card" style="display:none;padding:12px 16px;font-size:13px;color:#475569;">图片存到哪个 WPS 云盘由周新越的账号统一设置；其他管理员可以正常查台账、看图片、审核和导出 Excel。</div>
+                <div id="empAdminNonOwnerTip" class="emp-card" style="display:none;padding:12px 16px;font-size:13px;color:#475569;">WPS 云盘归档位置由周新越统一设置；教师账号可正常上报、查台账、审核与导出。</div>
                 <div class="emp-stats" id="empAdminStats">
                     <div class="emp-stat"><div class="v" id="empStCount">0</div><div class="t">筛选范围内上报条数</div></div>
                     <div class="emp-stat"><div class="v" id="empStItems">0</div><div class="t">材料份数合计</div></div>
@@ -1188,13 +1188,13 @@
                         <div><span class="mini-label">上传开始日期</span><input class="emp-input" type="date" id="empAF_From"></div>
                         <div><span class="mini-label">上传结束日期</span><input class="emp-input" type="date" id="empAF_To"></div>
                         <div><span class="mini-label">云端转存状态</span><select class="emp-select" id="empAF_Sync"><option value="">全部云端状态</option><option value="synced">已存入WPS</option><option value="pending">待转存到WPS</option><option value="failed">转存失败待重试</option><option value="syncing">正在转存到WPS</option><option value="manual">Excel台账（无需转存）</option></select></div>
-                        <div class="emp-actions"><button class="emp-btn primary" onclick="empLoadAdmin(1)">查询统计</button><button class="emp-btn gray" onclick="empResetAdminFilter()">重置</button><button class="emp-btn green" id="empExportBtn" onclick="empExportExcel()" title="按当前筛选条件导出全部匹配记录为 Excel">导出 Excel</button><button class="emp-btn" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;" onclick="empOpenImportModal()" title="下载模板后批量导入文字台账">Excel 导入</button><button class="emp-btn" style="background:#eef2ff;color:#4338ca;" onclick="empAutoReviewBatch('all', this)" title="自动核对全部「已提交」记录：信息齐全直接标为已审核，缺材料的留待人工核对">自动审核</button></div>
+                        <div class="emp-actions"><button class="emp-btn primary" onclick="empLoadAdmin(1)">查询统计</button><button class="emp-btn gray" onclick="empResetAdminFilter()">重置</button><button class="emp-btn green" id="empExportBtn" onclick="empExportExcel()" title="按当前筛选条件导出全部匹配记录为 Excel">导出 Excel</button><button class="emp-btn" id="empImportBtn" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;" onclick="empOpenImportModal()" title="下载模板后批量导入文字台账">Excel 导入</button><button class="emp-btn" id="empAutoBatchBtn" style="background:#eef2ff;color:#4338ca;" onclick="empAutoReviewBatch('all', this)" title="自动核对全部「已提交」记录：信息齐全直接标为已审核，缺材料的留待人工核对">自动审核</button></div>
                     </div>
                 </div>
                 <div class="emp-summary-grid" id="empSummaryBlocks"></div>
                 <div class="emp-card">
                     <div class="emp-card-title">谁上报了什么材料</div>
-                    <div class="emp-card-sub">点击「去审核」可直接审核材料；「自动审核」只自动通过信息齐全的记录，缺材料的留着人工核对。</div>
+                    <div class="emp-card-sub" id="empAdminSubTip">点击「去审核」可直接审核材料；「自动审核」只自动通过信息齐全的记录，缺材料的留着人工核对。</div>
                     <div id="empAdminList" class="emp-table-wrap">加载中…</div>
                     <div class="emp-pager" id="empAdminPager"></div>
                 </div>
@@ -2223,10 +2223,6 @@
             }
             if (id === 'page-data-admin' && !(user.role === 'admin' && user.username === 'zhouxinyue')) {
                 showToast('这个页面只有周新越本人的管理员账号可以打开');
-                return;
-            }
-            if (id === 'page-employment' && user.role === 'class_admin') {
-                showToast('当前学委工作台不开放就业材料板块');
                 return;
             }
             document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -5568,6 +5564,7 @@
         }
         function empIsAdmin() { return user && user.role === 'admin'; }
         function empCanSubmit() { return !!(empState.meta && empState.meta.can_submit); }
+        function empCanManage() { return !!(empState.meta && (empState.meta.can_manage !== undefined ? empState.meta.can_manage : empState.meta.can_submit)); }
 
         async function empApi(path, opts) {
             opts = opts || {};
@@ -5621,12 +5618,18 @@
             try {
                 empState.meta = await empApi('/api/employment/meta');
                 const meta = empState.meta;
-                document.getElementById('empTabAdmin').style.display = empIsAdmin() ? '' : 'none';
+                document.getElementById('empTabAdmin').style.display = '';
+                document.getElementById('empTabAdmin').textContent = empCanManage() ? '全部上报（管理台账）' : '记录查看（只读）';
+                document.getElementById('empTabMine').style.display = meta.can_submit ? '' : 'none';
                 document.getElementById('empTabSubmit').style.display = meta.can_submit ? '' : 'none';
                 document.getElementById('empBtnNewTop').style.display = meta.can_submit ? '' : 'none';
-                document.getElementById('empOnlyTeacherTip').style.display = meta.can_submit ? 'none' : '';
+                document.getElementById('empOnlyTeacherTip').style.display = meta.can_manage ? 'none' : '';
                 document.getElementById('empTabWps').style.display = meta.can_config_wps ? '' : 'none';
-                document.getElementById('empAdminNonOwnerTip').style.display = (empIsAdmin() && !meta.can_config_wps) ? '' : 'none';
+                document.getElementById('empAdminNonOwnerTip').style.display = (empCanManage() && !meta.can_config_wps) ? '' : 'none';
+                const _expB = document.getElementById('empExportBtn'); if (_expB) _expB.style.display = empCanManage() ? '' : 'none';
+                const _impB = document.getElementById('empImportBtn'); if (_impB) _impB.style.display = empCanManage() ? '' : 'none';
+                const _autB = document.getElementById('empAutoBatchBtn'); if (_autB) _autB.style.display = empCanManage() ? '' : 'none';
+                const _subT = document.getElementById('empAdminSubTip'); if (_subT) _subT.textContent = empCanManage() ? '点击「去审核」可直接审核材料；「自动审核」只自动通过信息齐全的记录，缺材料的留着人工核对。' : '当前为只读查看模式：可点击「详情」查看材料内容与截图，不能审核、导入导出或删除。';
                 const badge = document.getElementById('empCloudBadge');
                 if (meta.wps_enabled) {
                     badge.className = 'emp-badges emp-b-green';
@@ -5642,8 +5645,12 @@
                 empFillDatalist('empCatList', meta.category_suggestions || []);
                 if (!document.getElementById('empFMajor').value && user.major) document.getElementById('empFMajor').value = user.major;
                 empBindDropZone();
-                if (empState.tab === 'wps' && !meta.can_config_wps) empState.tab = meta.can_submit ? 'submit' : (empIsAdmin() ? 'admin' : 'mine');
-                if (empState.tab === 'submit' && !meta.can_submit) empState.tab = empIsAdmin() ? 'admin' : 'mine';
+                if (!empCanManage()) empState.tab = 'admin';
+                else {
+                    if (empState.tab === 'wps' && !meta.can_config_wps) empState.tab = 'submit';
+                    if (empState.tab === 'submit' && !meta.can_submit) empState.tab = 'admin';
+                    if (empState.tab === 'mine' && !meta.can_submit) empState.tab = 'admin';
+                }
                 empSwitchTab(empState.tab);
             } catch (e) {
                 showToast('就业板块加载失败：' + e.message);
@@ -5656,10 +5663,9 @@
         }
 
         function empSwitchTab(tab) {
-            if (user && user.role === 'class_admin') { showToast('当前学委工作台不开放就业材料板块'); return; }
-            if (tab === 'wps' && !(empState.meta && empState.meta.can_config_wps)) { showToast('WPS 云端设置只有周新越本人可以修改'); return; }
-            if (tab === 'submit' && !empCanSubmit()) { showToast('就业材料仅限教师或总管账号上报'); tab = empIsAdmin() ? 'admin' : 'mine'; }
-            if (tab === 'admin' && !empIsAdmin()) tab = 'mine';
+            if (tab === 'wps' && !(empState.meta && empState.meta.can_config_wps)) { showToast('WPS 云端设置只有周新越本人可以修改'); tab = empCanSubmit() ? 'submit' : 'admin'; }
+            if (tab === 'submit' && !empCanSubmit()) tab = 'admin';
+            if (tab === 'mine' && !empCanSubmit()) tab = 'admin';
             empState.tab = tab;
             const map = { submit: 'empViewSubmit', mine: 'empViewMine', admin: 'empViewAdmin', wps: 'empViewWps' };
             const btnMap = { submit: 'empTabSubmit', mine: 'empTabMine', admin: 'empTabAdmin', wps: 'empTabWps' };
@@ -5825,7 +5831,7 @@
         }
 
         function empMyRowHtml(r) {
-            const canRevMe = !!(user && user.role === 'admin');
+            const canRevMe = empCanManage();
             const imgs = r.images || [];
             const review = r.review_status === '已退回' && r.review_note ? '<div style="font-size:11px;color:#dc2626;margin-top:4px;">退回说明：' + empEsc(r.review_note) + '</div>' : '';
             const canRetry = r.wps_sync_status === 'pending' || r.wps_sync_status === 'failed';
@@ -5842,7 +5848,7 @@
         }
 
         async function empLoadMine(page) {
-            const _amb = document.getElementById('empAutoMineBtn'); if (_amb) _amb.style.display = (user && user.role === 'admin') ? '' : 'none';
+            const _amb = document.getElementById('empAutoMineBtn'); if (_amb) _amb.style.display = empCanManage() ? '' : 'none';
             empState.pageMine = Math.max(1, page || 1);
             const box = document.getElementById('empMineList');
             box.textContent = '加载中…';
@@ -5919,9 +5925,11 @@
                                 '<td>' + (r.thumbs && r.thumbs.length ? empThumbsHtml(r.thumbs, r.image_count || 0, empCtxOf(r)) : '<span style="color:#94a3b8;">链接</span>') + '</td>' +
                                 '<td>' + empReviewBadge(r.review_status) + '</td>' +
                                 '<td title="' + empEsc(r.wps_sync_message || '') + '">' + empSyncBadge(r.wps_sync_status, r.wps_status_text) + '</td>' +
-                                '<td><div class="emp-actions"><button class="emp-btn primary sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\', true)">去审核</button>' +
-                                (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重试</button>' : '') +
-                                '<button class="emp-btn sm" style="background:#fef2f2;color:#dc2626;" onclick="empDeleteRecord(\'' + empEsc(r.id) + '\', decodeURIComponent(\'' + encodeURIComponent(r.uploader_name + ' · ' + r.category) + '\'), false)">删除</button></div></td></tr>';
+                                '<td><div class="emp-actions">' + (empCanManage()
+                                    ? '<button class="emp-btn primary sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\', true)">去审核</button>' +
+                                      (canRetry ? '<button class="emp-btn amber sm" onclick="empRetrySync(\'' + empEsc(r.id) + '\',this)">重试</button>' : '') +
+                                      '<button class="emp-btn sm" style="background:#fef2f2;color:#dc2626;" onclick="empDeleteRecord(\'' + empEsc(r.id) + '\', decodeURIComponent(\'' + encodeURIComponent(r.uploader_name + ' · ' + r.category) + '\'), false)">删除</button>'
+                                    : '<button class="emp-btn gray sm" onclick="empOpenDetail(\'' + empEsc(r.id) + '\', false)">详情</button>') + '</div></td></tr>';
                         }).join('') + '</tbody></table>';
                 }
                 document.getElementById('empAdminPager').innerHTML = empPagerHtml('admin', data.page, data.page_size, data.total, 'empLoadAdmin');
@@ -7109,14 +7117,20 @@ async function ekInitPage() {
   ekLoadPcCaptcha();
   try {
     const st = await ekApi('/api/ek/status');
-    if (st.saved_username) document.getElementById('ekPcUser').value = st.saved_username;
-    if (st.has_saved_password) ekAutofillSavedPassword();
+    document.getElementById('ekPcUser').value = st.saved_username || (st.is_owner !== false ? '20240582028' : '');
+    if (st.has_saved_password) {
+      ekAutofillSavedPassword();
+    } else {
+      document.getElementById('ekPcPwd').value = '';
+      const tip0 = document.getElementById('ekPwdSavedTip');
+      if (tip0) { tip0.style.color = '#64748b'; tip0.textContent = (st.is_owner !== false) ? '密码只保存在你自己服务器里，首次输入后下次自动填入' : '当前是其他账号：请填写您本人的统一认证账号与密码登录（不共用周新越的登录状态）'; }
+    }
     setTimeout(ekFitFrameHeight, 150);
     if (st.logged_in) {
       ekSetBadge(true, '已登录 · 可直接审核');
       if (!ekPcState.frameIsReal) ekGoUrl('/ekp/');
     } else {
-      ekSetBadge(false, '未登录 · 验证后自动进入');
+      ekSetBadge(false, st.is_owner !== false ? '未登录 · 验证后自动进入' : '未登录 · 请用您本人的账号验证');
       if (!ekPcState.frameIsReal) {
         const f = document.getElementById('ekPcFrame');
         if (!f.getAttribute('src')) f.src = '/ek-preview';

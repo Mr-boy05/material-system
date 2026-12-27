@@ -10,6 +10,7 @@
 """
 import base64
 import copy
+import contextlib
 import hashlib
 import hmac
 import http.cookiejar
@@ -161,12 +162,14 @@ def _replace_domain_cookies(dst_jar, src_jar, domain_suffix):
 
 
 class _EkState:
-    def __init__(self, db_file, secret):
+    def __init__(self, db_file, secret, owner_key='zhouxinyue'):
         self.lock = threading.RLock()
         self.secret = secret
+        self.owner_key = owner_key or 'zhouxinyue'
         base_dir = os.path.dirname(os.path.abspath(db_file)) if db_file else os.path.join(os.getcwd(), 'data')
         os.makedirs(base_dir, exist_ok=True)
         self.jar_path = os.path.join(base_dir, 'ek_session_cookies.lwp')
+        self.base_jar_path = self.jar_path
         self.jar = http.cookiejar.LWPCookieJar(self.jar_path)
         if os.path.isfile(self.jar_path):
             try:
@@ -176,6 +179,47 @@ class _EkState:
         self.opener = _build_opener(self.jar)
         self.pending = None  # {'jar': ..., 'opener': ..., 'execution': ..., 'ts': ..., 'service': ...}
         self.last_status = {'logged_in': False, 'checked_at': '', 'msg': '尚未检查'}
+        self.ctxs = {
+            self.owner_key: {'jar': self.jar, 'opener': self.opener, 'pending': self.pending,
+                             'last_status': self.last_status, 'jar_path': self.jar_path}
+        }
+        self._active_key = self.owner_key
+
+    def _new_user_ctx(self, key):
+        if key == self.owner_key:
+            p = self.base_jar_path
+        else:
+            h = hashlib.sha256(key.encode('utf-8')).hexdigest()[:14]
+            p = os.path.join(os.path.dirname(self.base_jar_path), 'ek_session_cookies_u_%s.lwp' % h)
+        jar = http.cookiejar.LWPCookieJar(p)
+        if os.path.isfile(p):
+            try:
+                jar.load(p, ignore_discard=True, ignore_expires=True)
+            except Exception:
+                pass
+        return {'jar': jar, 'opener': _build_opener(jar), 'pending': None,
+                'last_status': {'logged_in': False, 'checked_at': '', 'msg': '尚未检查'}, 'jar_path': p}
+
+    @contextlib.contextmanager
+    def use_user(self, key):
+        """把底层 self.jar/self.opener/self.pending 切到指定系统账号独立的会话上下文中，退出自动保存。"""
+        target = str(key or self.owner_key)
+        with self.lock:
+            cur = self._active_key
+            if cur != target:
+                self.ctxs[cur] = {'jar': self.jar, 'opener': self.opener, 'pending': self.pending,
+                                  'last_status': self.last_status, 'jar_path': self.jar_path}
+                if target not in self.ctxs:
+                    self.ctxs[target] = self._new_user_ctx(target)
+                c = self.ctxs[target]
+                self.jar, self.opener, self.pending = c['jar'], c['opener'], c['pending']
+                self.last_status, self.jar_path = c['last_status'], c['jar_path']
+                self._active_key = target
+            try:
+                yield self
+            finally:
+                self.ctxs[target] = {'jar': self.jar, 'opener': self.opener, 'pending': self.pending,
+                                     'last_status': self.last_status, 'jar_path': self.jar_path}
 
     def _save_jar(self):
         try:
@@ -478,20 +522,35 @@ def _rewrite_css(css_text):
     return t
 
 
-def _make_proxy_cookie_val(secret):
+def _make_proxy_cookie_val(secret, uname):
+    uname = str(uname or '')
+    u_enc = urllib.parse.quote(uname, safe='')
     exp_s = str(int(time.time()) + 7 * 86400)
-    sig = hmac.new(secret.encode(), ('ekp:' + exp_s).encode(), hashlib.sha256).hexdigest()[:32]
-    return exp_s + '.' + sig
+    sig = hmac.new(secret.encode(), ('ekp2:' + uname + ':' + exp_s).encode(), hashlib.sha256).hexdigest()[:32]
+    return u_enc + '.' + exp_s + '.' + sig
+
+
+def _parse_proxy_cookie(val, secret):
+    if not val:
+        return None
+    parts = val.split('.')
+    if len(parts) != 3:
+        return None
+    u_enc, exp_s, sig = parts
+    if not exp_s.isdigit() or int(exp_s) < int(time.time()):
+        return None
+    try:
+        uname = urllib.parse.unquote(u_enc)
+    except Exception:
+        return None
+    if not uname:
+        return None
+    good = hmac.new(secret.encode(), ('ekp2:' + uname + ':' + exp_s).encode(), hashlib.sha256).hexdigest()[:32]
+    return uname if hmac.compare_digest(sig, good) else None
 
 
 def _valid_proxy_cookie(val, secret):
-    if not val or '.' not in val:
-        return False
-    exp_s, sig = val.split('.', 1)
-    if not exp_s.isdigit() or int(exp_s) < int(time.time()):
-        return False
-    good = hmac.new(secret.encode(), ('ekp:' + exp_s).encode(), hashlib.sha256).hexdigest()[:32]
-    return hmac.compare_digest(sig, good)
+    return _parse_proxy_cookie(val, secret) is not None
 
 
 def _cfg_get(conn, key, default=''):
@@ -504,16 +563,29 @@ def _cfg_set(conn, key, value):
 
 
 def register_ek_routes(app, get_db, get_current_user, secret_key, database_file, data_owner_username='zhouxinyue'):
-    state = _EkState(database_file, secret_key)
+    state = _EkState(database_file, secret_key, data_owner_username)
     html_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'ek_mobile.html')
     preview_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'ek_preview.html')
 
     def _is_admin_or_owner(u):
         return (u or {}).get('role') == 'admin' or (u or {}).get('username') == data_owner_username
 
+    def _ukey_of(u):
+        return str((u or {}).get('username') or data_owner_username)
+
+    def _cred_keys(sys_username):
+        if sys_username == data_owner_username:
+            return 'ek_sso_username', 'ek_sso_password'
+        suffix = hashlib.sha256(str(sys_username).encode('utf-8')).hexdigest()[:16]
+        return 'ek_sso_username__' + suffix, 'ek_sso_password__' + suffix
+
     def _auth_any(request: Request, authorization: str = Header(None), token: str = Query(None), conn=Depends(get_db)):
-        if _valid_proxy_cookie(request.cookies.get(_PROXY_COOKIE, ''), secret_key):
-            return {'username': data_owner_username, 'role': 'admin', 'id': 'ek_proxy'}
+        # 只要前端带了当前系统登录令牌（Bearer/query token），必须优先认当前登录人，绝不能沿用旧代理 Cookie 的账号
+        has_bearer = bool((authorization and authorization.strip()) or (token and token.strip()))
+        if not has_bearer:
+            ck_uname = _parse_proxy_cookie(request.cookies.get(_PROXY_COOKIE, ''), secret_key)
+            if ck_uname:
+                return {'username': ck_uname, 'role': 'admin', 'id': 'ek_proxy'}
         u = get_current_user(authorization=authorization, token=token, conn=conn)
         if not _is_admin_or_owner(u):
             raise HTTPException(status_code=403, detail='二课审核仅限管理员使用')
@@ -525,24 +597,29 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
             raise HTTPException(status_code=403, detail='二课审核仅限管理员使用')
         return u
 
-    def _proxy_auth_response(resp, request):
+    def _proxy_auth_response(resp, request, uname):
         https = (request.url.scheme == 'https') or (request.headers.get('x-forwarded-proto', '').lower() == 'https')
-        resp.set_cookie(_PROXY_COOKIE, _make_proxy_cookie_val(secret_key), max_age=7 * 86400,
+        resp.set_cookie(_PROXY_COOKIE, _make_proxy_cookie_val(secret_key, uname), max_age=7 * 86400,
                         httponly=True, samesite='lax', path='/', secure=https)
         return resp
 
     @app.post('/api/ek/proxy-auth')
     def ek_proxy_auth(request: Request, user=Depends(_auth_bearer_only)):
         resp = JSONResponse({'success': True, 'entry': PROXY_PREFIX + EK_CHECK_PATH})
-        return _proxy_auth_response(resp, request)
+        return _proxy_auth_response(resp, request, _ukey_of(user))
 
     @app.get('/api/ek/status')
     def ek_status(refresh: bool = True, user=Depends(_auth_any), conn=Depends(get_db)):
-        st = state.check_status() if refresh else state.last_status
-        saved_u = _cfg_get(conn, 'ek_sso_username', '') or '20240582028'
-        has_pwd = bool(_cfg_get(conn, 'ek_sso_password', ''))
+        ukey = _ukey_of(user)
+        uk_key, pk_key = _cred_keys(ukey)
+        with state.use_user(ukey):
+            st = state.check_status() if refresh else dict(state.last_status)
+        saved_u = _cfg_get(conn, uk_key, '20240582028' if ukey == data_owner_username else '')
+        has_pwd = bool(_cfg_get(conn, pk_key, ''))
         return {
             **st,
+            'is_owner': ukey == data_owner_username,
+            'session_user': ukey,
             'source_url': EK_ORIGIN + EK_CHECK_PATH,
             'home_url': EK_ORIGIN + '/',
             'role_url': EK_ORIGIN + EK_ROLE_PATH,
@@ -554,30 +631,36 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
     @app.get('/api/ek/saved-credentials')
     def ek_saved_credentials(user=Depends(_auth_bearer_only), conn=Depends(get_db)):
         """供管理员本人浏览器自动回填账号与密码（仅限 Bearer 令牌，代理 Cookie 不可读）。"""
+        ukey = _ukey_of(user)
+        uk_key, pk_key = _cred_keys(ukey)
         return {
-            'username': _cfg_get(conn, 'ek_sso_username', '20240582028'),
-            'password': _cfg_get(conn, 'ek_sso_password', ''),
+            'username': _cfg_get(conn, uk_key, '20240582028' if ukey == data_owner_username else ''),
+            'password': _cfg_get(conn, pk_key, ''),
         }
 
     @app.get('/api/ek/captcha')
     def ek_captcha(user=Depends(_auth_any)):
-        return state.make_captcha()
+        with state.use_user(_ukey_of(user)):
+            return state.make_captcha()
 
     @app.post('/api/ek/login')
     def ek_login(payload: dict, user=Depends(_auth_any), conn=Depends(get_db)):
         captcha = str((payload or {}).get('captcha') or '').strip()
         if not captcha:
             raise HTTPException(status_code=400, detail='请输入图形验证码')
-        username = str((payload or {}).get('username') or '').strip() or _cfg_get(conn, 'ek_sso_username', '20240582028')
-        password = str((payload or {}).get('password') or '') or _cfg_get(conn, 'ek_sso_password', '')
+        ukey = _ukey_of(user)
+        uk_key, pk_key = _cred_keys(ukey)
+        username = str((payload or {}).get('username') or '').strip() or _cfg_get(conn, uk_key, '20240582028' if ukey == data_owner_username else '')
+        password = str((payload or {}).get('password') or '') or _cfg_get(conn, pk_key, '')
         if not username:
             raise HTTPException(status_code=400, detail='请填写统一身份认证账号（学号/工号）')
         if not password:
-            raise HTTPException(status_code=400, detail='首次登录请输入一次统一身份认证密码，成功后保存在服务器，之后只需填验证码')
-        res = state.cas_login(username, password, captcha)
+            raise HTTPException(status_code=400, detail='请输入统一身份认证密码（每位用户使用各自保存的密码，不共用他人密码）')
+        with state.use_user(ukey):
+            res = state.cas_login(username, password, captcha)
         if res.get('success'):
-            _cfg_set(conn, 'ek_sso_username', username)
-            _cfg_set(conn, 'ek_sso_password', password)
+            _cfg_set(conn, uk_key, username)
+            _cfg_set(conn, pk_key, password)
             conn.commit()
         code = 200 if res.get('success') else 400
         # 用 200 + success:false 返回前端可读原因，避免 fetch 只抛笼统 detail
@@ -586,11 +669,12 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
     @app.post('/api/ek/import-cookie')
     def ek_import_cookie(payload: dict, user=Depends(_auth_any)):
         try:
-            return state.import_cookie(str((payload or {}).get('cookie') or ''))
+            with state.use_user(_ukey_of(user)):
+                return state.import_cookie(str((payload or {}).get('cookie') or ''))
         except HTTPException as e:
             return {'success': False, 'message': str(e.detail)}
 
-    def _mint_mobile_ticket(conn):
+    def _mint_mobile_ticket(conn, by_user=''):
         now = int(time.time())
         raw = _cfg_get(conn, 'ek_mobile_tickets', '[]')
         try:
@@ -598,7 +682,7 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
         except Exception:
             items = []
         tok = hashlib.sha256((secret_key + str(time.time())).encode()).hexdigest()[:28]
-        items.append({'t': tok, 'exp': now + 24 * 3600})
+        items.append({'t': tok, 'exp': now + 24 * 3600, 'by': by_user or data_owner_username})
         items = items[-4:]
         _cfg_set(conn, 'ek_mobile_tickets', json.dumps(items))
         conn.commit()
@@ -613,12 +697,22 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
             items = []
         return any(x.get('t') == tok and x.get('exp', 0) > time.time() for x in items)
 
+    def _mobile_ticket_owner(conn, tok):
+        try:
+            items = json.loads(_cfg_get(conn, 'ek_mobile_tickets', '[]'))
+        except Exception:
+            items = []
+        for x in items:
+            if x.get('t') == tok and x.get('exp', 0) > time.time():
+                return x.get('by') or data_owner_username
+        return data_owner_username
+
     @app.post('/api/ek/mobile-ticket')
     def ek_mobile_ticket(request: Request, rotate: bool = False, user=Depends(_auth_bearer_only), conn=Depends(get_db)):
         if rotate:
             _cfg_set(conn, 'ek_mobile_tickets', '[]')
             conn.commit()
-        tok, exp = _mint_mobile_ticket(conn)
+        tok, exp = _mint_mobile_ticket(conn, user.get("username") or data_owner_username)
         scheme = request.headers.get('x-forwarded-proto', '').split(',')[0].strip() or request.url.scheme
         host = request.headers.get('x-forwarded-host', '').split(',')[0].strip() or request.headers.get('host') or 'firsturl.top'
         if host in ('localhost', '127.0.0.1') or host.startswith('127.0.0.1:'):
@@ -653,7 +747,7 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
                 return HTMLResponse('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;padding:40px 22px;text-align:center;color:#334155;background:#f8fafc;"><h3>链接已过期或失效</h3><p style="font-size:14px;color:#64748b;">请回到小程序「二课审核」页，重新复制最新的审核链接。</p></body>', status_code=410)
             resp = RedirectResponse(url='/ek-mobile', status_code=302)
             resp.headers['Cache-Control'] = 'no-cache'
-            return _proxy_auth_response(resp, request)
+            return _proxy_auth_response(resp, request, _mobile_ticket_owner(conn, ekmt))
         return FileResponse(html_path, headers={'Cache-Control': 'no-cache'})
 
     @app.get('/ek-preview')
@@ -667,7 +761,8 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
     @app.api_route('/ekp', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
     @app.api_route('/ekp/{full_path:path}', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'])
     async def ek_reverse_proxy(full_path: str = '', request: Request = None):
-        if not _valid_proxy_cookie(request.cookies.get(_PROXY_COOKIE, ''), secret_key):
+        p_uname = _parse_proxy_cookie(request.cookies.get(_PROXY_COOKIE, ''), secret_key)
+        if not p_uname:
             return HTMLResponse('<!doctype html><meta charset="utf-8"><p style="font-family:sans-serif;padding:30px;color:#475569;">访问授权已失效，请回到「二课审核」页面刷新重进。</p><script>try{parent.postMessage({type:"ek-auth-expired"},"*")}catch(e){}</script>', status_code=401)
 
         norm = posixpath.normpath('/' + (full_path or '')).lstrip('/')
@@ -693,7 +788,7 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
             tail = ref[pos + len(PROXY_PREFIX):] or '/'
             fwd_headers['Referer'] = EK_ORIGIN + tail
 
-        with state.lock:
+        with state.use_user(p_uname):
             st, hdrs, raw = _http(state.opener, request.method, upstream_url, data=body, headers=fwd_headers, timeout=45)
             ctype = (hdrs.get('Content-Type') or '').lower()
             if 'text/html' in ctype or 'javascript' in ctype or st in (301, 302, 303, 307, 308):

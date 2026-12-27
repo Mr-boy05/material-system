@@ -153,7 +153,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.46.4"
+VERSION = "3.46.5"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -186,6 +186,12 @@ def can_submit_emp(user):
     except Exception:
         uname = (user or {}).get("username") if isinstance(user, dict) else ""
     return str(uname or '').strip() == DATA_OWNER_USERNAME
+
+
+def _require_emp_manage(user):
+    """就业上报与管理台账权限：教师账号或周新越本人（zhouxinyue）；其他账号一律只读查看。"""
+    if not can_submit_emp(user):
+        raise HTTPException(status_code=403, detail='就业材料仅限教师或周新越本人账号（zhouxinyue）上报和管理台账，其他账号只能查看')
 VERSION_DATE = "2026-12-25"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
@@ -8447,6 +8453,7 @@ def emp_meta(conn=Depends(get_db), user=Depends(get_current_user)):
         'category_suggestions': list(dict.fromkeys(default_cats + cats)),
         'is_admin': user.get('role') == 'admin',
         'can_submit': can_submit_emp(user),
+        'can_manage': can_submit_emp(user),
         'is_teacher': is_teacher_account(user),
         'college_name': TEACHER_COLLEGE,
         'college_short': TEACHER_COLLEGE_SHORT,
@@ -8615,20 +8622,21 @@ def _emp_admin_payload(conn, user, token, page, page_size, q, major, category, d
 def emp_admin_list(page: int = 1, page_size: int = 20, q: str = '', major: str = '', category: str = '',
                    date_from: str = '', date_to: str = '', sync_status: str = '', review_status: str = '',
                    conn=Depends(get_db), user=Depends(get_current_user)):
-    _require_admin(user)
     _ensure_emp_worker()
-    return _emp_admin_payload(conn, user, '', page, page_size, q, major, category, date_from, date_to, sync_status, review_status)
+    out = _emp_admin_payload(conn, user, '', page, page_size, q, major, category, date_from, date_to, sync_status, review_status)
+    out['can_manage'] = can_submit_emp(user)
+    return out
 
 
 @app.get('/api/employment/admin/export')
 def emp_admin_export(q: str = '', major: str = '', category: str = '', date_from: str = '', date_to: str = '',
                      sync_status: str = '', review_status: str = '', scope: str = '',
                      conn=Depends(get_db), user=Depends(get_current_user)):
-    # scope=mine 时任何登录用户都可导出自己的记录；不传 scope 默认导出全部台账（仅管理员）
+    # scope=mine 导出本人记录；全部台账导出仅教师或周新越本人
     if scope == 'mine':
         uid_filter = user['id']
     else:
-        _require_admin(user)
+        _require_emp_manage(user)
         uid_filter = ''
     where, params = _emp_build_where(q=q, major=major, category=category, date_from=date_from, date_to=date_to, sync_status=sync_status, review_status=review_status, user_id=uid_filter)
     rows = conn.execute(f'SELECT * FROM emp_submissions s WHERE {where} ORDER BY created_at DESC LIMIT 100000', params).fetchall()
@@ -8680,12 +8688,12 @@ def _emp_delete_record_core(conn, sub_id):
 
 @app.delete('/api/employment/submissions/{submission_id}')
 def emp_delete_submission(submission_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
-    """本人可删除自己上报的记录；管理员可删除任意记录。同时清理服务器本地原图与小缩略图释放空间。"""
+    """仅教师或周新越本人账号可删除/管理就业记录；其他账号只读查看。"""
     r0 = conn.execute('SELECT user_id FROM emp_submissions WHERE id=?', (submission_id,)).fetchone()
     if not r0:
         raise HTTPException(status_code=404, detail='这条记录已不存在（可能已被删除），刷新列表即可')
-    if user.get('role') != 'admin' and r0['user_id'] != user['id']:
-        raise HTTPException(status_code=403, detail='只能删除自己上报的记录，或请管理员删除')
+    if not can_submit_emp(user):
+        raise HTTPException(status_code=403, detail='就业材料仅教师或周新越本人账号可删除和管理记录，其他账号只能查看')
     r, freed, removed_files = _emp_delete_record_core(conn, submission_id)
     mb = round(freed / 1024 / 1024, 2)
     return {
@@ -8700,7 +8708,7 @@ EMP_IMPORT_HEADERS = ['填报人（登录账号或姓名）', '专业', '材料�
 
 @app.get('/api/employment/admin/import-template')
 def emp_import_template(user=Depends(get_current_user)):
-    _require_admin(user)
+    _require_emp_manage(user)
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = '就业材料导入'
@@ -8748,7 +8756,7 @@ def emp_import_template(user=Depends(get_current_user)):
 @app.post('/api/employment/admin/import')
 async def emp_import_excel(file: UploadFile = File(...), skip_duplicates: bool = Form(True),
                            conn=Depends(get_db), user=Depends(get_current_user)):
-    _require_admin(user)
+    _require_emp_manage(user)
     fn = (file.filename or '').lower()
     raw = await file.read()
     if len(raw) > 8 * 1024 * 1024:
@@ -9027,8 +9035,7 @@ def emp_image_file(image_id: str, thumb: int = 0, conn=Depends(get_db), user=Dep
     r = conn.execute('''SELECT i.*, s.user_id FROM emp_images i JOIN emp_submissions s ON s.id=i.submission_id WHERE i.id=?''', (image_id,)).fetchone()
     if not r:
         raise HTTPException(status_code=404, detail='图片记录不存在')
-    if user.get('role') != 'admin' and r['user_id'] != user['id']:
-        raise HTTPException(status_code=403, detail='只能查看自己上报的图片')
+    # 登录用户均可只读查看就业材料截图（配合只读查看台账）
     tpath = _emp_abs_from_url(r['thumb_url'])
     if thumb and tpath and os.path.isfile(tpath):
         return FileResponse(tpath, media_type='image/jpeg', headers={'Cache-Control': 'private, max-age=86400', 'X-Emp-Img-Kind': 'thumb'})
@@ -9045,15 +9052,14 @@ def emp_sub_detail(submission_id: str, conn=Depends(get_db), user=Depends(get_cu
     r = conn.execute('SELECT * FROM emp_submissions WHERE id=?', (submission_id,)).fetchone()
     if not r:
         raise HTTPException(status_code=404, detail='上报记录不存在')
-    if user.get('role') != 'admin' and r['user_id'] != user['id']:
-        raise HTTPException(status_code=403, detail='只能查看自己的上报详情')
+    cm = can_submit_emp(user)
     items = _emp_sub_brief(conn, r, '', True)
     for im in items['images']:
         im['thumb_api'] = f"/api/employment/images/{im['id']}/file?thumb=1"
         im['full_api'] = f"/api/employment/images/{im['id']}/file"
-    items['can_sync'] = user.get('role') == 'admin' or r['user_id'] == user['id']
-    items['can_review'] = user.get('role') == 'admin'
-    items['can_delete'] = user.get('role') == 'admin' or r['user_id'] == user['id']
+    items['can_sync'] = cm
+    items['can_review'] = cm
+    items['can_delete'] = cm
     return items
 
 
@@ -9145,8 +9151,8 @@ def emp_retry_sync(submission_id: str, user=Depends(get_current_user)):
         conn.close()
     if not r:
         raise HTTPException(status_code=404, detail='上报记录不存在')
-    if user.get('role') != 'admin' and r['user_id'] != user['id']:
-        raise HTTPException(status_code=403, detail='只能重新同步自己的记录')
+    if not can_submit_emp(user):
+        raise HTTPException(status_code=403, detail='就业材料仅教师或周新越本人账号可操作转存')
     conn = _emp_connect()
     try:
         conn.execute('UPDATE emp_submissions SET next_retry_at=0 WHERE id=?', (submission_id,))
@@ -9182,8 +9188,8 @@ def _emp_auto_review_check(conn, r):
 
 @app.post('/api/employment/admin/auto-review')
 def emp_auto_review(payload: dict = Body(default=None), conn=Depends(get_db), user=Depends(get_current_user)):
-    """管理员自动审核：只处理/核对完整性，齐全自动标为「已审核」，缺材料保持原状交人工核对。"""
-    _require_admin(user)
+    """就业管理账号（教师或周新越）自动审核：只处理/核对完整性，齐全自动标为「已审核」。"""
+    _require_emp_manage(user)
     body = payload or {}
     sub_id = str(body.get('submission_id') or '').strip()
     scope = 'mine' if str(body.get('scope') or '') == 'mine' else 'all'
@@ -9227,7 +9233,7 @@ def emp_auto_review(payload: dict = Body(default=None), conn=Depends(get_db), us
 
 @app.put('/api/employment/admin/{submission_id}/review')
 def emp_review(submission_id: str, payload: dict = Body(...), conn=Depends(get_db), user=Depends(get_current_user)):
-    _require_admin(user)
+    _require_emp_manage(user)
     st = str((payload or {}).get('review_status') or '').strip()
     note = str((payload or {}).get('review_note') or '').strip()[:300]
     if st not in ('已提交', '已审核', '已退回'):
