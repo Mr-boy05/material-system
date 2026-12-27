@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>审核活动 - 第二课堂（预览）</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f3f6fb; color: #1e293b; }
+.topline { background: linear-gradient(90deg, #1d4ed8, #2f6fed); color: #fff; padding: 12px 20px; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: space-between; }
+.topline span.tag { font-size: 12px; font-weight: 500; background: rgba(255,255,255,.2); padding: 3px 10px; border-radius: 999px; }
+.notice { margin: 14px 20px 0; padding: 10px 14px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.notice.exp { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+.panel { margin: 14px 20px 20px; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 14px rgba(15,23,42,.04); }
+.filters { padding: 14px 18px; border-bottom: 1px solid #f1f5f9; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #fafcff; }
+.fake-in { border: 1px solid #dbe4f0; background: #fff; color: #94a3b8; font-size: 13px; padding: 8px 12px; border-radius: 6px; min-width: 150px; }
+.fake-btn { background: #2563eb; color: #fff; font-size: 13px; padding: 8px 16px; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; }
+th { background: #f8fafc; color: #475569; font-weight: 600; font-size: 13px; padding: 13px 14px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+td { padding: 15px 14px; font-size: 13px; color: #334155; border-bottom: 1px solid #f1f5f9; }
+tr:last-child td { border-bottom: none; }
+.st { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #fef3c7; color: #b45309; }
+.st.pass { background: #dcfce7; color: #15803d; }
+.op { color: #2563eb; font-weight: 600; font-size: 13px; }
+.foot { padding: 12px 18px; font-size: 12px; color: #94a3b8; background: #fafcff; }
+</style>
+</head>
+<body>
+<div class="topline">第二课堂 · 审核活动 <span class="tag">布局预览</span></div>
+<div class="notice" id="notice">👁 这里是「二课审核」的预设页面预览。在上方输入验证码登录成功后，本区域会自动切换为真实的审核列表。</div>
+<div class="panel">
+  <div class="filters">
+    <div class="fake-in">请输入活动名称</div>
+    <div class="fake-in">审核状态：全部 ▾</div>
+    <div class="fake-btn">查 询</div>
+  </div>
+  <div style="overflow-x:auto;">
+  <table>
+    <thead><tr><th>活动名称</th><th>申报学院</th><th>活动类别</th><th>提交时间</th><th>审核状态</th><th>操作</th></tr></thead>
+    <tbody>
+      <tr><td>示例 · 班级主题团日活动</td><td>超大城市数字化治理学院</td><td>思想引领</td><td>登录后显示</td><td><span class="st">待审核</span></td><td><span class="op">审核</span></td></tr>
+      <tr><td>示例 · 校园志愿服务实践</td><td>超大城市数字化治理学院</td><td>志愿公益</td><td>登录后显示</td><td><span class="st">待审核</span></td><td><span class="op">审核</span></td></tr>
+      <tr><td>示例 · 数字化创新大讲堂</td><td>超大城市数字化治理学院</td><td>创新创业</td><td>登录后显示</td><td><span class="st pass">已通过</span></td><td><span style="color:#94a3b8;font-size:12px;">已办结</span></td></tr>
+      <tr><td>示例 · 体育文化节啦啦操比赛</td><td>超大城市数字化治理学院</td><td>文体活动</td><td>登录后显示</td><td><span class="st">待审核</span></td><td><span class="op">审核</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="foot">预览页仅展示版式，不代表真实待办数据。登录成功后直接在这里操作审核。</div>
+</div>
+<script>
+if (location.search.indexOf('expired=1') >= 0) {
+  var n = document.getElementById('notice');
+  n.className = 'notice exp';
+  n.textContent = '⏳ 登录状态已过期：在上方输入一次验证码（点图片可换验证码），登录成功后这里会自动恢复为真实审核列表。';
+}
+</script>
+</body>
+</html>

@@ -30,9 +30,9 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 
 PC_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
 EK_ORIGIN = os.environ.get('EK_UPSTREAM_ORIGIN', 'https://ek.ccibe.edu.cn').rstrip('/')
-SSO_ORIGIN = 'https://sso.ccibe.edu.cn'
-MY_ORIGIN = 'https://my.ccibe.edu.cn'
-CAS_SERVICE = 'https://my.ccibe.edu.cn/api/login'
+SSO_ORIGIN = os.environ.get('EK_SSO_ORIGIN', 'https://sso.ccibe.edu.cn').rstrip('/')
+MY_ORIGIN = os.environ.get('EK_MY_ORIGIN', 'https://my.ccibe.edu.cn').rstrip('/')
+CAS_SERVICE = os.environ.get('EK_CAS_SERVICE', MY_ORIGIN + '/api/login')
 EK_CHECK_PATH = '/Activity/Activity/checkList.html'
 EK_ROLE_PATH = '/Admin/Index/selRole.html'
 EK_HOST = urllib.parse.urlparse(EK_ORIGIN).hostname or 'ek.ccibe.edu.cn'
@@ -259,6 +259,70 @@ class _EkState:
             self.pending = {'jar': jar, 'opener': opener, 'execution': execution, 'ts': time.time(), 'service': CAS_SERVICE}
             return Response(content=img, media_type='image/jpeg', headers={'Cache-Control': 'no-store, max-age=0'})
 
+    def _jump_ek_via_portal(self, opener, jar):
+        """完全复刻大厅点「第二课堂」卡片：拉取 pc/list 找第二课堂 -> 取 applyUrl / getThreeTicketUrl -> 跟随跳转拿 ek Cookie"""
+        notes = []
+        try:
+            st, hdrs, raw = _http(opener, 'GET', MY_ORIGIN + '/api/manager/sys/sysapplyinfo/pc/list', timeout=20)
+            data = json.loads(raw.decode('utf-8', 'ignore'))
+            if str(data.get('code')) not in ('0', '200') and data.get('code') is not None:
+                notes.append('大厅应用列表 code=' + str(data.get('code')))
+            items = []
+            def walk(node):
+                if isinstance(node, dict):
+                    if (node.get('applyName') or node.get('name')) and (node.get('applyUrl') or node.get('id')):
+                        items.append(node)
+                    for v in node.values():
+                        walk(v)
+                elif isinstance(node, list):
+                    for v in node:
+                        walk(v)
+            walk(data.get('data'))
+            target = None
+            for it in items:
+                nm = str(it.get('applyName') or it.get('name') or '')
+                if '第二课堂' in nm:
+                    target = it
+                    break
+            if not target:
+                notes.append('大厅应用列表中未找到「第二课堂」(' + str(len(items)) + '项)')
+                return False, '；'.join(notes)
+            jump_url = str(target.get('applyUrl') or '').strip()
+            tid = str(target.get('id') or '')
+            if str(target.get('urlType')) == '2':
+                try:
+                    _, _, raw2 = _http(opener, 'GET', MY_ORIGIN + '/api/manager/sys/sysapplyinfo/pc/getThreeTicketUrl?id=' + urllib.parse.quote(tid), timeout=20)
+                    j2 = json.loads(raw2.decode('utf-8', 'ignore'))
+                    if j2.get('data'):
+                        jump_url = str(j2['data']).strip()
+                except Exception as e:
+                    notes.append('三方票据接口异常:' + str(e)[:40])
+            if jump_url.startswith('/'):
+                jump_url = MY_ORIGIN + jump_url
+            if not jump_url:
+                return False, '第二课堂应用没有可用跳转地址'
+            if tid:
+                try:
+                    _http(opener, 'GET', MY_ORIGIN + '/api/manager/sys/sysapplyinfo/updateUseNum?id=' + urllib.parse.quote(tid), timeout=8)
+                except Exception:
+                    pass
+            st3, hdrs3, raw3, final_url = _http_follow(opener, jump_url, max_hops=10, timeout=25)
+            _replace_domain_cookies(self.jar, jar, EK_HOST)
+            self._save_jar()
+            st_c, _, raw_c = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
+            if self._is_ek_logged_in_html(st_c, raw_c.decode('utf-8', 'ignore')):
+                return True, '已通过大厅「第二课堂」入口跳转成功'
+            if EK_ROLE_PATH in final_url or b'LoginRole' in raw3:
+                note = self._auto_pick_role()
+                st_c2, _, raw_c2 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
+                if self._is_ek_logged_in_html(st_c2, raw_c2.decode('utf-8', 'ignore')):
+                    return True, '已通过大厅入口跳转并确认角色'
+                notes.append('角色确认:' + note[:40])
+            notes.append('大厅跳转后未建立会话(末跳 ' + final_url[:60] + ')')
+        except Exception as e:
+            notes.append('大厅跳转异常:' + str(e)[:80])
+        return False, '；'.join(notes)
+
     def cas_login(self, username, password, captcha):
         with self.lock:
             if not self.pending or time.time() - self.pending.get('ts', 0) > 300:
@@ -280,56 +344,48 @@ class _EkState:
             loc = hdrs.get('Location') or ''
             if st not in (301, 302, 303) or not loc:
                 err = _extract_cas_error(raw.decode('utf-8', 'ignore'))
-                # 失败后 CAS 会话里的 execution 已失效，清掉 pending 让前端自动刷新验证码
                 self.pending = None
                 return {'success': False, 'message': err}
 
-            # 统一认证通过：跟随跳回业务系统完成票据校验，拿到 my 域登录态
+            # 1) 完成统一认证回跳大厅，拿到 my 域会话
             try:
-                _http_follow(p['opener'], urllib.parse.urljoin(login_url, loc), timeout=20)
-            except Exception:
-                pass
-            # 合并 CASTGC（CAS 单点票据 Cookie）到主 jar，随后去为第二课堂换独立 ticket
+                _http_follow(p['opener'], urllib.parse.urljoin(login_url, loc), max_hops=10, timeout=25)
+            except Exception as e:
+                notes_tmp = str(e)
+            # CASTGC 同步到主 jar 备用
             for c in p['jar']:
-                if (c.domain or '').endswith('sso.ccibe.edu.cn'):
-                    self.jar.set_cookie(copy.copy(c))
+                if (c.domain or '').find('sso.') >= 0 or (c.domain or '').endswith('ccibe.edu.cn'):
+                    try:
+                        self.jar.set_cookie(copy.copy(c))
+                    except Exception:
+                        pass
 
-            # 依次尝试第二课堂的 CAS service 回调，拿到带 ticket 的回跳并写 ek PHPSESSID
-            candidate_services = [EK_ORIGIN + '/', EK_ORIGIN + '/Admin/Index/index.html']
-            ek_ok = False
-            err_notes = []
-            for svc in candidate_services:
-                cas_svc_url = SSO_ORIGIN + '/cas/login?service=' + urllib.parse.quote(svc, safe='')
-                try:
-                    st1, h1, r1, u1 = _http_follow(p['opener'], cas_svc_url, max_hops=6, timeout=20)
-                    self._save_jar()
-                    # 把 ek.ccibe.edu.cn 的会话 cookie 同步到主 jar
-                    _replace_domain_cookies(self.jar, p['jar'], 'ek.ccibe.edu.cn')
-                    self._save_jar()
-                    st2, _, raw2 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
-                    if self._is_ek_logged_in_html(st2, raw2.decode('utf-8', 'ignore')):
-                        ek_ok = True
-                        break
-                    # 有些回调未带登录态时，直接跟随最后一跳之后的最终地址再试一次角色页
-                    err_notes.append('回调后未进入后台')
-                except Exception as e:
-                    err_notes.append(str(e)[:60])
-            if not ek_ok:
-                # 再试一次：直接访问角色确认页，有时 CAS service 回跳就是 selRole
-                try:
-                    _http_follow(self.opener, EK_ORIGIN + EK_ROLE_PATH, timeout=15)
-                    st3, _, raw3 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
-                    ek_ok = self._is_ek_logged_in_html(st3, raw3.decode('utf-8', 'ignore'))
-                except Exception:
-                    pass
+            # 2) 优先照真实手动路径：走大厅应用列表里的「第二课堂」跳转地址
+            ok, note_portal = self._jump_ek_via_portal(p['opener'], p['jar'])
+            if not ok:
+                # 3) 备用：再尝试 CAS service 直接给 ek 换 ticket
+                self.pending = None
+                for svc in [EK_ORIGIN + '/', EK_ORIGIN + '/Admin/Index/index.html']:
+                    cas_svc_url = SSO_ORIGIN + '/cas/login?service=' + urllib.parse.quote(svc, safe='')
+                    try:
+                        tmp_jar = p['jar']
+                        _http_follow(tmp_jar and self.opener or self.opener, cas_svc_url, max_hops=6, timeout=18)
+                        self._save_jar()
+                        st2, _, raw2 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
+                        if self._is_ek_logged_in_html(st2, raw2.decode('utf-8', 'ignore')):
+                            ok = True
+                            break
+                    except Exception:
+                        continue
+                if not ok:
+                    return {'success': False, 'message': '账号密码验证通过，但未成功进入第二课堂（' + note_portal + '）。可展开下方「备用 Cookie 导入」粘贴电脑已登录的 Cookie 秒连。'}
+
             self.pending = None
-            if not ek_ok:
-                return {'success': False, 'message': '统一认证已通过，但第二课堂单点登录未建立（' + ('；'.join(err_notes[:2]) or '请尝试下方「粘贴 Cookie 秒连」') + '）'}
             note = self._auto_pick_role()
             st_fin = self.check_status()
             if not st_fin['logged_in']:
-                return {'success': False, 'message': '登录信息已保存，但列表检查未通过：' + note}
-            return {'success': True, 'message': note, 'status': st_fin}
+                return {'success': False, 'message': '登录信息已获取，但审核列表检查未通过：' + note}
+            return {'success': True, 'message': '已进入第二课堂审核后台', 'status': st_fin}
 
     def import_cookie(self, raw_cookie):
         s = (raw_cookie or '').strip()
@@ -434,6 +490,7 @@ def _cfg_set(conn, key, value):
 def register_ek_routes(app, get_db, get_current_user, secret_key, database_file, data_owner_username='zhouxinyue'):
     state = _EkState(database_file, secret_key)
     html_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'ek_mobile.html')
+    preview_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'ek_preview.html')
 
     def _is_admin_or_owner(u):
         return (u or {}).get('role') == 'admin' or (u or {}).get('username') == data_owner_username
@@ -574,6 +631,10 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
             return _proxy_auth_response(resp, request)
         return FileResponse(html_path)
 
+    @app.get('/ek-preview')
+    def ek_preview_page():
+        return FileResponse(preview_path, headers={'Cache-Control': 'no-cache'})
+
     @app.get('/ek-review')
     def ek_review_redirect():
         return RedirectResponse(url='/ek-mobile', status_code=302)
@@ -634,8 +695,9 @@ def register_ek_routes(app, get_db, get_current_user, secret_key, database_file,
 
         # 未登录时被 ek 踢回空白 login.html：直接通知外层弹出验证码面板，避免 iframe 白屏
         if b"window.location.href='/Admin/Index/login.html'" in raw and len(raw) < 400:
-            expired_html = ('<!doctype html><meta charset="utf-8"><div style="font-family:sans-serif;padding:40px;text-align:center;color:#64748b;">登录状态已过期，正在为您打开重新验证…</div>'
-                            '<script>try{parent.postMessage({type:"ek-session-expired"},"*")}catch(e){}</script>')
+            expired_html = ('<!doctype html><meta charset="utf-8">'
+                            '<script>try{parent.postMessage({type:"ek-session-expired"},"*")}catch(e){}location.replace("/ek-preview?expired=1");</script>'
+                            '<body style="margin:0;background:#f3f6fb;"></body>')
             return HTMLResponse(expired_html, headers={'Cache-Control': 'no-store'})
 
         media_type = hdrs.get('Content-Type') or 'application/octet-stream'
