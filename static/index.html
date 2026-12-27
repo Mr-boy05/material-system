@@ -682,6 +682,7 @@
             <div class="nav-item user-only" onclick="switchPage('page-materials',this)"><span class="icon">🔍</span>物资查询</div>
             <div class="nav-item user-only" onclick="switchPage('page-records',this)"><span class="icon">📋</span>我的记录</div>
             <div class="nav-item tutor-hide" id="navEmployment" onclick="switchPage('page-employment',this)"><span class="icon">💼</span>就业材料</div>
+<div class="nav-item admin-only" id="navEkReview" onclick="switchPage('page-ek-review',this)"><span class="icon">🎓</span>二课审核</div>
             <div class="nav-item" onclick="switchPage('page-skills',this)"><span class="icon">📚</span>技能文档</div>
             <div class="nav-item" onclick="switchPage('page-tools',this)"><span class="icon">🔧</span>小工具</div>
             <div class="nav-item tutor-hide" onclick="switchPage('page-activity-center',this)"><span class="icon">🎭</span>活动中心</div>
@@ -1267,7 +1268,89 @@
         </div>
 
         <!-- 技能文档 -->
-        <div class="page" id="page-skills">
+        
+<!-- ================= 二课审核（v3.46.0） ================= -->
+<style>
+#ekPcFrameWrap.ek-fullscreen { position: fixed !important; inset: 0 !important; z-index: 99990 !important; background: #f8fafc; padding: 12px; margin: 0 !important; border-radius: 0 !important; display: flex; flex-direction: column; }
+#ekPcFrameWrap.ek-fullscreen .ek-frame-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+#ekPcFrameWrap.ek-fullscreen #ekPcFrame { flex: 1; min-height: 0; height: auto; }
+</style>
+<div class="page" id="page-ek-review">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h2 style="margin:0;font-size:20px;color:#0f172a;">🎓 二课审核</h2>
+      <span id="ekStBadge" style="font-size:12px;padding:4px 10px;border-radius:999px;background:#f1f5f9;color:#64748b;">正在检查…</span>
+      <span style="font-size:12px;color:#64748b;">服务器已自动伪装电脑浏览器标识，点右侧按钮直接审</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-sm btn-primary" onclick="ekRefreshStatus(true)">刷新状态</button>
+      <button class="btn btn-sm" onclick="ekTogglePcLogin()" id="ekPcToggleBtn">登录 / 续期</button>
+    </div>
+  </div>
+
+  <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 16px;margin-bottom:12px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <button class="btn btn-sm btn-primary" onclick="ekGoUrl('/ekp/Activity/Activity/checkList.html')">审核活动列表</button>
+      <button class="btn btn-sm" onclick="ekGoUrl('/ekp/')">二课后台首页</button>
+      <button class="btn btn-sm" onclick="ekGoUrl('/ekp/Admin/Index/selRole.html')">确认角色页</button>
+      <button class="btn btn-sm" onclick="ekReloadFrame()">刷新当前页面</button>
+      <button class="btn btn-sm" onclick="ekOpenExternal()">新窗口打开</button>
+      <button class="btn btn-sm" onclick="ekToggleFullscreen(this)">⛶ 全屏审核</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px;">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span style="font-size:12px;color:#475569;white-space:nowrap;">官方原地址</span>
+        <input id="ekSourceUrl" readonly class="form-input" style="flex:1;font-size:12px;padding:7px 10px;" value="https://ek.ccibe.edu.cn/Activity/Activity/checkList.html" onclick="this.select()">
+        <button class="btn btn-sm" onclick="ekCopyText('ekSourceUrl','官方原网址已复制')">复制</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span style="font-size:12px;color:#475569;white-space:nowrap;">手机直达链接</span>
+        <input id="ekMobileUrl" readonly class="form-input" style="flex:1;font-size:12px;padding:7px 10px;" placeholder="点右侧生成，手机浏览器直接审（免电脑标识）" onclick="this.select()">
+        <button class="btn btn-sm btn-primary" id="ekMintBtn" onclick="ekMintMobileLink()">生成并复制</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ekPcLoginPanel" style="display:none;background:#fff;border:1px solid #bfdbfe;border-radius:14px;padding:16px;margin-bottom:12px;">
+    <div style="font-weight:700;font-size:15px;color:#1d4ed8;margin-bottom:4px;">验证一次即可恢复审核会话</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:12px;line-height:1.6;">统一身份认证密码成功后只保存在你自己的服务器里，下次过期通常只需输入 4 位图形验证码。电脑浏览器如果已经登录了第二课堂，也可以直接用下方「粘贴 Cookie 秒连」立即恢复。</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <input id="ekPcUser" class="form-input" style="width:160px;padding:9px 10px;" value="20240582028" placeholder="统一认证账号">
+      <div style="position:relative;">
+        <input id="ekPcPwd" type="password" class="form-input" style="width:230px;padding:9px 34px 9px 10px;" placeholder="密码（已存过可留空）">
+        <span onclick="var i=document.getElementById('ekPcPwd');i.type=i.type==='password'?'text':'password'" style="position:absolute;right:10px;top:9px;cursor:pointer;font-size:14px;">👁</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input id="ekPcCapInput" class="form-input" style="width:120px;padding:9px 10px;" maxlength="6" placeholder="图形验证码">
+        <img id="ekPcCapImg" alt="点击刷新" title="点击刷新验证码" onclick="ekLoadPcCaptcha()" style="height:38px;width:104px;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;background:#f8fafc;">
+      </div>
+      <button class="btn btn-primary" id="ekPcLoginBtn" onclick="ekDoPcLogin()">登录并自动选角色</button>
+    </div>
+    <div id="ekPcLoginMsg" style="display:none;margin-top:10px;font-size:13px;padding:9px 12px;border-radius:8px;"></div>
+    <details style="margin-top:12px;border-top:1px dashed #e2e8f0;padding-top:10px;">
+      <summary style="font-size:13px;color:#2563eb;cursor:pointer;">备用方式：粘贴电脑浏览器已登录的 Cookie 秒连（点这里展开）</summary>
+      <div style="font-size:12px;color:#64748b;margin-top:8px;line-height:1.6;">
+        在电脑已登录第二课堂的页面按 F12 打开控制台（Console），粘贴 <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;">copy(document.cookie)</code> 回车，即可复制整段 Cookie，粘贴到下面：
+        <button class="btn btn-xs btn-sm" onclick="ekCopyRaw('copy(document.cookie)')">一键复制这行代码</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+        <textarea id="ekPcCookieInput" class="form-input" style="flex:1;min-width:260px;min-height:54px;font-size:12px;" placeholder="粘贴含 PHPSESSID=... 的完整 Cookie"></textarea>
+        <button class="btn btn-primary" onclick="ekDoImportCookiePc()">导入 Cookie 恢复</button>
+      </div>
+    </details>
+  </div>
+
+  <div id="ekPcFrameWrap" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:8px;">
+    <div class="ek-frame-tools" style="display:none;gap:8px;margin-bottom:8px;">
+      <b style="margin-right:auto;font-size:14px;">二课审核 · 全屏模式</b>
+      <button class="btn btn-sm" onclick="ekReloadFrame()">刷新</button>
+      <button class="btn btn-sm btn-primary" onclick="ekToggleFullscreen()">退出全屏</button>
+    </div>
+    <iframe id="ekPcFrame" title="第二课堂审核内嵌窗口" style="width:100%;height:calc(100vh - 285px);min-height:540px;border:none;border-radius:10px;background:#fff;"></iframe>
+  </div>
+</div>
+
+<div class="page" id="page-skills">
             <div class="page-title">技能文档</div>
             <div class="form-card admin-only" style="margin-bottom:20px;">
                 <div style="font-weight:600;margin-bottom:12px;">📤 上传文档（管理员）</div>
@@ -2149,6 +2232,9 @@
         }
 
         function switchPage(id, btn) {
+            if (id === 'page-ek-review' && (!user || (user.role !== 'admin' && user.username !== 'zhouxinyue'))) {
+                showToast('二课审核仅管理员可用'); return;
+            }
             if (id === 'page-data-admin' && !(user.role === 'admin' && user.username === 'zhouxinyue')) {
                 showToast('这个页面只有周新越本人的管理员账号可以打开');
                 return;
@@ -2167,6 +2253,7 @@
             if (id==='page-users') loadUsers();
             if (id==='page-data-admin') loadDataHealth();
             if (id==='page-employment') empInitPage();
+  if (id==='page-ek-review') ekInitPage();
             if (id==='page-activities') loadActivities();
             if (id==='page-attendance') loadAttendance();
             if (id==='page-skills') loadSkills();
@@ -6972,6 +7059,175 @@ function renderContacts() {
     });
     body.innerHTML = html;
 }
+
+// ====== 二课审核（网页端） ======
+let ekPcState = { initialized: false, frameLoaded: false, currentUrl: '/ekp/Activity/Activity/checkList.html', fullscreen: false };
+
+async function ekApi(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({ 'Authorization': 'Bearer ' + (localStorage.getItem('token') || token || '') }, opts.headers || {});
+  let body = opts.body;
+  if (opts.json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(opts.json); }
+  const r = await fetch(path, Object.assign({}, opts, { headers, body }));
+  const ct = r.headers.get('content-type') || '';
+  if (ct.includes('application/json')) {
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || d.message || ('请求失败 ' + r.status));
+    return d;
+  }
+  if (!r.ok) throw new Error('请求失败 ' + r.status);
+  return r;
+}
+
+async function ekInitPage() {
+  try { await ekApi('/api/ek/proxy-auth', { method: 'POST' }); } catch (e) {}
+  await ekRefreshStatus(true);
+}
+
+async function ekRefreshStatus(allowLoadFrame) {
+  const b = document.getElementById('ekStBadge');
+  try {
+    const st = await ekApi('/api/ek/status');
+    if (st.saved_username) document.getElementById('ekPcUser').value = st.saved_username;
+    if (st.logged_in) {
+      b.textContent = '已登录 · 可直接审核'; b.style.background = '#dcfce7'; b.style.color = '#15803d';
+      if (!ekPcState.frameLoaded && allowLoadFrame !== false) ekGoUrl(ekPcState.currentUrl || '/ekp/Activity/Activity/checkList.html');
+    } else {
+      b.textContent = '未登录 · 请验证'; b.style.background = '#fef3c7'; b.style.color = '#b45309';
+      if (!ekPcState.frameLoaded) {
+        document.getElementById('ekPcLoginPanel').style.display = 'block';
+        ekLoadPcCaptcha();
+      }
+    }
+  } catch (e) {
+    b.textContent = '状态获取失败'; b.style.background = '#fee2e2'; b.style.color = '#b91c1c';
+  }
+}
+
+function ekTogglePcLogin() {
+  const p = document.getElementById('ekPcLoginPanel');
+  const show = p.style.display === 'none';
+  p.style.display = show ? 'block' : 'none';
+  if (show) ekLoadPcCaptcha();
+}
+
+async function ekLoadPcCaptcha() {
+  try {
+    const r = await ekApi('/api/ek/captcha?t=' + Date.now());
+    const blob = await r.blob();
+    document.getElementById('ekPcCapImg').src = URL.createObjectURL(blob);
+  } catch (e) {
+    ekShowPcMsg('验证码加载失败：' + e.message, false);
+  }
+}
+
+function ekShowPcMsg(text, ok) {
+  const m = document.getElementById('ekPcLoginMsg');
+  m.style.display = 'block';
+  m.style.background = ok ? '#f0fdf4' : '#fef2f2';
+  m.style.color = ok ? '#166534' : '#b91c1c';
+  m.textContent = text;
+}
+
+async function ekDoPcLogin() {
+  const code = document.getElementById('ekPcCapInput').value.trim();
+  if (!code) { showToast('请先输入图形验证码'); return; }
+  const btn = document.getElementById('ekPcLoginBtn');
+  btn.disabled = true; btn.textContent = '登录中，请稍候…';
+  try {
+    const d = await ekApi('/api/ek/login', { method: 'POST', json: {
+      username: document.getElementById('ekPcUser').value.trim(),
+      password: document.getElementById('ekPcPwd').value,
+      captcha: code
+    }});
+    if (d.success) {
+      ekShowPcMsg(d.message || '登录成功，正在打开审核列表…', true);
+      document.getElementById('ekPcPwd').value = '';
+      document.getElementById('ekPcCapInput').value = '';
+      setTimeout(() => { ekGoUrl('/ekp/Activity/Activity/checkList.html'); ekRefreshStatus(false); }, 600);
+    } else {
+      ekShowPcMsg(d.message || '登录未通过', false);
+      document.getElementById('ekPcCapInput').value = '';
+      ekLoadPcCaptcha();
+    }
+  } catch (e) {
+    ekShowPcMsg(e.message, false);
+    ekLoadPcCaptcha();
+  } finally {
+    btn.disabled = false; btn.textContent = '登录并自动选角色';
+  }
+}
+
+async function ekDoImportCookiePc() {
+  const c = document.getElementById('ekPcCookieInput').value.trim();
+  if (!c) { showToast('请先粘贴 Cookie 内容'); return; }
+  try {
+    const d = await ekApi('/api/ek/import-cookie', { method: 'POST', json: { cookie: c } });
+    if (d.success) {
+      showToast('Cookie 导入成功');
+      document.getElementById('ekPcCookieInput').value = '';
+      ekGoUrl('/ekp/Activity/Activity/checkList.html');
+      ekRefreshStatus(false);
+    } else {
+      ekShowPcMsg(d.message || 'Cookie 无效', false);
+    }
+  } catch (e) { ekShowPcMsg(e.message, false); }
+}
+
+function ekGoUrl(url) {
+  if (!url) return;
+  ekPcState.currentUrl = url;
+  document.getElementById('ekPcFrame').src = url;
+  ekPcState.frameLoaded = true;
+}
+function ekReloadFrame() {
+  if (!ekPcState.frameLoaded) { ekRefreshStatus(true); return; }
+  document.getElementById('ekPcFrame').src = ekPcState.currentUrl;
+}
+function ekOpenExternal() {
+  window.open(ekPcState.currentUrl || '/ekp/Activity/Activity/checkList.html', '_blank');
+}
+function ekToggleFullscreen(btn) {
+  const wrap = document.getElementById('ekPcFrameWrap');
+  ekPcState.fullscreen = !ekPcState.fullscreen;
+  wrap.classList.toggle('ek-fullscreen', ekPcState.fullscreen);
+  const bar = wrap.querySelector('.ek-frame-tools');
+  bar.style.display = ekPcState.fullscreen ? 'flex' : 'none';
+  if (!ekPcState.frameLoaded) ekGoUrl(ekPcState.currentUrl);
+}
+async function ekMintMobileLink() {
+  const btn = document.getElementById('ekMintBtn');
+  btn.disabled = true; btn.textContent = '生成中…';
+  try {
+    const d = await ekApi('/api/ek/mobile-ticket', { method: 'POST' });
+    document.getElementById('ekMobileUrl').value = d.mobile_url || '';
+    if (d.mobile_url) {
+      try { await navigator.clipboard.writeText(d.mobile_url); showToast('手机审核链接已生成并复制（24小时有效），直接粘贴到手机浏览器打开即可'); }
+      catch (e) { showToast('手机审核链接已生成到输入框（24小时有效），点复制即可'); }
+    }
+  } catch (e) { showToast(e.message || '生成失败'); }
+  finally { btn.disabled = false; btn.textContent = '生成并复制'; }
+}
+function ekCopyText(id, msg) {
+  const el = document.getElementById(id);
+  if (!el || !el.value) return;
+  navigator.clipboard.writeText(el.value).then(() => showToast(msg)).catch(() => { el.select(); document.execCommand('copy'); showToast(msg); });
+}
+function ekCopyRaw(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('代码已复制')).catch(() => {});
+}
+window.addEventListener('message', function (ev) {
+  const pg = document.getElementById('page-ek-review');
+  if (!pg || !pg.classList.contains('active')) return;
+  if (ev.data && (ev.data.type === 'ek-session-expired' || ev.data.type === 'ek-auth-expired')) {
+    const b = document.getElementById('ekStBadge');
+    b.textContent = '会话已过期'; b.style.background = '#fef3c7'; b.style.color = '#b45309';
+    document.getElementById('ekPcLoginPanel').style.display = 'block';
+    ekShowPcMsg('第二课堂会话已过期：输入上方验证码（或粘贴新 Cookie）即可恢复，不需要去 VPN 大厅重新点一遍。', false);
+    ekLoadPcCaptcha();
+  }
+});
+
 </script>
 
 </body>

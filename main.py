@@ -153,7 +153,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.45.10"
+VERSION = "3.46.0"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -9488,6 +9488,10 @@ try:
         _rc.close()
 except Exception as _e:
     print('[启动自动维护提示] ', str(_e)[:200])
+
+# 第二课堂审核接入：反向代理（保持电脑浏览器标识与登录会话）+ 手机审核直达页
+import ek_module as _ek_module
+_ek_module.register_ek_routes(app, get_db, get_current_user, SECRET_KEY, DATABASE_FILE, DATA_OWNER_USERNAME)
 
 if __name__ == "__main__":
     import uvicorn

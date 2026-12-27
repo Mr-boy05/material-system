@@ -41,7 +41,10 @@ Page({
     ]
     // 学委（class_admin）只保留四个模块：早自习检查 / 数据大屏 / 小工具 / 技能文档
     const TUTOR_KEYS = ['early', 'dashboard', 'tools', 'skills']
-    const menus = isTutor ? allMenus.filter(function (m) { return TUTOR_KEYS.indexOf(m.key) >= 0 }) : allMenus
+    let menus = isTutor ? allMenus.filter(function (m) { return TUTOR_KEYS.indexOf(m.key) >= 0 }) : allMenus.slice()
+    if (isAdmin) {
+      menus.push({ key: 'ekReview', label: '二课审核', desc: '手机直达 · 免切电脑', icon: '🎓', path: '/pages/ek-review/ek-review', color: 'c-indigo' })
+    }
     this.setData({
       userInfo,
       isAdmin,

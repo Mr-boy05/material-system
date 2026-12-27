@@ -1,0 +1,47 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-title">🎓 第二课堂 · 移动审核</view>
+    <view class="hero-sub">服务器统一伪装电脑浏览器访问，手机端不会再弹出「请用电脑浏览器」。</view>
+  </view>
+
+  <view class="card">
+    <view class="row">
+      <text class="lb">第二课堂登录状态</text>
+      <text class="tag {{loggedIn ? 'ok' : 'warn'}}">{{loggedIn ? '已连接 · 可直接审' : '待验证登录'}}</text>
+    </view>
+    <view class="muted">{{statusMsg}}</view>
+    <view class="time" wx:if="{{checkedAt}}">检查时间：{{checkedAt}}</view>
+  </view>
+
+  <view class="card primary-card">
+    <view class="card-title">方式一：复制链接，去手机浏览器直接审（最推荐）</view>
+    <view class="muted">链接由系统生成，24 小时内有效。打开后直接进入「审核活动」列表，自动保持登录；掉线时页面上输入一次图形验证码即可恢复。</view>
+    <view class="link-box" selectable="true">{{mobileUrl || '正在生成链接…'}}</view>
+    <view class="exp" wx:if="{{expireAt}}">有效期至：{{expireAt}}</view>
+    <button class="btn-main" bindtap="copyMobileUrl">一键复制审核直达链接</button>
+    <view class="sub-actions">
+      <text class="link-text" bindtap="refreshLinkTap">链接过期了？重新生成</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{qrDataUrl}}">
+    <view class="card-title">方式二：微信内长按识别二维码（方便快速拉起）</view>
+    <view class="muted" style="text-align:center;">长按下方二维码 → 选择「识别图中二维码」，即可拉起内置浏览器进入审核页</view>
+    <view class="qr-wrap">
+      <image src="{{qrDataUrl}}" mode="aspectFit" class="qr-img" show-menu-by-longpress="{{true}}" />
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">同步的官方审核网址</view>
+    <view class="link-box" selectable="true">{{sourceUrl}}</view>
+    <button class="btn-ghost" bindtap="copySourceUrl">复制官方原网址</button>
+  </view>
+
+  <view class="tip-card">
+    <view class="tip-head" bindtap="toggleTip">{{showTip ? '▾' : '▸'}} 为什么不能直接嵌进小程序里显示？</view>
+    <view class="tip-body" wx:if="{{showTip}}">
+      微信官方规定「个人主体」小程序不开放 web-view 网页内嵌权限，只有非个人主体（如学校/单位主体）才能直接把网页嵌在小程序内部。当前「复制链接到浏览器」与「长按识别二维码」两种方式都不受该限制。若后续主体升级，可直接在本页加 web-view 组件内嵌打开链接。
+    </view>
+  </view>
+</view>

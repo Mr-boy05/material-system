@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>二课审核 · 手机直达</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f1f5f9; color: #1e293b; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+.topbar { background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; padding: 8px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; box-shadow: 0 2px 8px rgba(15,23,42,.18); z-index: 10; }
+.topbar .brand { font-size: 15px; font-weight: 700; margin-right: auto; display: flex; align-items: center; gap: 6px; }
+.badge { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.2); color: #fff; }
+.badge.ok { background: #dcfce7; color: #15803d; }
+.badge.warn { background: #fef3c7; color: #b45309; }
+.btn { border: none; background: rgba(255,255,255,.18); color: #fff; font-size: 12px; padding: 6px 9px; border-radius: 8px; cursor: pointer; }
+.btn:active { opacity: .8; }
+.btn.primary { background: #2563eb; color: #fff; padding: 12px 16px; font-size: 16px; font-weight: 700; border-radius: 12px; width: 100%; }
+.btn.light { background: #eff6ff; color: #1d4ed8; }
+.card { background: #fff; border-radius: 16px; margin: 14px auto; width: min(94%, 440px); padding: 20px 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); overflow-y: auto; max-height: calc(100dvh - 70px); }
+.card h3 { margin: 0 0 6px; font-size: 18px; }
+.muted { color: #64748b; font-size: 13px; line-height: 1.6; }
+.captcha-row { display: flex; gap: 10px; align-items: center; margin: 12px 0; }
+.captcha-row input { flex: 1; min-width: 0; padding: 12px; font-size: 18px; letter-spacing: 3px; border: 1.5px solid #cbd5e1; border-radius: 10px; }
+#capImg { height: 46px; width: 122px; border-radius: 8px; border: 1px solid #e2e8f0; cursor: pointer; object-fit: cover; background: #f8fafc; }
+.field { width: 100%; padding: 11px 12px; font-size: 15px; border: 1.5px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; }
+.msg { font-size: 13px; padding: 10px 12px; border-radius: 10px; margin-top: 10px; display: none; line-height: 1.5; }
+.msg.err { display: block; background: #fef2f2; color: #b91c1c; }
+.msg.ok { display: block; background: #f0fdf4; color: #166534; }
+details { margin-top: 14px; border-top: 1px dashed #e2e8f0; padding-top: 12px; }
+summary { font-size: 13px; color: #2563eb; cursor: pointer; font-weight: 600; }
+details textarea { width: 100%; min-height: 76px; font-size: 12px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin: 8px 0; box-sizing: border-box; }
+details .btn.light { width: 100%; padding: 10px; font-size: 14px; }
+#frameWrap { flex: 1; display: none; position: relative; background: #fff; overflow: hidden; }
+#ekFrame { width: 100%; height: 100%; border: 0; background: #fff; }
+#loadingMask { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(255,255,255,.88); font-size: 14px; color: #2563eb; font-weight: 600; z-index: 5; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">✅ 二课审核 <span class="badge" id="stBadge">检测中…</span></div>
+  <button class="btn" onclick="goEk('/ekp/Activity/Activity/checkList.html')">审核列表</button>
+  <button class="btn" onclick="goEk('/ekp/')">首页</button>
+  <button class="btn" onclick="goEk('/ekp/Admin/Index/selRole.html')">角色</button>
+  <button class="btn" onclick="reloadFrame()">刷新</button>
+  <button class="btn" onclick="openExternal()">新窗</button>
+</div>
+
+<div id="authGate" class="card" style="display:none;margin-top:40px;">
+  <h3>需要先从系统里授权</h3>
+  <p class="muted">这个链接是手机审核直达壳，需要在「二课审核」里生成的手机链接打开，或者先用管理员身份登录物资系统网页。</p>
+  <a href="/" style="display:block;text-align:center;text-decoration:none;" class="btn primary">去登录物资系统</a>
+</div>
+
+<div id="loginCard" class="card" style="display:none;">
+  <h3>会话续期 · 输一次验证码即可</h3>
+  <div class="muted" id="loginSubTip">服务器统一用电脑浏览器标识访问，手机端不会再提示「请用电脑浏览器」。</div>
+  <div style="margin-top:10px;font-size:13px;color:#475569;">4 位图形验证码（点击图片可换一张）</div>
+  <div class="captcha-row">
+    <input id="capInput" maxlength="6" placeholder="输入验证码" inputmode="text" autocomplete="off">
+    <img id="capImg" alt="验证码" title="点击刷新验证码" onclick="loadCaptcha()">
+  </div>
+  <button class="btn primary" id="loginBtn" onclick="doLogin()">登录并进入审核</button>
+  <div class="msg" id="loginMsg"></div>
+
+  <details id="advBox">
+    <summary>账号密码不是已保存的那个？点这里改</summary>
+    <div style="margin-top:10px;">
+      <input class="field" id="ekUser" placeholder="统一身份认证账号（学号/工号）" value="20240582028" autocomplete="username">
+      <input class="field" id="ekPwd" type="password" placeholder="统一身份认证密码（已存过可留空）" autocomplete="current-password">
+    </div>
+  </details>
+  <details>
+    <summary>备用：粘贴电脑已登录的 Cookie 秒连</summary>
+    <p class="muted" style="margin:6px 0;">在电脑已登录第二课堂的页面按 F12 → 控制台粘贴下面这行回车，复制出来粘贴到这里：</p>
+    <div style="background:#f8fafc;padding:8px;border-radius:8px;font-size:12px;color:#334155;word-break:break-all;">copy(document.cookie)</div>
+    <textarea id="cookieInput" placeholder="把复制到的内容粘贴到这里（含 PHPSESSID=...）"></textarea>
+    <button class="btn light" onclick="doImportCookie()">导入 Cookie 立即恢复</button>
+  </details>
+</div>
+
+<div id="frameWrap">
+  <div id="loadingMask">正在加载审核页面…</div>
+  <iframe id="ekFrame" title="第二课堂审核窗口"></iframe>
+</div>
+
+<script>
+const PROXY_ENTRY = '/ekp/Activity/Activity/checkList.html';
+let currentUrl = PROXY_ENTRY;
+
+async function api(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  const tok = localStorage.getItem('token') || '';
+  if (tok) headers['Authorization'] = 'Bearer ' + tok;
+  if (opts.json !== undefined) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); delete opts.json; }
+  opts.headers = headers;
+  const r = await fetch(path, opts);
+  const ct = r.headers.get('content-type') || '';
+  if (ct.includes('application/json')) {
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || d.message || ('请求失败 ' + r.status));
+    return d;
+  }
+  if (!r.ok) throw new Error('请求失败 ' + r.status);
+  return r;
+}
+
+function setBadge(ok, text) {
+  const b = document.getElementById('stBadge');
+  b.className = 'badge ' + (ok ? 'ok' : 'warn');
+  b.textContent = text || (ok ? '已连接' : '待验证');
+}
+
+function showLogin(msg) {
+  document.getElementById('loginCard').style.display = 'block';
+  document.getElementById('frameWrap').style.display = 'none';
+  if (msg) { const m = document.getElementById('loginMsg'); m.className = 'msg err'; m.textContent = msg; }
+  loadCaptcha();
+}
+
+async function loadCaptcha() {
+  try {
+    const r = await api('/api/ek/captcha?t=' + Date.now());
+    const blob = await r.blob();
+    document.getElementById('capImg').src = URL.createObjectURL(blob);
+  } catch (e) {
+    const m = document.getElementById('loginMsg'); m.className = 'msg err'; m.textContent = '验证码加载失败：' + e.message;
+  }
+}
+
+async function doLogin() {
+  const btn = document.getElementById('loginBtn');
+  const code = document.getElementById('capInput').value.trim();
+  if (!code) { document.getElementById('capInput').focus(); return; }
+  btn.disabled = true; btn.textContent = '正在登录并进入后台…';
+  const m = document.getElementById('loginMsg');
+  m.className = 'msg'; m.style.display = 'none';
+  try {
+    const d = await api('/api/ek/login', { method: 'POST', json: {
+      username: document.getElementById('ekUser').value.trim(),
+      password: document.getElementById('ekPwd').value,
+      captcha: code
+    }});
+    if (d.success) {
+      m.className = 'msg ok'; m.textContent = d.message || '登录成功';
+      document.getElementById('ekPwd').value = '';
+      document.getElementById('capInput').value = '';
+      setTimeout(() => startFrame(), 500);
+    } else {
+      m.className = 'msg err'; m.textContent = d.message || '登录未通过，请重试';
+      document.getElementById('capInput').value = '';
+      loadCaptcha();
+    }
+  } catch (e) {
+    m.className = 'msg err'; m.textContent = e.message;
+    loadCaptcha();
+  } finally {
+    btn.disabled = false; btn.textContent = '登录并进入审核';
+  }
+}
+
+async function doImportCookie() {
+  const c = document.getElementById('cookieInput').value.trim();
+  if (!c) return;
+  const m = document.getElementById('loginMsg');
+  try {
+    const d = await api('/api/ek/import-cookie', { method: 'POST', json: { cookie: c } });
+    if (d.success) { document.getElementById('cookieInput').value = ''; startFrame(); }
+    else { m.className = 'msg err'; m.textContent = d.message || 'Cookie 无效'; loadCaptcha(); }
+  } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
+}
+
+function goEk(url) {
+  if (!url) url = PROXY_ENTRY;
+  currentUrl = url;
+  const wrap = document.getElementById('frameWrap');
+  const frame = document.getElementById('ekFrame');
+  document.getElementById('loginCard').style.display = 'none';
+  wrap.style.display = 'block';
+  document.getElementById('loadingMask').style.display = 'flex';
+  frame.src = url;
+}
+function reloadFrame() { document.getElementById('ekFrame').src = currentUrl; }
+function openExternal() { window.open(currentUrl, '_blank'); }
+function startFrame() { goEk(PROXY_ENTRY); }
+
+document.getElementById('ekFrame').addEventListener('load', () => {
+  setTimeout(() => { document.getElementById('loadingMask').style.display = 'none'; }, 400);
+});
+window.addEventListener('message', (ev) => {
+  if (ev.data && ev.data.type === 'ek-session-expired') {
+    setBadge(false, '会话已过期');
+    showLogin('登录状态已过期，重新输入一次验证码即可继续审核。');
+  }
+  if (ev.data && ev.data.type === 'ek-auth-expired') {
+    showLogin('访问授权已刷新，若提示未授权请重新进入。');
+  }
+});
+
+(async function init() {
+  try {
+    await api('/api/ek/proxy-auth', { method: 'POST' });
+  } catch (e) {
+    // 已持有 ek_pauth cookie 时无需 Bearer 再换一次
+  }
+  try {
+    await api('/api/ek/mobile-auth-check');
+  } catch (e) {
+    document.getElementById('authGate').style.display = 'block';
+    return;
+  }
+  try {
+    const st = await api('/api/ek/status');
+    if (st.saved_username) document.getElementById('ekUser').value = st.saved_username;
+    if (st.logged_in) { setBadge(true, '已连接'); startFrame(); }
+    else { setBadge(false, '待验证'); showLogin(); }
+  } catch (e) {
+    showLogin('状态检查失败：' + e.message);
+  }
+})();
+</script>
+</body>
+</html>
