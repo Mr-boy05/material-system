@@ -1,47 +1,30 @@
 <view class="page">
   <view class="hero">
-    <view class="hero-title">🎓 第二课堂 · 移动审核</view>
-    <view class="hero-sub">服务器统一伪装电脑浏览器访问，手机端不会再弹出「请用电脑浏览器」。</view>
+    <view class="hero-title">🎓 二课审核</view>
+    <view class="hero-sub">手机直接看电脑原画面，自动按比例缩小适配屏幕</view>
   </view>
 
-  <view class="card">
-    <view class="row">
-      <text class="lb">第二课堂登录状态</text>
-      <text class="tag {{loggedIn ? 'ok' : 'warn'}}">{{loggedIn ? '已连接 · 可直接审' : '待验证登录'}}</text>
-    </view>
-    <view class="muted">{{statusMsg}}</view>
-    <view class="time" wx:if="{{checkedAt}}">检查时间：{{checkedAt}}</view>
+  <view class="status-card">
+    <text class="lb">二课登录状态</text>
+    <text class="tag {{loggedIn ? 'ok' : 'warn'}}">{{loggedIn ? '已连接 · 可直接审' : '待验证登录'}}</text>
   </view>
 
   <view class="card primary-card">
-    <view class="card-title">方式一：复制链接，去手机浏览器直接审（最推荐）</view>
-    <view class="muted">打开后登录成功会自动进入第二课堂「后台首页」完整原画面（进去点左侧「审核活动」即可审），电脑原界面按比例缩小铺满手机屏幕；顶部可切换「适中 / 放大 / 原大」查看小字。24 小时内有效，登录是否成功都会弹出明确提示。</view>
-    <view class="link-box" selectable="true">{{mobileUrl || '正在生成链接…'}}</view>
-    <view class="exp" wx:if="{{expireAt}}">有效期至：{{expireAt}}</view>
-    <button class="btn-main" bindtap="copyMobileUrl">一键复制审核直达链接</button>
-    <view class="sub-actions">
-      <text class="link-text" bindtap="refreshLinkTap">链接过期了？重新生成</text>
-    </view>
-  </view>
-
-  <view class="card" wx:if="{{qrDataUrl}}">
-    <view class="card-title">方式二：微信内长按识别二维码（方便快速拉起）</view>
-    <view class="muted" style="text-align:center;">长按下方二维码 → 选择「识别图中二维码」，即可进入按比例缩放的第二课堂原画面审核页</view>
-    <view class="qr-wrap">
+    <view class="card-title"><text class="rec-tag">最推荐</text>长按识别二维码</view>
+    <view class="muted center">微信内长按下方二维码，选「识别图中二维码」即可</view>
+    <view class="qr-wrap" wx:if="{{qrDataUrl}}">
       <image src="{{qrDataUrl}}" mode="aspectFit" class="qr-img" show-menu-by-longpress="{{true}}" />
+    </view>
+    <view class="qr-empty" wx:else>正在生成二维码…</view>
+    <view class="exp center" wx:if="{{expireAt}}">有效期至 {{expireAt}} · 掉线输一次验证码即可</view>
+    <view class="sub-actions">
+      <text class="link-text" bindtap="refreshLinkTap">二维码过期？点这里换一张</text>
     </view>
   </view>
 
   <view class="card">
-    <view class="card-title">同步的官方审核网址</view>
-    <view class="link-box" selectable="true">{{sourceUrl}}</view>
-    <button class="btn-ghost" bindtap="copySourceUrl">复制官方原网址</button>
-  </view>
-
-  <view class="tip-card">
-    <view class="tip-head" bindtap="toggleTip">{{showTip ? '▾' : '▸'}} 为什么不能直接嵌进小程序里显示？</view>
-    <view class="tip-body" wx:if="{{showTip}}">
-      微信官方规定「个人主体」小程序不开放 web-view 网页内嵌权限，只有非个人主体（如学校/单位主体）才能直接把网页嵌在小程序内部。当前「复制链接到浏览器」与「长按识别二维码」两种方式都不受该限制。若后续主体升级，可直接在本页加 web-view 组件内嵌打开链接。
-    </view>
+    <view class="card-title">备用：复制链接去浏览器</view>
+    <view class="muted">粘贴到手机自带浏览器打开，24 小时内有效</view>
+    <button class="btn-sub" bindtap="copyMobileUrl">一键复制审核链接</button>
   </view>
 </view>
