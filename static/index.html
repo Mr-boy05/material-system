@@ -1303,12 +1303,10 @@
     </div>
     <div id="ekPcLoginMsg" style="display:none;margin-bottom:10px;font-size:12.5px;padding:8px 11px;border-radius:8px;"></div>
 
-    <!-- 审核快捷入口 -->
+    <!-- 轻量辅助行：直接进入后台首页，点左侧原生菜单审核 -->
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <button class="ek-mini-btn primary" onclick="ekGoUrl('/ekp/Activity/Activity/checkList.html')">审核活动列表</button>
-      <button class="ek-mini-btn" onclick="ekGoUrl('/ekp/')">二课后台首页</button>
-      <button class="ek-mini-btn" onclick="ekGoUrl('/ekp/Admin/Index/selRole.html')">确认角色页</button>
-      <button class="ek-mini-btn" onclick="ekReloadFrame()">刷新下方页面</button>
+      <span style="font-size:12px;color:#64748b;">登录后下方显示第二课堂后台首页，点左侧「活动管理 → 审核活动」即可审核</span>
+      <button class="ek-mini-btn" style="margin-left:6px;" onclick="ekReloadFrame()">刷新下方页面</button>
       <span style="margin-left:auto;display:flex;gap:12px;font-size:12px;">
         <a href="javascript:void(0)" onclick="ekCopyText('ekSourceUrlHidden','官方原网址已复制')" style="color:#64748b;text-decoration:none;">复制官方原网址</a>
         <a href="javascript:void(0)" onclick="ekMintMobileLink()" style="color:#2563eb;text-decoration:none;" id="ekMobileLinkBtn">复制手机审核直达链接</a>
@@ -7049,7 +7047,7 @@ function renderContacts() {
 }
 
 // ====== 二课审核（网页端 v3.46.1） ======
-let ekPcState = { initialized: false, currentUrl: '/ekp/Activity/Activity/checkList.html', frameIsReal: false, fullscreen: false, busyLogin: false };
+let ekPcState = { initialized: false, currentUrl: '/ekp/', frameIsReal: false, fullscreen: false, busyLogin: false };
 
 async function ekApi(path, opts) {
   opts = opts || {};
@@ -7082,7 +7080,7 @@ async function ekInitPage() {
     if (st.saved_username) document.getElementById('ekPcUser').value = st.saved_username;
     if (st.logged_in) {
       ekSetBadge(true, '已登录 · 可直接审核');
-      if (!ekPcState.frameIsReal) ekGoUrl('/ekp/Activity/Activity/checkList.html');
+      if (!ekPcState.frameIsReal) ekGoUrl('/ekp/');
     } else {
       ekSetBadge(false, '未登录 · 验证后自动进入');
       if (!ekPcState.frameIsReal) {
@@ -7142,7 +7140,7 @@ async function ekDoPcLogin() {
       ekSetBadge(true, '已登录 · 可直接审核');
       ekShowPcMsg('登录成功！下方已自动进入二课审核页面。', true);
       // 登录成功立刻让下方框切换到真实审核页面，不需要任何二次操作
-      ekGoUrl('/ekp/Activity/Activity/checkList.html');
+      ekGoUrl('/ekp/');
       setTimeout(() => ekShowPcMsg('', true), 3500);
     } else {
       ekSetBadge(false, '登录未成功');
@@ -7169,7 +7167,7 @@ async function ekDoImportCookiePc() {
       document.getElementById('ekPcCookieInput').value = '';
       ekSetBadge(true, '已登录 · 可直接审核');
       ekShowPcMsg('导入成功！下方已自动进入二课审核页面。', true);
-      ekGoUrl('/ekp/Activity/Activity/checkList.html');
+      ekGoUrl('/ekp/');
     } else {
       ekShowPcMsg(d.message || 'Cookie 无效或已过期', false);
     }
@@ -7188,7 +7186,7 @@ function ekReloadFrame() {
   document.getElementById('ekPcFrame').src = ekPcState.currentUrl;
 }
 function ekOpenExternal() {
-  window.open(ekPcState.frameIsReal ? ekPcState.currentUrl : '/ekp/Activity/Activity/checkList.html', '_blank');
+  window.open(ekPcState.frameIsReal ? ekPcState.currentUrl : '/ekp/', '_blank');
 }
 function ekToggleFullscreen() {
   const wrap = document.getElementById('ekPcFrameWrap');

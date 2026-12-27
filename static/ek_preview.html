@@ -27,7 +27,7 @@ tr:last-child td { border-bottom: none; }
 </head>
 <body>
 <div class="topline">第二课堂 · 审核活动 <span class="tag">布局预览</span></div>
-<div class="notice" id="notice">👁 这里是「二课审核」的预设页面预览。在上方输入验证码登录成功后，本区域会自动切换为真实的审核列表。</div>
+<div class="notice" id="notice">👁 在上方输入验证码登录成功后，本区域会自动进入「第二课堂后台首页」，点左侧「活动管理 → 审核活动」即可开始审核。</div>
 <div class="panel">
   <div class="filters">
     <div class="fake-in">请输入活动名称</div>
@@ -45,13 +45,13 @@ tr:last-child td { border-bottom: none; }
     </tbody>
   </table>
   </div>
-  <div class="foot">预览页仅展示版式，不代表真实待办数据。登录成功后直接在这里操作审核。</div>
+  <div class="foot">预览页仅展示版式，不代表真实待办数据。未登录时此处为版式预览；登录后展示真实后台首页。</div>
 </div>
 <script>
 if (location.search.indexOf('expired=1') >= 0) {
   var n = document.getElementById('notice');
   n.className = 'notice exp';
-  n.textContent = '⏳ 登录状态已过期：在上方输入一次验证码（点图片可换验证码），登录成功后这里会自动恢复为真实审核列表。';
+  n.textContent = '⏳ 登录状态已过期：在上方输入一次验证码（点图片可换验证码），登录后自动恢复进入第二课堂后台首页。';
 }
 </script>
 </body>

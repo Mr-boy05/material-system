@@ -190,18 +190,35 @@ class _EkState:
     def _is_ek_logged_in_html(self, status, text):
         if status != 200:
             return False
+        if "window.location.href='/Admin/Index/login.html'" in text or '/Admin/Index/login.html' in text[:300]:
+            return False
         if len(text.strip()) < 500:
             return False
-        if "window.location.href='/Admin/Index/login.html'" in text or '/cas/login' in text[:600]:
+        # 后台首页（含左侧「活动管理/系统管理」菜单的框架页）或审核列表正文均视为已登录
+        if '第二课堂' in text and ('活动管理' in text or '系统管理' in text or '当前位置' in text):
+            return True
+        if '/cas/login' in text[:600]:
             return False
         return True
+
+    def probe_session_ok(self):
+        """优先用后台首页判断会话（部分环境直接访问 checkList 会被踢去角色页）。"""
+        try:
+            st1, _, raw1 = _http(self.opener, 'GET', EK_ORIGIN + '/', timeout=15)
+            if self._is_ek_logged_in_html(st1, raw1.decode('utf-8', 'ignore')):
+                return True
+        except Exception:
+            pass
+        try:
+            st2, _, raw2 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
+            return self._is_ek_logged_in_html(st2, raw2.decode('utf-8', 'ignore'))
+        except Exception:
+            return False
 
     def check_status(self):
         with self.lock:
             try:
-                st, hdrs, raw = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=12)
-                txt = raw.decode('utf-8', 'ignore')
-                ok = self._is_ek_logged_in_html(st, txt)
+                ok = self.probe_session_ok()
                 msg = '已连接第二课堂后台（服务器保持登录状态）' if ok else '未登录或会话已过期，请验证登录或导入 Cookie'
                 self.last_status = {'logged_in': ok, 'checked_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'msg': msg}
                 self._save_jar()
@@ -235,8 +252,7 @@ class _EkState:
                                         data={'LoginRole': target},
                                         headers={'Referer': EK_ORIGIN + EK_ROLE_PATH}, timeout=20)
             self._save_jar()
-            st4, _, raw4 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
-            if self._is_ek_logged_in_html(st4, raw4.decode('utf-8', 'ignore')):
+            if self.probe_session_ok():
                 return '已登录并自动确认「二级学院管理员」角色'
             return '角色已提交，若列表提示权限可点上方「确认角色页」手动点一次确定'
         except Exception as e:
@@ -309,13 +325,11 @@ class _EkState:
             st3, hdrs3, raw3, final_url = _http_follow(opener, jump_url, max_hops=10, timeout=25)
             _replace_domain_cookies(self.jar, jar, EK_HOST)
             self._save_jar()
-            st_c, _, raw_c = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
-            if self._is_ek_logged_in_html(st_c, raw_c.decode('utf-8', 'ignore')):
+            if self.probe_session_ok():
                 return True, '已通过大厅「第二课堂」入口跳转成功'
             if EK_ROLE_PATH in final_url or b'LoginRole' in raw3:
                 note = self._auto_pick_role()
-                st_c2, _, raw_c2 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
-                if self._is_ek_logged_in_html(st_c2, raw_c2.decode('utf-8', 'ignore')):
+                if self.probe_session_ok():
                     return True, '已通过大厅入口跳转并确认角色'
                 notes.append('角色确认:' + note[:40])
             notes.append('大厅跳转后未建立会话(末跳 ' + final_url[:60] + ')')
@@ -371,8 +385,7 @@ class _EkState:
                         tmp_jar = p['jar']
                         _http_follow(tmp_jar and self.opener or self.opener, cas_svc_url, max_hops=6, timeout=18)
                         self._save_jar()
-                        st2, _, raw2 = _http(self.opener, 'GET', EK_ORIGIN + EK_CHECK_PATH, timeout=15)
-                        if self._is_ek_logged_in_html(st2, raw2.decode('utf-8', 'ignore')):
+                        if self.probe_session_ok():
                             ok = True
                             break
                     except Exception:
