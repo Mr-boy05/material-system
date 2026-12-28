@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """宣传门户（城治数字空间）媒体槽位管理：
 - 10 张首屏轮播横幅 + 3 张风采卡 + 12 张团学影像照片位 + 1 个宣传视频位；替换时同名覆盖清理旧文件，磁盘永不累积垃圾
-- 横幅/卡片图片压缩至最长边 1920px JPEG，影像集照片压缩至 1200px 更省空间；视频限制默认 40MB 且支持 Range 播放
+- 横幅/卡片图片压缩至最长边 1920px JPEG，影像集照片压缩至 1200px 更省空间；视频限制默认 500MB 且支持 Range 播放
 - 公开读取无需登录；上传/恢复默认仅限管理员或总管本人账号
 """
 import io
@@ -418,7 +418,7 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
         # Starlette StaticFiles 原生支持视频 Range 请求与拖动进度条，缓存 1 小时并由 URL ?v= 时间戳防旧缓存
         app.mount('/portal-media', static_cls(directory=media_dir, max_age=3600), name='portal-media-static')
 
-    max_video_mb = int(os.environ.get('PORTAL_MAX_VIDEO_MB', '40') or '40')
+    max_video_mb = int(os.environ.get('PORTAL_MAX_VIDEO_MB', '500') or '500')
     max_video_bytes = max_video_mb * 1024 * 1024
     max_img_raw_bytes = 20 * 1024 * 1024
 
@@ -713,7 +713,7 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
             # 2. 磁盘剩余空间保护：至少预留 80MB 富余，防止占满系统盘
             free_b = shutil.disk_usage(media_dir).free
             if free_b < written * 2 + 80 * 1024 * 1024:
-                raise HTTPException(status_code=507, detail='服务器剩余磁盘空间不足（不足 80MB 安全余量），请先清理服务器存储后再上传')
+                raise HTTPException(status_code=507, detail='服务器剩余磁盘空间不足：当前剩余 %.2fGB，本次替换视频还需至少 %.2fGB 安全余量，请先清理服务器存储后再上传' % (free_b / 1073741824, (written * 2 + 80 * 1024 * 1024) / 1073741824))
 
             # 3. 生成固定槽位目标文件：替换即覆盖，其他扩展名旧文件一并删除
             if is_img:
