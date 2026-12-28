@@ -153,7 +153,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.47.4"
+VERSION = "3.48.0"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -192,7 +192,7 @@ def _require_emp_manage(user):
     """就业上报与管理台账权限：教师账号或周新越本人（zhouxinyue）；其他账号一律只读查看。"""
     if not can_submit_emp(user):
         raise HTTPException(status_code=403, detail='就业材料仅限教师或周新越本人账号（zhouxinyue）上报和管理台账，其他账号只能查看')
-VERSION_DATE = "2026-12-25"
+VERSION_DATE = "2026-12-28"
 
 # 加载 .env 文件（纯 Python 实现，不依赖 python-dotenv）
 def load_env():

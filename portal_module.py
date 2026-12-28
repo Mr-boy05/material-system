@@ -7,6 +7,7 @@
 import io
 import os
 import json
+import re
 import time
 import shutil
 from datetime import datetime
@@ -14,11 +15,13 @@ from datetime import datetime
 from fastapi import Depends, Header, Query, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 MEDIA_DIR_NAME = 'portal_media'
 CFG_KEY = 'portal_media_overrides'
 TEXT_CFG_KEY = 'portal_text_overrides'
+SITE_TEXT_CFG_KEY = 'portal_site_text_overrides'
+QR_SLOTS = ('qr_mini', 'qr_mp')
 TEXT_SLOTS = tuple('hero_%d' % i for i in range(1, 11))
 MOMENT_SLOTS = tuple('moment_%d' % i for i in range(1, 21))
 IMG_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
@@ -216,9 +219,187 @@ DEFAULT_SLOTS = {
     'moment_18': {'kind': 'image', 'url': '', 'label': '团学影像 18'},
     'moment_19': {'kind': 'image', 'url': '', 'label': '团学影像 19'},
     'moment_20': {'kind': 'image', 'url': '', 'label': '团学影像 20'},
+    'qr_mini': {'kind': 'image', 'url': '/static/portal_assets/qr_mini.jpg', 'label': '志记助手小程序码'},
+    'qr_mp': {'kind': 'image', 'url': '/static/portal_assets/qr_mp.jpg', 'label': '微信公众号二维码'},
     'video_main': {'kind': 'placeholder', 'url': '/static/portal_assets/video_poster.jpg', 'label': '平台宣传视频'},
 }
 SLOT_LABELS = {k: v['label'] for k, v in DEFAULT_SLOTS.items()}
+
+
+SITE_TEXT_DEFAULTS = {
+    "brand_name": "城治数字空间",
+    "brand_sub": "CHENGZHI DIGITAL SPACE",
+    "header_cta": "进入个人空间",
+    "hero_1_eyebrow": "CHENGZHI DIGITAL SPACE",
+    "hero_2_eyebrow": "DIGITAL EMPOWERMENT",
+    "hero_3_eyebrow": "STUDENT-BUILT INNOVATION",
+    "hero_4_eyebrow": "YOUTH SPORTS",
+    "hero_5_eyebrow": "RUN FOR PASSION",
+    "hero_6_eyebrow": "VOLUNTEER SERVICE",
+    "hero_7_eyebrow": "CAMPUS CULTURE",
+    "hero_8_eyebrow": "LEARNING & GROWTH",
+    "hero_9_eyebrow": "MOUNTAINS & DREAMS",
+    "hero_10_eyebrow": "FUTURE TOGETHER",
+    "quick_1_icon": "📦",
+    "quick_1_title": "物资管理",
+    "quick_1_sub": "入库借用归还 · 库存预警 · 台账导表",
+    "quick_2_icon": "✅",
+    "quick_2_title": "考勤与早自习",
+    "quick_2_sub": "扫码签到 · 早自习检查 · 数据统计",
+    "quick_3_icon": "🗂️",
+    "quick_3_title": "就业材料服务",
+    "quick_3_sub": "材料在线上报 · 规范审核 · 云端归档",
+    "quick_4_icon": "📱",
+    "quick_4_title": "志记助手小程序",
+    "quick_4_sub": "微信扫码进入，移动审核随手处理",
+    "about_en": "About the Platform",
+    "about_title": "平台概览",
+    "about_h3": "以数字化思维，重塑校园事务协作方式",
+    "about_p1": "「城治数字空间」是我们面向校园日常事务管理自主打造的一站式数字服务门户。它把原本分散在纸质台账、群聊接龙与多个表格里的工作，收拢到统一的账号权限与数据体系中，让信息流转更顺畅、责任分工更清楚。",
+    "about_p2": "平台由学生团队独立设计前后端架构、数据库与交互界面，并自主开发微信小程序「志记助手」，在一套云端服务之上实现电脑网页与移动端的实时协同。我们也十分注重轻量化运维：原图云端归档、小图本地预览、历史数据按期精简，让系统越用越轻盈。",
+    "about_tag_1": "学生自主开发",
+    "about_tag_2": "网页 + 小程序双端",
+    "about_tag_3": "多角色权限保护",
+    "about_tag_4": "云端协同归档",
+    "about_tag_5": "轻量存储设计",
+    "stat_1_num": "7",
+    "stat_1_unit": "+",
+    "stat_1_label": "核心业务功能板块",
+    "stat_2_num": "2",
+    "stat_2_unit": "端",
+    "stat_2_label": "电脑网页与微信小程序同步",
+    "stat_3_num": "24",
+    "stat_3_unit": "h",
+    "stat_3_label": "云服务器全天候稳定在线",
+    "stat_4_num": "4",
+    "stat_4_unit": "类",
+    "stat_4_label": "管理员 / 教师 / 学委 / 普通用户分权",
+    "news_en": "Latest Updates",
+    "news_title": "动态足迹",
+    "news_hint": "持续倾听使用反馈 · 小步快跑迭代",
+    "gal_en": "Highlights",
+    "gal_title": "平台风采",
+    "gal_hint": "点击图片可放大查看，视频可直接播放",
+    "card_1_title": "物资全生命周期管理",
+    "card_1_desc": "从入库建档、领用审批到归还核销与库存预警，电子台账清晰可查，支持 Excel 批量导入导出。",
+    "card_2_title": "考勤与早自习数字化",
+    "card_2_desc": "告别纸质点名表，移动端扫码签到与早自习检查记录实时汇总，异常数据一目了然。",
+    "card_3_title": "就业材料在线协同",
+    "card_3_desc": "规范材料上报流程与审核状态，原图云端归档、本地只留轻量索引，兼顾查阅速度与服务器空间。",
+    "vid_en": "Video Presentation",
+    "vid_title": "平台视频",
+    "vid_hint": "滑入视频区域自动播放 · 支持替换 MP4 / WebM 视频",
+    "feat_en": "Core Capabilities",
+    "feat_title": "核心功能",
+    "feat_1_icon": "📦",
+    "feat_1_num": "01",
+    "feat_1_title": "物资精细化管理",
+    "feat_1_desc": "物资入库、多条件检索、借还流转登记、低库存预警、图片留存与 Excel 导入导出全覆盖。",
+    "feat_2_icon": "🕒",
+    "feat_2_num": "02",
+    "feat_2_title": "考勤与早自习检查",
+    "feat_2_desc": "支持个人考勤签到与班级早自习检查台账，自动汇总迟到、请假、缺勤数据，按期滚动清理节省存储。",
+    "feat_3_icon": "💼",
+    "feat_3_num": "03",
+    "feat_3_title": "就业材料上报归档",
+    "feat_3_desc": "教师与指定管理账号上报和管理台账，其他账号只读查看；支持在线审核、自动校验与 WPS 云盘归档。",
+    "feat_4_icon": "📲",
+    "feat_4_num": "04",
+    "feat_4_title": "第二课堂移动审核",
+    "feat_4_desc": "把电脑审核后台按比例缩小装进手机浏览器，密码自动保存、独立会话隔离，随时随地处理审核任务。",
+    "feat_5_icon": "📊",
+    "feat_5_num": "05",
+    "feat_5_title": "数据大屏与统计分析",
+    "feat_5_desc": "将库存、考勤、人员、就业材料进度汇总成可视化图表大屏，辅助负责人快速把握整体运行状态。",
+    "feat_6_icon": "🔐",
+    "feat_6_num": "06",
+    "feat_6_title": "多角色权限与通讯录",
+    "feat_6_desc": "管理员、教师、学委、普通成员分级授权；紧凑通讯录展示师生联系方式，学委身份自动标注一目了然。",
+    "mom_en": "Moments of Youth",
+    "mom_title": "团学影像 · 精彩瞬间",
+    "mom_hint": "定格团学工作里的热爱与担当 · 点击任意照片可放大翻阅全部",
+    "qr_title": "扫码连接 · 把精彩装进口袋",
+    "qr_desc": "使用微信小程序处理移动事务、查看通知与记录；\n关注微信公众号，第一时间获取团学活动与青春故事。",
+    "qr_1_name": "志记助手 · 小程序",
+    "qr_1_desc": "微信扫一扫或长按识别\n随时随地移动办公",
+    "qr_2_name": "微信公众号",
+    "qr_2_desc": "微信扫一扫或长按识别\n关注团学最新动态",
+    "guide_title": "三步开启你的数字个人空间",
+    "step_1_b": "点击进入个人空间",
+    "step_1_t": "，前往专属登录页（已登录用户直接进入后台工作台）。",
+    "step_2_b": "使用账号密码登录",
+    "step_2_t": "；首次使用或忘记密码请联系系统管理员开通或重置。",
+    "step_3_b": "电脑手机双端同步",
+    "step_3_t": "：电脑使用网页后台深度办公，微信搜索小程序「志记助手」随时处理移动事务。",
+    "guide_mp_icon": "🤖",
+    "guide_mp_name": "志记助手 · 小程序",
+    "guide_mp_desc": "微信搜索「志记助手」即可找到\n与网页版共用账号体系与云端数据",
+    "guide_mp_btn": "立即进入个人空间 →",
+    "footer_desc1": "面向校园事务场景的自主数字化工具平台。从线下台账出发，用代码连接师生需求，让管理服务更简单、更有温度。",
+    "footer_desc2": "本平台由学生团队自主设计、开发与维护，为独立项目展示与服务门户，非学院官方门户网站；页面品牌名称不作为官方机构名称使用。",
+    "footer_copy1": "© 2026 城治数字空间 CHENGZHI DIGITAL SPACE · 学生自主开发与运营团队",
+    "footer_copy2": ""
+}
+
+class SiteTextIn(BaseModel):
+    texts: Optional[Dict[str, str]] = None
+    news: Optional[List[Dict[str, Any]]] = None
+
+
+class SiteTextResetIn(BaseModel):
+    keys: Optional[List[str]] = None
+    reset_news: bool = False
+
+
+def _validate_site_texts(texts):
+    if not isinstance(texts, dict):
+        raise ValueError('文本数据格式不正确')
+    out = {}
+    for k, v in texts.items():
+        if k not in SITE_TEXT_DEFAULTS:
+            continue
+        if not isinstance(v, str):
+            raise ValueError('文本字段格式不正确')
+        v = v.strip()
+        if k.startswith(('stat_', 'feat_')) and k.endswith('_num'):
+            if not re.fullmatch(r'\d{1,4}', v):
+                raise ValueError('数字项需填写 1～4 位纯数字（如 7、24）')
+        limit = 1200 if k in ('about_p1', 'about_p2') else 400
+        if len(v) > limit:
+            raise ValueError('单段文字不能超过 %d 个字' % limit)
+        out[k] = v
+    return out
+
+
+def _validate_news(items):
+    if not isinstance(items, list) or not (1 <= len(items) <= 8):
+        raise ValueError('动态足迹需保留 1～8 条记录')
+    res = []
+    for it in items:
+        if not isinstance(it, dict):
+            raise ValueError('动态条目格式不正确')
+        title = str(it.get('title') or '').strip()
+        if not title or len(title) > 80:
+            raise ValueError('每条动态的标题需填写且不超过 80 个字')
+        ps = it.get('ps') or []
+        if isinstance(ps, str):
+            ps = [x.strip() for x in ps.splitlines() if x.strip()]
+        ps = [str(x).strip() for x in ps if str(x).strip()][:8]
+        day = str(it.get('day') or '').strip()[:4] or '01'
+        ym = str(it.get('ym') or '').strip()[:12] or '2026-12'
+        date_text = str(it.get('dateText') or '').strip()[:30]
+        if not date_text:
+            try:
+                date_text = '%s年%s月%d日' % (ym.split('-')[0], ym.split('-')[1], int(day))
+            except Exception:
+                date_text = ym + '-' + day
+        sub = str(it.get('sub') or '').strip()[:150]
+        res.append({
+            'day': day, 'ym': ym, 'dateText': date_text,
+            'tag': (str(it.get('tag') or '').strip()[:20] or '动态'),
+            'title': title, 'sub': sub, 'ps': ps or [sub or title],
+        })
+    return res
 
 
 class PortalTextIn(BaseModel):
@@ -409,6 +590,75 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
         out['message'] = '文字与显示位置已保存，所有访客刷新即可看到'
         return out
 
+    def _site_effective(conn):
+        try:
+            raw = json.loads(_cfg_get(conn, SITE_TEXT_CFG_KEY, '{}'))
+            if not isinstance(raw, dict):
+                raw = {}
+        except Exception:
+            raw = {}
+        merged = dict(SITE_TEXT_DEFAULTS)
+        saved_t = raw.get('texts') if isinstance(raw.get('texts'), dict) else {}
+        for k, v in saved_t.items():
+            if k in merged and isinstance(v, str):
+                merged[k] = v
+        news = raw.get('news') if isinstance(raw.get('news'), list) and raw.get('news') else None
+        return merged, news
+
+    @app.get('/api/portal/site-text')
+    def portal_site_text_get(conn=Depends(get_db)):
+        merged, news = _site_effective(conn)
+        return JSONResponse({'success': True, 'texts': merged, 'news': news}, headers={'Cache-Control': 'no-cache'})
+
+    @app.put('/api/portal/site-text')
+    def portal_site_text_put(body: SiteTextIn, conn=Depends(get_db), user=Depends(get_current_user)):
+        if not _can_manage(user):
+            raise HTTPException(status_code=403, detail='仅管理员或周新越本人账号可修改门户板块内容')
+        try:
+            clean_t = _validate_site_texts(body.texts or {}) if body.texts is not None else None
+            clean_news = _validate_news(body.news) if body.news is not None else None
+        except ValueError as ve:
+            raise HTTPException(status_code=400, detail=str(ve))
+        try:
+            raw = json.loads(_cfg_get(conn, SITE_TEXT_CFG_KEY, '{}'))
+            if not isinstance(raw, dict):
+                raw = {}
+        except Exception:
+            raw = {}
+        ov_t = raw.get('texts') if isinstance(raw.get('texts'), dict) else {}
+        if clean_t is not None:
+            for k, v in clean_t.items():
+                if v == SITE_TEXT_DEFAULTS[k]:
+                    ov_t.pop(k, None)
+                else:
+                    ov_t[k] = v
+        raw['texts'] = ov_t
+        if clean_news is not None:
+            raw['news'] = clean_news
+        _cfg_set(conn, SITE_TEXT_CFG_KEY, json.dumps(raw, ensure_ascii=False))
+        merged, news = _site_effective(conn)
+        return {'success': True, 'texts': merged, 'news': news, 'message': '板块内容已保存，访客刷新即可看到'}
+
+    @app.post('/api/portal/site-text/reset')
+    def portal_site_text_reset(body: SiteTextResetIn, conn=Depends(get_db), user=Depends(get_current_user)):
+        if not _can_manage(user):
+            raise HTTPException(status_code=403, detail='仅管理员可恢复默认文字')
+        try:
+            raw = json.loads(_cfg_get(conn, SITE_TEXT_CFG_KEY, '{}'))
+            if not isinstance(raw, dict):
+                raw = {}
+        except Exception:
+            raw = {}
+        ov_t = raw.get('texts') if isinstance(raw.get('texts'), dict) else {}
+        for k in (body.keys or []):
+            ov_t.pop(k, None)
+        raw['texts'] = ov_t
+        if body.reset_news:
+            raw.pop('news', None)
+        _cfg_set(conn, SITE_TEXT_CFG_KEY, json.dumps(raw, ensure_ascii=False))
+        merged, news = _site_effective(conn)
+        return {'success': True, 'texts': merged, 'news': news, 'message': '已恢复本板块默认内容'}
+
     @app.post('/api/portal/media/{slot}')
     def portal_media_upload(slot: str, file: UploadFile = File(...), conn=Depends(get_db), user=Depends(get_current_user)):
         if not _can_manage(user):
@@ -429,6 +679,8 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
             raise HTTPException(status_code=400, detail='仅支持图片（JPG/PNG/WebP）或视频（MP4 / WebM，H.264 编码 MP4 兼容性最好）')
         if slot in MOMENT_SLOTS and is_vid:
             raise HTTPException(status_code=400, detail='团学影像集为照片墙，仅支持上传图片文件')
+        if slot in QR_SLOTS and is_vid:
+            raise HTTPException(status_code=400, detail='二维码位置请上传清晰的图片文件，不支持视频')
 
         media_dir = os.path.join(upload_dir, MEDIA_DIR_NAME)
         os.makedirs(media_dir, exist_ok=True)
@@ -480,7 +732,9 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
                 except Exception:
                     raise HTTPException(status_code=400, detail='图片文件损坏或格式无法识别')
                 # 封面横幅按高清画质保存：最长边 2560px + 4:4:4 无色度抽样，避免大屏文字/色块边缘发虚
-                if slot in TEXT_SLOTS:
+                if slot in QR_SLOTS:
+                    max_side, quality, max_bytes = 1000, 94, 2 * 1024 * 1024
+                elif slot in TEXT_SLOTS:
                     max_side, quality, max_bytes = 2560, 90, 4200 * 1024
                 elif slot in MOMENT_SLOTS:
                     max_side, quality, max_bytes = 1600, 88, 2200 * 1024

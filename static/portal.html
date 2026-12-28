@@ -331,9 +331,181 @@ body.can-edit .m-edit-btn { display: inline-block; }
   .section { padding-top: 54px; padding-left: 16px; padding-right: 16px; }
   .quick-wrap { margin-top: -34px; padding: 0 16px; }
 }
+
+/* ===== v3.48.0 液态玻璃 + 浅色动态背景 ===== */
+body {
+  background: linear-gradient(120deg, #f4f8ff 0%, #f5f2ff 26%, #effbf6 54%, #fff6ef 80%, #eef6ff 100%) !important;
+  background-size: 260% 260% !important;
+  animation: pastelBodyFlow 38s ease-in-out infinite alternate;
+}
+@keyframes pastelBodyFlow {
+  0% { background-position: 0% 20%; }
+  50% { background-position: 60% 80%; }
+  100% { background-position: 100% 30%; }
+}
+.bg-mesh {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+}
+.bg-mesh .orb { position: absolute; border-radius: 50%; filter: blur(85px); opacity: .52; will-change: transform; }
+.bg-mesh .orb-1 { width: 46vw; height: 46vw; min-width: 420px; min-height: 420px; left: -10vw; top: 18vh; background: radial-gradient(circle, #93c5fd 0%, rgba(147,197,253,0) 70%); animation: orbA 30s ease-in-out infinite alternate; }
+.bg-mesh .orb-2 { width: 40vw; height: 40vw; min-width: 380px; min-height: 380px; right: -8vw; top: 34vh; background: radial-gradient(circle, #c4b5fd 0%, rgba(196,181,253,0) 70%); animation: orbB 34s ease-in-out infinite alternate; }
+.bg-mesh .orb-3 { width: 44vw; height: 44vw; min-width: 380px; min-height: 380px; left: 22vw; bottom: -12vh; background: radial-gradient(circle, #6ee7b7 0%, rgba(110,231,183,0) 70%); animation: orbC 40s ease-in-out infinite alternate; }
+.bg-mesh .orb-4 { width: 32vw; height: 32vw; min-width: 300px; min-height: 300px; right: 18vw; top: 8vh; background: radial-gradient(circle, #fdba74 0%, rgba(253,186,116,0) 70%); opacity: .38; animation: orbB 28s ease-in-out infinite alternate-reverse; }
+@keyframes orbA { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(14vw, 18vh) scale(1.18); } }
+@keyframes orbB { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(-16vw, 22vh) scale(1.12); } }
+@keyframes orbC { 0% { transform: translate(0,0) scale(1.1); } 100% { transform: translate(12vw, -24vh) scale(.95); } }
+@media (prefers-reduced-motion: reduce) {
+  body, .bg-mesh .orb { animation: none !important; }
+}
+
+.edit-bar, .hero, .quick-wrap, .section, .moments-wrap, .footer { position: relative; z-index: 1; }
+body > header.site-header { z-index: 60; background: rgba(255,255,255,.68); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); border-bottom: 1px solid rgba(255,255,255,.8); box-shadow: 0 6px 24px rgba(30,58,120,.06); }
+.moments-wrap { background: transparent !important; }
+.edit-bar { background: rgba(239,246,255,.66) !important; backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,.8); border-radius: 0 0 14px 14px; }
+.edit-bar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* 液态玻璃卡片：半透明白磨砂 + 折射高光边 + 内高光，透出底层浅色流光 */
+.about-card, .stats-card, .news-feature, .news-row, .g-card, .video-box, .feat-card, .m-card, .qr-band, .quick-grid {
+  background: rgba(255,255,255,.56) !important;
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255,255,255,.82) !important;
+  box-shadow: 0 16px 44px rgba(37,68,130,.08), 0 2px 8px rgba(37,68,130,.04), inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+.news-row:hover, .g-card:hover, .feat-card:hover, .m-card:hover {
+  background: rgba(255,255,255,.74) !important;
+}
+.tag { background: rgba(224,238,255,.75) !important; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.85); }
+.nf-banner { background: linear-gradient(135deg, rgba(29,78,216,.92) 0%, rgba(14,116,144,.88) 100%) !important; }
+.qr-item { background: rgba(255,255,255,.72); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.9); box-shadow: inset 0 1px 0 rgba(255,255,255,.95); }
+.qr-item img { object-fit: contain !important; background: #fff; border-radius: 10px; cursor: zoom-in; transition: transform .2s; }
+.qr-item img:hover { transform: scale(1.04); }
+
+.sec-head { position: relative; flex-wrap: wrap; }
+.sec-edit-btn {
+  background: rgba(255,255,255,.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  color: #1d4ed8; border: 1px solid rgba(59,130,246,.32); border-radius: 999px;
+  padding: 5px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(30,64,175,.12); white-space: nowrap;
+}
+.sec-edit-btn:hover { background: #eff6ff; border-color: #60a5fa; }
+.sec-edit-btn.float-sec { position: absolute; top: -28px; right: 0; z-index: 6; }
+.quick-grid { position: relative; }
+.quick-grid .sec-edit-btn { top: 4px; right: 10px; padding: 2px 9px; font-size: 11px; }
+.guide-band { position: relative; }
+
+/* 二维码弹窗 */
+.qr-pop-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.qr-pop-tabs button { padding: 6px 16px; border-radius: 999px; border: 1px solid #dbeafe; background: #f8fbff; color: #475569; font-size: 13px; cursor: pointer; font-weight: 600; }
+.qr-pop-tabs button.on { background: #2563eb; border-color: #2563eb; color: #fff; }
+
+/* 文字编辑弹窗 */
+.tx-mask { position: fixed; inset: 0; z-index: 1100; background: rgba(12,26,58,.52); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 18px; }
+.tx-card {
+  width: min(780px, 95vw); max-height: 88vh; display: flex; flex-direction: column; overflow: hidden;
+  background: rgba(255,255,255,.92); backdrop-filter: blur(26px) saturate(170%); -webkit-backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid rgba(255,255,255,.92); border-radius: 20px;
+  box-shadow: 0 28px 80px rgba(10,25,60,.28), inset 0 1px 0 #fff;
+}
+.tx-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px 12px; border-bottom: 1px solid rgba(226,232,240,.8); }
+.tx-head h3 { margin: 0; font-size: 18px; color: #0f2547; }
+.tx-body { padding: 14px 24px 18px; overflow-y: auto; flex: 1; }
+.tx-sec-label { font-size: 13px; font-weight: 700; color: #1d4ed8; margin: 14px 0 8px; padding-left: 9px; border-left: 3px solid #3b82f6; }
+.tx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.tx-field label { display: block; font-size: 12.5px; color: #475569; margin-bottom: 4px; font-weight: 600; }
+.tx-field input, .tx-field textarea { width: 100%; box-sizing: border-box; border: 1px solid #d6e2f5; border-radius: 10px; padding: 8px 11px; font-size: 13.5px; font-family: inherit; color: #0f172a; background: rgba(255,255,255,.92); outline: none; transition: border-color .15s, box-shadow .15s; }
+.tx-field input:focus, .tx-field textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
+.tx-full { grid-column: 1 / -1; }
+.tx-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 24px 16px; border-top: 1px solid rgba(226,232,240,.8); }
+.tx-news-item { background: rgba(241,247,255,.8); border: 1px solid #d8e6ff; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.btn-ghost { border: 1px solid #cbd5e1; background: #fff; color: #475569; border-radius: 10px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+.btn-primary2 { border: none; background: linear-gradient(135deg,#2563eb,#1d4ed8); color: #fff; border-radius: 10px; padding: 9px 20px; font-size: 13.5px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(37,99,235,.28); }
+.btn-danger-lite { border: 1px solid #fecaca; background: #fff5f5; color: #dc2626; border-radius: 10px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; }
+@media (max-width: 680px) {
+  .tx-grid { grid-template-columns: 1fr; }
+  .bg-mesh .orb { filter: blur(65px); }
+}
+
+/* 视频自动播放与声音悬浮按钮 */
+.v-stage { position: relative; }
+.v-sound-fab {
+  position: absolute; right: 18px; bottom: 64px; z-index: 8;
+  align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.85);
+  background: rgba(255,255,255,.88); backdrop-filter: blur(16px) saturate(170%); -webkit-backdrop-filter: blur(16px);
+  color: #1e3a8a; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 10px 30px rgba(8,25,60,.25), inset 0 1px 0 #fff;
+}
+.v-sound-fab.pulse { background: rgba(37,99,235,.92); color: #fff; border-color: rgba(191,219,254,.8); animation: soundPulse 2s ease-in-out infinite; }
+@keyframes soundPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(37,99,235,.35); } 50% { box-shadow: 0 0 0 9px rgba(37,99,235,0); } }
+
+
+/* 统计卡改浅磨砂玻璃后改为深色高对比数字 */
+.stats-card { background: rgba(255,255,255,.62) !important; }
+.stats-card .stat-num { color: #1d4ed8 !important; }
+.stats-card .stat-num small { color: #2563eb !important; }
+.stats-card .stat-label { color: #475569 !important; }
+
+.btn-logout-top {
+  align-items: center; gap: 4px; padding: 8px 14px; border-radius: 999px;
+  background: rgba(255,255,255,.76); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  color: #475569; border: 1px solid rgba(148,163,184,.48); font-size: 12.5px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; transition: all .2s; flex-shrink: 0;
+}
+.btn-logout-top:hover { color: #dc2626; border-color: #fca5a5; background: rgba(254,242,242,.92); }
+.btn-logout-top .logout-short { display: none; }
+@media (max-width: 640px) {
+  .btn-logout-top { padding: 6px 10px; font-size: 12px; }
+  .btn-logout-top .logout-full { display: none; }
+  .btn-logout-top .logout-short { display: inline; }
+}
+
+
+/* ===== v3.48.0 顶部间距精修与浏览预览模式 ===== */
+.header-in { gap: 16px !important; }
+.nav { gap: 18px !important; font-size: 14px !important; overflow-x: visible !important; flex-shrink: 0; margin-left: auto !important; }
+.login-pill { white-space: nowrap; font-size: 12px; padding: 3px 9px; }
+@media (max-width: 1180px) {
+  .nav { gap: 12px !important; font-size: 13px !important; }
+  .header-in { gap: 10px !important; padding-left: 14px !important; padding-right: 14px !important; }
+  .login-pill { display: none !important; }
+  .btn-logout-top { padding: 7px 10px; font-size: 12px; }
+  .btn-space { padding: 8px 12px; font-size: 13px; }
+}
+/* 四宫格编辑按钮改为绝对定位悬浮角标，避免撑出第5行网格 */
+.quick-grid .sec-edit-btn { position: absolute !important; top: 5px !important; right: 10px !important; left: auto !important; width: auto !important; margin: 0 !important; }
+
+/* 浏览预览模式：管理员登录但看到与访客一致的干净界面 */
+body.portal-browse-mode .edit-only,
+body.portal-browse-mode .m-edit-btn,
+body.portal-browse-mode .slot-edit-pill,
+body.portal-browse-mode .edit-bar,
+body.portal-browse-mode .m-add-card,
+body.portal-browse-mode .sec-edit-btn {
+  display: none !important;
+}
+#modeSwitchFab {
+  position: fixed; left: 22px; bottom: 22px; z-index: 960; display: none;
+  align-items: center; gap: 6px; padding: 11px 20px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  backdrop-filter: blur(20px) saturate(175%); -webkit-backdrop-filter: blur(20px) saturate(175%);
+  transition: transform .2s, box-shadow .2s;
+}
+#modeSwitchFab:hover { transform: translateY(-2px); }
+#modeSwitchFab.edit-state {
+  background: linear-gradient(135deg, rgba(37,99,235,.94), rgba(29,78,216,.96)); color: #fff;
+  border: 1px solid rgba(191,219,254,.75); box-shadow: 0 12px 32px rgba(29,78,216,.32), inset 0 1px 0 rgba(255,255,255,.35);
+}
+#modeSwitchFab.browse-state {
+  background: rgba(255,255,255,.86); color: #1d4ed8;
+  border: 1px solid rgba(255,255,255,.92); box-shadow: 0 12px 32px rgba(15,38,80,.18), inset 0 1px 0 #fff;
+}
+
 </style>
 </head>
 <body id="top">
+<button type="button" id="modeSwitchFab" class="edit-state" onclick="toggleBrowseMode()">✔ 编辑完成 · 切换浏览模式</button>
+<div class="bg-mesh" aria-hidden="true"><span class="orb orb-1"></span><span class="orb orb-2"></span><span class="orb orb-3"></span><span class="orb orb-4"></span></div>
 
 <header class="site-header">
   <div class="header-in">
@@ -363,13 +535,19 @@ body.can-edit .m-edit-btn { display: inline-block; }
       <a href="#guide">使用指南</a>
     </nav>
     <span class="login-pill" id="loginPill" style="display:none;">已登录 · 点击素材可换图</span>
+    <button class="btn-logout-top" id="portalLogoutBtn" type="button" style="display:none;" onclick="portalLogout()" title="退出当前账号或切换为其他账号登录"><span class="logout-full">退出 / 切换账号</span><span class="logout-short">退出</span></button>
     <button class="btn-space" id="enterSpaceBtn" onclick="goSpace()">进入个人空间 <span>→</span></button>
   </div>
 </header>
 
 <div class="edit-bar">
-  <span>您当前处于<strong>宣传页管理状态</strong>：直接点击带「✎ 点击替换」标记的横幅、风采卡片或团学影像即可换图 / 换视频、调位置与改文案；图片自动压缩，替换覆盖旧文件不增加存储负担。</span>
-  <button onclick="enterSpaceDirect()">进入后台工作台 →</button>
+  <span>您当前处于<strong>宣传页管理状态</strong>：每个板块右上角都有「✎ 编辑此板块」可改文字与图；图片自动压缩覆盖旧文件，不占额外空间。</span>
+  <div class="edit-bar-actions">
+    <button type="button" class="sec-edit-btn" style="position:static;" onclick="toggleBrowseMode(true)">✔ 切换浏览模式</button>
+    <button type="button" class="sec-edit-btn" style="position:static;" onclick="openSectionTextModal('brand')">✎ 站名与顶部按钮</button>
+    <button type="button" class="sec-edit-btn" style="position:static;" id="heroEyebrowEditBtn" onclick="openSectionTextModal('hero_eyebrow')">✎ 当前屏英文小标</button>
+    <button onclick="enterSpaceDirect()">进入后台工作台 →</button>
+  </div>
 </div>
 
 <section class="hero" id="heroBox">
@@ -534,9 +712,9 @@ body.can-edit .m-edit-btn { display: inline-block; }
       <div class="q-icon">🗂️</div>
       <div><div class="q-title">就业材料服务 <span class="arr">进入 →</span></div><div class="q-sub">材料在线上报 · 规范审核 · 云端归档</div></div>
     </div>
-    <div class="quick-item" onclick="goSpace()">
+    <div class="quick-item" onclick="openQrPopup('mini')" style="cursor:pointer;">
       <div class="q-icon">📱</div>
-      <div><div class="q-title">志记助手小程序 <span class="arr">进入 →</span></div><div class="q-sub">移动审核处理 · 多端同步 · 随时随地</div></div>
+      <div><div class="q-title">志记助手小程序 <span class="arr">扫码 →</span></div><div class="q-sub">微信扫码进入，移动审核随手处理</div></div>
     </div>
   </div>
 </div>
@@ -599,6 +777,7 @@ body.can-edit .m-edit-btn { display: inline-block; }
     <div class="video-bar">
       <span id="videoInfo">宣传片展示区 · 视频已开启原生播放支持（可拖动进度、开声音）</span>
       <div class="v-actions edit-only">
+        <button class="mini-btn gray" onclick="openSectionTextModal('video')">✎ 视频板块文案</button>
         <button class="mini-btn" onclick="openEditModal('video_main')">更换宣传视频</button>
         <button class="mini-btn gray" id="videoResetBtn" style="display:none;" onclick="resetSlot('video_main')">恢复默认占位</button>
       </div>
@@ -635,12 +814,16 @@ body.can-edit .m-edit-btn { display: inline-block; }
       </div>
       <div class="qr-cards">
         <div class="qr-item">
-          <img src="/static/portal_assets/qr_mini.jpg" alt="志记助手小程序码">
-          <div class="qr-txt"><b>志记助手 · 小程序</b><span>微信扫一扫或长按识别<br>随时随地移动办公</span></div>
+          <img id="qrMiniImg" src="/static/portal_assets/qr_mini.jpg" alt="志记助手小程序码" title="点击放大二维码" onclick="openQrPopup('mini')">
+          <div class="qr-txt"><b id="qrMiniName">志记助手 · 小程序</b><span id="qrMiniDesc">微信扫一扫或长按识别<br>随时随地移动办公</span>
+            <button type="button" class="mini-btn edit-only" style="margin-top:6px;" onclick="event.stopPropagation();openEditModal('qr_mini')">✎ 更换小程序码图片</button>
+          </div>
         </div>
         <div class="qr-item">
-          <img src="/static/portal_assets/qr_mp.jpg" alt="微信公众号二维码">
-          <div class="qr-txt"><b>微信公众号</b><span>微信扫一扫或长按识别<br>关注团学最新动态</span></div>
+          <img id="qrMpImg" src="/static/portal_assets/qr_mp.jpg" alt="微信公众号二维码" title="点击放大二维码" onclick="openQrPopup('mp')">
+          <div class="qr-txt"><b id="qrMpName">微信公众号</b><span id="qrMpDesc">微信扫一扫或长按识别<br>关注团学最新动态</span>
+            <button type="button" class="mini-btn edit-only" style="margin-top:6px;" onclick="event.stopPropagation();openEditModal('qr_mp')">✎ 更换公众号码图片</button>
+          </div>
         </div>
       </div>
     </div>
@@ -690,9 +873,7 @@ body.can-edit .m-edit-btn { display: inline-block; }
     </div>
   </div>
   <div class="footer-bottom">
-    © 2026 城治数字空间 CHENGZHI DIGITAL SPACE · 学生自主开发与运营团队 版权所有<br>
-    技术支持：城治数字空间研发小组 · 大数据管理与应用专业实践作品
-  </div>
+    © 2026 城治数字空间 CHENGZHI DIGITAL SPACE · 学生自主开发与运营团队</div>
 </footer>
 
 <!-- 素材替换弹窗 -->
@@ -772,6 +953,48 @@ body.can-edit .m-edit-btn { display: inline-block; }
 
 <div class="toast" id="toast"></div>
 
+
+<div class="tx-mask" id="textEditModal" style="display:none;">
+  <div class="tx-card">
+    <div class="tx-head">
+      <h3 id="textEditTitle">编辑板块内容</h3>
+      <button type="button" class="btn-ghost" style="padding:4px 12px;font-size:18px;line-height:1;" onclick="closeTextModal()">×</button>
+    </div>
+    <div class="tx-body" id="textEditBody"></div>
+    <div class="tx-foot">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-danger-lite" id="textResetBtn" onclick="resetSectionText()">恢复本板块默认</button>
+        <span style="font-size:12px;color:#64748b;">为避免误触丢失输入，点击灰色背景不会关闭弹窗</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn-ghost" onclick="closeTextModal()">取消</button>
+        <button type="button" class="btn-primary2" id="textSaveBtn" onclick="saveSectionTextModal(false)">保存并生效</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tx-mask" id="qrPopupModal" style="display:none;" onclick="if(event.target===this) closeQrPopup();">
+  <div class="tx-card" style="width:min(410px,92vw);text-align:center;">
+    <div class="tx-head" style="justify-content:space-between;">
+      <h3 id="qrPopTitle">志记助手小程序</h3>
+      <button type="button" class="btn-ghost" style="padding:4px 12px;font-size:18px;line-height:1;" onclick="closeQrPopup()">×</button>
+    </div>
+    <div style="padding:18px 22px 22px;">
+      <div class="qr-pop-tabs">
+        <button type="button" id="qrTabMini" class="on" onclick="openQrPopup('mini')">志记助手小程序</button>
+        <button type="button" id="qrTabMp" onclick="openQrPopup('mp')">微信公众号</button>
+      </div>
+      <div style="background:#fff;border-radius:16px;padding:14px;display:inline-block;box-shadow:0 8px 24px rgba(15,38,80,.08);border:1px solid #e2e8f0;">
+        <img id="qrPopImg" src="/static/portal_assets/qr_mini.jpg" alt="二维码" style="width:248px;height:248px;object-fit:contain;display:block;background:#fff;">
+      </div>
+      <div id="qrPopName" style="margin-top:14px;font-size:16px;font-weight:700;color:#0f2547;">志记助手 · 小程序</div>
+      <div id="qrPopDesc" style="margin-top:6px;font-size:13px;color:#64748b;line-height:1.7;"></div>
+      <div style="margin-top:12px;font-size:12px;color:#94a3b8;">电脑端可打开微信扫码；手机端可截图后在微信长按识别</div>
+    </div>
+  </div>
+</div>
+
 <script>
 const SLOT_META = [
   { key: 'card_1', title: '物资全生命周期管理' },
@@ -820,7 +1043,7 @@ const NEWS = [
 
 const HERO_KEYS = Array.from({ length: 10 }, function(_, i) { return 'hero_' + (i + 1); });
 const MOMENT_POOL = Array.from({ length: 20 }, function(_, i) { return 'moment_' + (i + 1); });
-const S = { slots: {}, momentList: [], momentIdx: null, canEdit: false, imeComposing: false, backdropDown: false, loggedIn: false, limits: { video_mb: 40 }, cur: 0, timer: null, editSlot: null, uploading: false };
+const S = { slots: {}, momentList: [], momentIdx: null, canEdit: false, imeComposing: false, backdropDown: false, loggedIn: false, limits: { video_mb: 40 }, cur: 0, timer: null, editSlot: null, uploading: false, siteText: {}, siteTextReady: false, newsList: null, textModalGroup: null, textGroupKeys: [], videoUserPaused: false, videoInternalPause: false, qrPopType: 'mini', browseMode: sessionStorage.getItem('portal_browse_mode') === '1' };
 
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -903,7 +1126,7 @@ function renderCardMedia(slot) {
   el.innerHTML = mediaInnerHtml(slot) +
     '<button class="slot-edit-pill card-pill edit-only" onclick="event.stopPropagation(); openEditModal(\'' + slot + '\')">✎ 点击替换</button>';
   el.onclick = function() {
-    if (S.canEdit) { openEditModal(slot); return; }
+    if (S.canEdit && !S.browseMode) { openEditModal(slot); return; }
     openLightbox(slot);
   };
 }
@@ -915,7 +1138,7 @@ function renderMainVideo() {
   const rb = document.getElementById('videoResetBtn');
   if (it.kind === 'video') {
     stage.style.backgroundImage = 'none';
-    stage.innerHTML = '<video src="' + it.url + '" controls preload="metadata" playsinline controlslist="nodownload"></video>';
+    stage.innerHTML = '<video id="mainPortalVideo" src="' + it.url + '" controls preload="auto" playsinline controlslist="nodownload"></video><button type="button" class="v-sound-fab pulse" id="vSoundFab" onclick="toggleMainVideoSound()">🔊 开启声音</button>';
     const _b = it.bytes || 0;
     const _sz = _b < 1048576 ? Math.max(1, Math.round(_b / 1024)) + ' KB' : (_b / 1048576).toFixed(1) + ' MB';
     info.textContent = '宣传视频已上传 · 大小 ' + _sz + (it.updated_at ? (' · 更新于 ' + it.updated_at) : '') + ' · 点击下方画面即可播放';
@@ -928,6 +1151,7 @@ function renderMainVideo() {
     info.textContent = S.canEdit ? '当前为默认占位封面 · 点击右侧「更换宣传视频」或直接点击画面即可上传视频' : '宣传片展示区 · 更多精彩功能欢迎登录个人空间体验';
     if (rb) rb.style.display = 'none';
   }
+  setupMainVideoAutoplay();
 }
 
 function onVideoPlaceholderClick() {
@@ -988,9 +1212,11 @@ async function loadMedia() {
     document.getElementById('vidLimitText').textContent = S.limits.video_mb || 40;
     document.body.classList.toggle('can-edit', S.canEdit);
     const pill = document.getElementById('loginPill');
-    if (S.canEdit) { pill.style.display = 'inline-block'; pill.textContent = '管理换图模式已开启'; }
-    else if (isSessionLogged()) { pill.style.display = 'inline-block'; pill.textContent = '已登录账号'; }
+    if (S.canEdit) { pill.style.display = 'inline-block'; pill.textContent = '管理模式'; }
+    else if (isSessionLogged()) { pill.style.display = 'inline-block'; pill.textContent = '已登录'; }
     renderAllSlots();
+    renderQrImages();
+    updatePortalAuthUI();
   } catch (e) {
     console.error(e);
     toast('宣传素材加载失败，请稍后刷新重试');
@@ -1062,13 +1288,14 @@ function renderEditPreview() {
   if (!slot) return;
   const it = S.slots[slot] || {};
   const pv = document.getElementById('editPreview');
-  pv.style.aspectRatio = slot.indexOf('hero_') === 0 ? '21 / 9' : (slot.indexOf('moment_') === 0 ? '3 / 2' : (it.kind === 'video' ? '16 / 9' : '1200 / 780'));
+  pv.style.aspectRatio = isQrSlot(slot) ? '1 / 1' : (slot.indexOf('hero_') === 0 ? '21 / 9' : (slot.indexOf('moment_') === 0 ? '3 / 2' : (it.kind === 'video' ? '16 / 9' : '1200 / 780')));
   const ox = (it.pos_x !== undefined && it.pos_x !== null) ? it.pos_x : 50;
   const oy = (it.pos_y !== undefined && it.pos_y !== null) ? it.pos_y : 50;
   const showMask = slot.indexOf('hero_') === 0 && document.getElementById('showMaskChk').checked;
   const existImg = document.getElementById('editPreviewImg');
   if (it.kind !== 'video' && it.url && existImg && existImg.getAttribute('src') === it.url) {
     existImg.style.objectPosition = ox + '% ' + oy + '%';
+    existImg.style.objectFit = isQrSlot(slot) ? 'contain' : '';
     const oldMask = pv.querySelector('.pv-mask-hint');
     if (showMask && !oldMask) pv.insertAdjacentHTML('beforeend', '<div class="pv-mask-hint">文字大致区域<br>（标题与介绍位置）</div>');
     else if (!showMask && oldMask) oldMask.remove();
@@ -1077,7 +1304,7 @@ function renderEditPreview() {
   if (it.kind === 'video') {
     pv.innerHTML = '<video src="' + it.url + '" controls playsinline style="object-position:' + ox + '% ' + oy + '%;"></video>';
   } else if (it.url) {
-    pv.innerHTML = '<img id="editPreviewImg" src="' + it.url + '" alt="" style="object-position:' + ox + '% ' + oy + '%;pointer-events:none;" draggable="false">' +
+    pv.innerHTML = '<img id="editPreviewImg" src="' + it.url + '" alt="" style="object-fit:' + (isQrSlot(slot) ? 'contain' : 'cover') + ';background:' + (isQrSlot(slot) ? '#fff' : 'transparent') + ';object-position:' + ox + '% ' + oy + '%;pointer-events:none;" draggable="false">' +
       (showMask ? '<div class="pv-mask-hint">文字大致区域<br>（标题与介绍位置）</div>' : '');
   } else {
     pv.innerHTML = '<span>当前暂无素材，请上传新文件</span>';
@@ -1095,9 +1322,10 @@ function openEditModal(slot) {
   const it = S.slots[slot] || {};
   const isHero = slot.indexOf('hero_') === 0;
   const isMoment = slot.indexOf('moment_') === 0;
-  document.getElementById('editTitle').textContent = (isHero ? '横幅替换与排版调整 · ' + (it.label || slot) : (it.is_empty_slot ? '新增团学照片' : (isMoment ? '团学影像编辑（' + (it.title || '') + '）' : '图片替换与位置调整 · ' + (it.label || slot))));
+  const isQr = isQrSlot(slot);
+  document.getElementById('editTitle').textContent = (isQr ? '二维码图片更换（保持原比例完整显示）' : (isHero ? '横幅替换与排版调整 · ' + (it.label || slot) : (it.is_empty_slot ? '新增团学照片' : (isMoment ? '团学影像编辑（' + (it.title || '') + '）' : '图片替换与位置调整 · ' + (it.label || slot)))));
   document.getElementById('heroTextBox').style.display = (isHero || isMoment) ? 'block' : 'none';
-  document.getElementById('posBox').style.display = 'block';
+  document.getElementById('posBox').style.display = isQr ? 'none' : 'block';
   document.getElementById('maskChkLine').style.display = isHero ? 'flex' : 'none';
   document.getElementById('posSaveOnlyBtn').style.display = (isHero || isMoment) ? 'none' : 'inline-block';
   document.getElementById('textYRow').style.display = isHero ? 'flex' : 'none';
@@ -1121,7 +1349,9 @@ function openEditModal(slot) {
   document.getElementById('resetSlotBtn').style.display = it.is_custom ? 'inline-block' : 'none';
   document.getElementById('upBarWrap').style.display = 'none';
   document.getElementById('upStatus').style.color = '#334155';
-  document.getElementById('upStatus').textContent = '小提示：上方预览图可直接按住拖动来构图；位置与文字都会实时在背景页面预览，保存后所有访客可见。';
+  document.getElementById('upStatus').textContent = isQr ? '二维码建议使用清晰正方形图片，选择后自动上传生效、完整显示不裁切；右下角「保存并关闭」直接退出。' : '小提示：上方预览图可直接按住拖动来构图；位置与文字都会实时在背景页面预览，保存后所有访客可见。';
+  const _vm = document.getElementById('mainPortalVideo');
+  if (_vm && !_vm.paused) { _vm._internalPause = true; _vm.pause(); }
   document.getElementById('fileInput').value = '';
   document.getElementById('editModal').style.display = 'flex';
   if (isHero) {
@@ -1273,6 +1503,12 @@ async function saveAndCloseModal() {
 async function saveSlotSettings() {
   const slot = S.editSlot;
   if (!slot || S.uploading) return false;
+  const canPutSlot = slot.indexOf('hero_') === 0 || slot.indexOf('moment_') === 0 || slot === 'card_1' || slot === 'card_2' || slot === 'card_3';
+  if (!canPutSlot) {
+    document.getElementById('upStatus').style.color = '#15803d';
+    document.getElementById('upStatus').textContent = '✓ 新图片/视频上传成功后已自动生效';
+    return true;
+  }
   const body = collectModalPayload(slot);
   if (body.title !== undefined && !body.title) { toast('主标题不能为空哦'); return false; }
   try {
@@ -1316,6 +1552,7 @@ function closeEditModal(revertUnsaved) {
   S.modalOrig = null;
   S.imeComposing = false;
   startHeroTimer();
+  setTimeout(tryAutoPlayMainVideo, 250);
 }
 
 function onFilePicked(input) {
@@ -1441,25 +1678,29 @@ async function resetSlot(slot) {
 }
 
 // 动态足迹渲染
+function newsSource() { return (S.newsList && S.newsList.length) ? S.newsList : NEWS; }
 function renderNews() {
-  const f = NEWS[0];
-  const rows = NEWS.slice(1).map((n, idx) =>
+  const list = newsSource();
+  const f = list[0];
+  const rows = list.slice(1).map((n, idx) =>
     '<div class="news-row" onclick="openNews(' + (idx + 1) + ')">' +
-      '<div class="nr-date"><div class="nr-day">' + n.day + '</div><div class="nr-ym">' + n.ym + '</div></div>' +
-      '<div class="nr-text"><h4>' + n.title + '</h4><p>' + n.sub + '</p></div>' +
+      '<div class="nr-date"><div class="nr-day">' + escHtml(n.day) + '</div><div class="nr-ym">' + escHtml(n.ym) + '</div></div>' +
+      '<div class="nr-text"><h4>' + escHtml(n.title) + '</h4><p>' + escHtml(n.sub) + '</p></div>' +
     '</div>').join('');
   document.getElementById('newsGrid').innerHTML =
     '<div class="news-feature" onclick="openNews(0)">' +
-      '<div class="nf-banner"><div class="nf-badge">焦点 · ' + f.tag + '</div><h3 class="nf-title-big">' + f.title + '</h3></div>' +
-      '<div class="nf-body"><p class="nf-desc">' + f.ps[0] + '</p><div class="nf-date">' + f.dateText + ' · 点击查看详情</div></div>' +
+      '<div class="nf-banner"><div class="nf-badge">焦点 · ' + escHtml(f.tag) + '</div><h3 class="nf-title-big">' + escHtml(f.title) + '</h3></div>' +
+      '<div class="nf-body"><p class="nf-desc">' + escHtml(f.ps && f.ps[0] || f.sub) + '</p><div class="nf-date">' + escHtml(f.dateText) + ' · 点击查看详情</div></div>' +
     '</div>' +
     '<div class="news-list">' + rows + '</div>';
+  if (typeof initOdometers === 'function') initOdometers();
 }
 function openNews(i) {
-  const n = NEWS[i];
+  const n = newsSource()[i];
+  if (!n) return;
   document.getElementById('newsTitle').textContent = n.title;
   document.getElementById('newsMeta').textContent = n.dateText + ' · 分类：' + n.tag;
-  document.getElementById('newsContent').innerHTML = n.ps.map(p => '<p>' + p + '</p>').join('');
+  document.getElementById('newsContent').innerHTML = (n.ps || []).map(p => '<p>' + escHtml(p) + '</p>').join('');
   document.getElementById('newsModal').style.display = 'flex';
 }
 
@@ -1473,6 +1714,8 @@ document.addEventListener('keydown', function(e) {
     closeViewModal();
     if (document.getElementById('editModal').style.display === 'flex') requestCloseEditModal();
     document.getElementById('newsModal').style.display = 'none';
+    closeQrPopup();
+    closeTextModal();
   }
   if (!composing && S.momentIdx !== null && document.getElementById('viewModal').style.display === 'flex') {
     if (e.key === 'ArrowLeft') stepMomentView(-1);
@@ -1703,7 +1946,643 @@ document.querySelectorAll('.stats-card').forEach(function(card) {
   }
 })();
 
+
+// ===== v3.48.0 全板块内容编辑、二维码弹窗、液态背景与视频自动有声播放 =====
+function isQrSlot(s) { return s === 'qr_mini' || s === 'qr_mp'; }
+function updatePortalAuthUI() {
+  const btn = document.getElementById('portalLogoutBtn');
+  const logged = !!(localStorage.getItem('token'));
+  if (btn) btn.style.display = logged ? 'inline-flex' : 'none';
+  const ms = document.getElementById('modeSwitchFab');
+  if (!S.canEdit) {
+    document.body.classList.remove('portal-browse-mode');
+    if (ms) ms.style.display = 'none';
+    return;
+  }
+  if (!logged) S.browseMode = false;
+  document.body.classList.toggle('portal-browse-mode', !!S.browseMode);
+  if (ms) {
+    ms.style.display = 'inline-flex';
+    ms.className = S.browseMode ? 'browse-state' : 'edit-state';
+    ms.textContent = S.browseMode ? '✎ 返回编辑模式' : '✔ 编辑完成 · 切换浏览模式';
+  }
+}
+function toggleBrowseMode(forceState) {
+  if (!S.canEdit) { toast('请先登录管理员账号'); return; }
+  S.browseMode = (typeof forceState === 'boolean') ? forceState : !S.browseMode;
+  sessionStorage.setItem('portal_browse_mode', S.browseMode ? '1' : '0');
+  updatePortalAuthUI();
+  toast(S.browseMode ? '已切换为浏览模式：现在与普通访客看到的完全一致，点右下角可返回编辑' : '已返回管理编辑模式');
+}
+async function portalLogout() {
+  const t = localStorage.getItem('token');
+  const btn = document.getElementById('portalLogoutBtn');
+  if (btn) { btn.disabled = true; btn.style.opacity = '.6'; }
+  toast('正在退出当前账号…');
+  const done = function() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('force_desktop');
+    sessionStorage.removeItem('session_logged_in');
+    localStorage.setItem('just_logged_out', '1');
+    window.location.href = '/login?next=/';
+  };
+  if (t) {
+    try { await fetch('/api/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + t } }); } catch (e) {}
+  }
+  done();
+}
+
+function brHtml(s) { return escHtml(s || '').replace(/\n/g, '<br>'); }
+
+function renderQrImages() {
+  const m = S.slots.qr_mini, p = S.slots.qr_mp;
+  const im = document.getElementById('qrMiniImg'), ip = document.getElementById('qrMpImg');
+  if (m && m.url && im && im.getAttribute('src') !== m.url) im.src = m.url;
+  if (p && p.url && ip && ip.getAttribute('src') !== p.url) ip.src = p.url;
+  const qp = document.getElementById('qrPopupModal');
+  if (qp && qp.style.display === 'flex') fillQrPopup();
+}
+
+function fillQrPopup() {
+  const type = S.qrPopType === 'mp' ? 'mp' : 'mini';
+  const key = type === 'mp' ? 'qr_mp' : 'qr_mini';
+  const it = S.slots[key] || {};
+  const T = S.siteText || {};
+  document.getElementById('qrPopImg').src = it.url || (type === 'mp' ? '/static/portal_assets/qr_mp.jpg' : '/static/portal_assets/qr_mini.jpg');
+  document.getElementById('qrTabMini').classList.toggle('on', type === 'mini');
+  document.getElementById('qrTabMp').classList.toggle('on', type === 'mp');
+  document.getElementById('qrPopTitle').textContent = type === 'mp' ? '微信公众号' : '志记助手小程序';
+  document.getElementById('qrPopName').textContent = T[type === 'mp' ? 'qr_2_name' : 'qr_1_name'] || (type === 'mp' ? '微信公众号' : '志记助手 · 小程序');
+  document.getElementById('qrPopDesc').innerHTML = brHtml(T[type === 'mp' ? 'qr_2_desc' : 'qr_1_desc'] || '');
+}
+function openQrPopup(type) {
+  S.qrPopType = type === 'mp' ? 'mp' : 'mini';
+  fillQrPopup();
+  document.getElementById('qrPopupModal').style.display = 'flex';
+}
+function closeQrPopup() {
+  const el = document.getElementById('qrPopupModal');
+  if (el) el.style.display = 'none';
+}
+
+async function loadSiteText() {
+  try {
+    const r = await fetch('/api/portal/site-text?t=' + Date.now(), { cache: 'no-store' });
+    const d = await r.json();
+    if (d && d.success && d.texts) {
+      S.siteText = d.texts;
+      S.newsList = Array.isArray(d.news) && d.news.length ? d.news : null;
+      S.siteTextReady = true;
+      applyAllSiteContent();
+    }
+  } catch (e) { console.error('site-text load failed', e); }
+}
+
+function setStatOdo(numEl, numStr, unitStr) {
+  if (!numEl) return;
+  const wrap = numEl.querySelector('.odo-wrap');
+  if (wrap) wrap.remove();
+  const small = numEl.querySelector('small');
+  const unit = unitStr !== undefined ? unitStr : (small ? small.textContent : '');
+  numEl.innerHTML = '';
+  numEl.appendChild(document.createTextNode(String(numStr || '0')));
+  const sm = document.createElement('small');
+  sm.textContent = unit || '';
+  numEl.appendChild(sm);
+  delete numEl.dataset.odoInit;
+  numEl._odoInView = false;
+  buildOdoElement(numEl);
+}
+
+function setFeatOdo(featNoEl, numStr, iconStr) {
+  if (!featNoEl) return;
+  const wrap = featNoEl.querySelector('.odo-wrap');
+  if (wrap) wrap.remove();
+  const fi = featNoEl.querySelector('.fi');
+  const ic = iconStr !== undefined ? iconStr : (fi ? fi.textContent : '📦');
+  featNoEl.innerHTML = '';
+  featNoEl.appendChild(document.createTextNode(String(numStr || '01') + ' '));
+  const span = document.createElement('span');
+  span.className = 'fi';
+  span.textContent = ic;
+  featNoEl.appendChild(span);
+  delete featNoEl.dataset.odoInit;
+  featNoEl._odoInView = false;
+  buildOdoElement(featNoEl);
+}
+
+function applyAllSiteContent() {
+  if (!S.siteTextReady) return;
+  const T = S.siteText || {};
+  const t = function(k, fb) { return (T[k] !== undefined && T[k] !== null) ? T[k] : (fb || ''); };
+  const txt = function(sel, val) { document.querySelectorAll(sel).forEach(function(el) { el.textContent = val; }); };
+  const html = function(sel, val) { document.querySelectorAll(sel).forEach(function(el) { el.innerHTML = brHtml(val); }); };
+
+  txt('.brand-name', t('brand_name', '城治数字空间'));
+  txt('.brand-sub', t('brand_sub', 'CHENGZHI DIGITAL SPACE'));
+  txt('.f-brand', t('brand_name', '城治数字空间'));
+  const cta = document.getElementById('enterSpaceBtn');
+  if (cta) cta.innerHTML = escHtml(t('header_cta', '进入个人空间')) + ' <span>→</span>';
+
+  for (let i = 1; i <= 10; i++) {
+    const sl = document.querySelectorAll('.hero-slide')[i - 1];
+    const eb = sl && sl.querySelector('.eyebrow');
+    if (eb) eb.textContent = t('hero_' + i + '_eyebrow', '');
+  }
+  const ebBtn = document.getElementById('heroEyebrowEditBtn');
+  if (ebBtn) ebBtn.textContent = '✎ 第 ' + (S.cur + 1) + ' 屏英文小标';
+
+  // 四宫格快捷入口
+  document.querySelectorAll('.quick-item').forEach(function(item, idx) {
+    if (idx >= 4) return;
+    const i = idx + 1;
+    const iconEl = item.querySelector('.q-icon');
+    const titleEl = item.querySelector('.q-title');
+    const subEl = item.querySelector('.q-sub');
+    if (iconEl) iconEl.textContent = t('quick_' + i + '_icon', iconEl.textContent);
+    if (titleEl) {
+      const arr = titleEl.querySelector('.arr');
+      const arrHtml = arr ? arr.outerHTML : '<span class="arr">' + (i === 4 ? '扫码' : '进入') + ' →</span>';
+      titleEl.innerHTML = escHtml(t('quick_' + i + '_title', titleEl.textContent)) + ' ' + arrHtml;
+    }
+    if (subEl) subEl.textContent = t('quick_' + i + '_sub', subEl.textContent);
+  });
+
+  txt('#about .sec-title-en', t('about_en'));
+  txt('#about .sec-title', t('about_title'));
+  txt('.about-card h3', t('about_h3'));
+  const aps = document.querySelectorAll('.about-card p');
+  if (aps[0]) aps[0].textContent = t('about_p1');
+  if (aps[1]) aps[1].textContent = t('about_p2');
+  document.querySelectorAll('.about-card .tag').forEach(function(tagEl, idx) {
+    const v = t('about_tag_' + (idx + 1));
+    tagEl.textContent = v;
+    tagEl.style.display = v ? '' : 'none';
+  });
+  document.querySelectorAll('.stat-num').forEach(function(numEl, idx) {
+    const i = idx + 1;
+    setStatOdo(numEl, t('stat_' + i + '_num', String(idx + 1)), t('stat_' + i + '_unit', ''));
+  });
+  document.querySelectorAll('.stat-label').forEach(function(lbl, idx) {
+    lbl.textContent = t('stat_' + (idx + 1) + '_label', lbl.textContent);
+  });
+
+  txt('#news .sec-title-en', t('news_en'));
+  txt('#news .sec-title', t('news_title'));
+  txt('#news .sec-more', t('news_hint'));
+  renderNews();
+
+  txt('#gallery .sec-title-en', t('gal_en'));
+  txt('#gallery .sec-title', t('gal_title'));
+  txt('#gallery .sec-more', t('gal_hint'));
+  document.querySelectorAll('.g-card .g-body').forEach(function(body, idx) {
+    const h4 = body.querySelector('h4'), p = body.querySelector('p');
+    if (h4) h4.textContent = t('card_' + (idx + 1) + '_title', h4.textContent);
+    if (p) p.textContent = t('card_' + (idx + 1) + '_desc', p.textContent);
+  });
+
+  txt('#video .sec-title-en', t('vid_en'));
+  txt('#video .sec-title', t('vid_title'));
+  txt('#video .sec-more', t('vid_hint'));
+
+  txt('#features .sec-title-en', t('feat_en'));
+  txt('#features .sec-title', t('feat_title'));
+  document.querySelectorAll('.feat-card').forEach(function(fc, idx) {
+    const i = idx + 1;
+    setFeatOdo(fc.querySelector('.feat-no'), t('feat_' + i + '_num', '0' + i), t('feat_' + i + '_icon', ''));
+    const h4 = fc.querySelector('h4'), p = fc.querySelector('p');
+    if (h4) h4.textContent = t('feat_' + i + '_title', h4.textContent);
+    if (p) p.textContent = t('feat_' + i + '_desc', p.textContent);
+  });
+
+  txt('#moments .sec-title-en', t('mom_en'));
+  txt('#moments .sec-title', t('mom_title'));
+  txt('#moments .sec-more', t('mom_hint'));
+  txt('.qr-intro h3', t('qr_title'));
+  html('.qr-intro p', t('qr_desc'));
+  txt('#qrMiniName', t('qr_1_name'));
+  html('#qrMiniDesc', t('qr_1_desc'));
+  txt('#qrMpName', t('qr_2_name'));
+  html('#qrMpDesc', t('qr_2_desc'));
+
+  txt('#guide .guide-band h3', t('guide_title'));
+  for (let s = 1; s <= 3; s++) {
+    const st = document.querySelectorAll('#guide .step-t')[s - 1];
+    if (st) st.innerHTML = '<b>' + escHtml(t('step_' + s + '_b')) + '</b>' + escHtml(t('step_' + s + '_t'));
+  }
+  txt('.mp-icon', t('guide_mp_icon'));
+  txt('.mp-name', t('guide_mp_name'));
+  html('.mp-desc', t('guide_mp_desc'));
+  const mpBtn = document.querySelector('.mp-card button');
+  if (mpBtn) mpBtn.textContent = t('guide_mp_btn');
+
+  const fps = document.querySelectorAll('.footer-in .f-text');
+  if (fps[0]) fps[0].textContent = t('footer_desc1');
+  if (fps[1]) fps[1].textContent = t('footer_desc2');
+  const fb = document.querySelector('.footer-bottom');
+  if (fb) { const fc2 = t('footer_copy2'); fb.innerHTML = escHtml(t('footer_copy1')) + (fc2 ? '<br>' + escHtml(fc2) : ''); }
+}
+
+// 管理态各板块「✎ 编辑此板块」按钮（只在 S.canEdit 时由 CSS 显示）
+function initSectionEditButtons() {
+  const placeSecBtn = function(secSel, group, label) {
+    const sec = document.querySelector(secSel);
+    if (!sec) return;
+    const head = sec.querySelector('.sec-head');
+    if (!head || head.querySelector('.sec-edit-btn')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sec-edit-btn edit-only float-sec';
+    b.textContent = label || '✎ 编辑此板块';
+    b.onclick = function(e) { e.stopPropagation(); openSectionTextModal(group); };
+    head.appendChild(b);
+  };
+  placeSecBtn('#about', 'about', '✎ 编辑概览与数据');
+  placeSecBtn('#news', 'news', '✎ 编辑动态列表');
+  placeSecBtn('#gallery', 'gallery', '✎ 编辑风采文案');
+  placeSecBtn('#features', 'features', '✎ 编辑核心功能');
+  placeSecBtn('#moments', 'moments', '✎ 编辑影像与扫码区文案');
+
+  const qg = document.querySelector('.quick-grid');
+  if (qg && !qg.querySelector('.sec-edit-btn')) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sec-edit-btn edit-only';
+    b.textContent = '✎ 编辑快捷入口文字图标';
+    b.onclick = function(e) { e.stopPropagation(); openSectionTextModal('quick'); };
+    qg.appendChild(b);
+  }
+  const gb = document.querySelector('#guide .guide-band');
+  if (gb && !gb.querySelector('.sec-edit-btn')) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sec-edit-btn edit-only';
+    b.style.cssText = 'position:absolute;top:12px;right:16px;z-index:6;';
+    b.textContent = '✎ 编辑指南与小程序卡片';
+    b.onclick = function(e) { e.stopPropagation(); openSectionTextModal('guide'); };
+    gb.appendChild(b);
+  }
+  const fb = document.querySelector('.footer-bottom');
+  if (fb && !fb.querySelector('.sec-edit-btn')) {
+    const wrap = document.createElement('div');
+    wrap.className = 'edit-only';
+    wrap.style.cssText = 'justify-content:flex-end;width:100%;margin-bottom:10px;';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sec-edit-btn';
+    b.textContent = '✎ 编辑页脚介绍与版权文字';
+    b.onclick = function() { openSectionTextModal('footer'); };
+    wrap.appendChild(b);
+    fb.insertBefore(wrap, fb.firstChild);
+  }
+}
+
+// 字段中文标签与编辑表单配置
+const TX_LABELS = {
+  brand_name: '网站品牌名（左上角与页脚同步）', brand_sub: '品牌英文小字', header_cta: '右上角主按钮文字',
+  about_en: '板块英文小标', about_title: '板块中文大标题', about_h3: '概览主标语',
+  about_p1: '概览正文第一段', about_p2: '概览正文第二段',
+  news_en: '板块英文小标', news_title: '板块中文标题', news_hint: '右侧提示文字',
+  gal_en: '板块英文小标', gal_title: '板块中文标题', gal_hint: '右侧提示文字',
+  vid_en: '板块英文小标', vid_title: '板块中文标题', vid_hint: '右侧提示文字',
+  feat_en: '板块英文小标', feat_title: '板块中文标题',
+  mom_en: '板块英文小标', mom_title: '板块中文标题', mom_hint: '右侧提示文字',
+  qr_title: '扫码区标题', qr_desc: '扫码区说明文字（换行用回车）',
+  qr_1_name: '小程序码下方名称', qr_1_desc: '小程序码下方说明（可换行）',
+  qr_2_name: '公众号二维码下方名称', qr_2_desc: '公众号二维码下方说明（可换行）',
+  guide_title: '指南区大标题', guide_mp_icon: '右侧卡片表情图标', guide_mp_name: '右侧卡片名称',
+  guide_mp_desc: '右侧卡片描述（可换行）', guide_mp_btn: '右侧卡片按钮文字',
+  footer_desc1: '页脚介绍第一段', footer_desc2: '页脚声明/介绍第二段',
+  footer_copy1: '版权行文字', footer_copy2: '版权下方附加行（留空则不显示）'
+};
+for (let i = 1; i <= 4; i++) {
+  TX_LABELS['quick_' + i + '_icon'] = '快捷卡 ' + i + ' 图标（如 📦）';
+  TX_LABELS['quick_' + i + '_title'] = '快捷卡 ' + i + ' 标题';
+  TX_LABELS['quick_' + i + '_sub'] = '快捷卡 ' + i + ' 副标题说明';
+  TX_LABELS['stat_' + i + '_num'] = '统计 ' + i + ' 数字（纯数字）';
+  TX_LABELS['stat_' + i + '_unit'] = '统计 ' + i + ' 单位后缀（如 + / h）';
+  TX_LABELS['stat_' + i + '_label'] = '统计 ' + i + ' 下方说明文字';
+}
+for (let i = 1; i <= 5; i++) TX_LABELS['about_tag_' + i] = '标签 ' + i + '（留空可隐藏该标签）';
+for (let i = 1; i <= 3; i++) {
+  TX_LABELS['card_' + i + '_title'] = '风采卡 ' + i + ' 标题';
+  TX_LABELS['card_' + i + '_desc'] = '风采卡 ' + i + ' 介绍文字';
+  TX_LABELS['step_' + i + '_b'] = '第 ' + i + ' 步加粗标题';
+  TX_LABELS['step_' + i + '_t'] = '第 ' + i + ' 步后半句说明（可带逗号句号）';
+}
+for (let i = 1; i <= 6; i++) {
+  TX_LABELS['feat_' + i + '_icon'] = '功能 ' + i + ' 图标 emoji';
+  TX_LABELS['feat_' + i + '_num'] = '功能 ' + i + ' 序号（如 01）';
+  TX_LABELS['feat_' + i + '_title'] = '功能 ' + i + ' 标题';
+  TX_LABELS['feat_' + i + '_desc'] = '功能 ' + i + ' 简介';
+}
+for (let i = 1; i <= 10; i++) TX_LABELS['hero_' + i + '_eyebrow'] = '第 ' + i + ' 屏横幅英文小标';
+
+const TX_AREA_KEYS = new Set(['about_p1', 'about_p2', 'qr_desc', 'qr_1_desc', 'qr_2_desc', 'guide_mp_desc', 'footer_desc1', 'footer_desc2']);
+for (let i = 1; i <= 3; i++) TX_AREA_KEYS.add('card_' + i + '_desc');
+for (let i = 1; i <= 6; i++) TX_AREA_KEYS.add('feat_' + i + '_desc');
+
+function keysRange(prefix, n, suffixes) {
+  const out = [];
+  for (let i = 1; i <= n; i++) suffixes.forEach(function(s) { out.push(prefix + '_' + i + '_' + s); });
+  return out;
+}
+
+function textGroupSpec(group) {
+  if (group === 'brand') return { title: '站名与顶部按钮', sections: [['基础信息', ['brand_name', 'brand_sub', 'header_cta']]] };
+  if (group === 'hero_eyebrow') {
+    const k = 'hero_' + (S.cur + 1) + '_eyebrow';
+    return { title: '首屏第 ' + (S.cur + 1) + ' 屏英文小标', hint: '主标题与介绍文字请点击横幅上的「✎ 换图 / 改字」修改；切换轮播屏后再点顶部「当前屏英文小标」可改其他屏。', sections: [['当前屏英文小标', [k]]] };
+  }
+  if (group === 'quick') {
+    const secs = [];
+    for (let i = 1; i <= 4; i++) secs.push(['快捷入口 ' + i + (i === 4 ? '（志记助手小程序，点击弹二维码）' : ''), ['quick_' + i + '_icon', 'quick_' + i + '_title', 'quick_' + i + '_sub']]);
+    return { title: '四宫格快捷入口文字与图标', sections: secs };
+  }
+  if (group === 'about') return { title: '平台概览与统计数字', sections: [
+    ['标题与正文', ['about_en', 'about_title', 'about_h3', 'about_p1', 'about_p2']],
+    ['标签胶囊（留空即隐藏）', ['about_tag_1', 'about_tag_2', 'about_tag_3', 'about_tag_4', 'about_tag_5']],
+    ['右侧统计数字卡（修改后保存会自动滚动一次）', ['stat_1_num', 'stat_1_unit', 'stat_1_label', 'stat_2_num', 'stat_2_unit', 'stat_2_label', 'stat_3_num', 'stat_3_unit', 'stat_3_label', 'stat_4_num', 'stat_4_unit', 'stat_4_label']]
+  ] };
+  if (group === 'news') return { title: '动态足迹板块与新闻条目', sections: [['板块标题', ['news_en', 'news_title', 'news_hint']]] };
+  if (group === 'gallery') return { title: '平台风采三张卡片文案', sections: [
+    ['板块标题', ['gal_en', 'gal_title', 'gal_hint']],
+    ['风采卡 1（图片请点击下方按钮替换）', ['card_1_title', 'card_1_desc']],
+    ['风采卡 2', ['card_2_title', 'card_2_desc']],
+    ['风采卡 3', ['card_3_title', 'card_3_desc']]
+  ], extraButtons: [
+    { label: '保存文字并更换风采卡 1 图片/视频', slot: 'card_1' },
+    { label: '保存文字并更换风采卡 2 图片/视频', slot: 'card_2' },
+    { label: '保存文字并更换风采卡 3 图片/视频', slot: 'card_3' }
+  ] };
+  if (group === 'video') return { title: '平台视频板块文案', hint: '更换视频文件请点击页面上的「更换宣传视频」；视频滑入可视区会自动播放并尝试开声音。', sections: [['板块标题', ['vid_en', 'vid_title', 'vid_hint']]] };
+  if (group === 'features') {
+    const secs = [['板块标题', ['feat_en', 'feat_title']]];
+    for (let i = 1; i <= 6; i++) secs.push(['核心功能 ' + i, ['feat_' + i + '_icon', 'feat_' + i + '_num', 'feat_' + i + '_title', 'feat_' + i + '_desc']]);
+    return { title: '核心功能六张卡片', sections: secs };
+  }
+  if (group === 'moments') return { title: '团学影像标题与双二维码文案', hint: '照片本身的替换与图注修改请点照片右上角「✎ 换图 / 改图注」；二维码图片可点下方二维码卡上的「✎ 更换二维码图片」。', sections: [
+    ['影像板块标题', ['mom_en', 'mom_title', 'mom_hint']],
+    ['扫码区整体文案', ['qr_title', 'qr_desc']],
+    ['小程序码文案', ['qr_1_name', 'qr_1_desc']],
+    ['公众号二维码文案', ['qr_2_name', 'qr_2_desc']]
+  ] };
+  if (group === 'guide') return { title: '使用指南与小程序推荐卡', sections: [
+    ['主标题', ['guide_title']],
+    ['步骤 1', ['step_1_b', 'step_1_t']], ['步骤 2', ['step_2_b', 'step_2_t']], ['步骤 3', ['step_3_b', 'step_3_t']],
+    ['右侧志记助手推荐卡', ['guide_mp_icon', 'guide_mp_name', 'guide_mp_desc', 'guide_mp_btn']]
+  ] };
+  if (group === 'footer') return { title: '页脚介绍与版权文字', sections: [['页脚文案', ['footer_desc1', 'footer_desc2', 'footer_copy1', 'footer_copy2']]] };
+  return null;
+}
+
+function fieldInputHtml(k, labelOverride) {
+  const v = (S.siteText && S.siteText[k] !== undefined) ? S.siteText[k] : '';
+  const label = labelOverride || TX_LABELS[k] || k;
+  const wide = TX_AREA_KEYS.has(k) || label.length > 16;
+  const cls = TX_AREA_KEYS.has(k) ? 'tx-field tx-full' : ('tx-field' + (wide ? '' : ''));
+  const control = TX_AREA_KEYS.has(k)
+    ? '<textarea rows="3" data-tkey="' + k + '">' + escHtml(v) + '</textarea>'
+    : '<input type="text" data-tkey="' + k + '" value="' + escHtml(v) + '">';
+  return '<div class="' + cls + '"><label>' + escHtml(label) + '</label>' + control + '</div>';
+}
+
+function openSectionTextModal(group) {
+  if (!S.canEdit) { toast('请先登录管理员账号后再编辑宣传页'); return; }
+  const spec = textGroupSpec(group);
+  if (!spec) return;
+  S.textModalGroup = group;
+  document.getElementById('textEditTitle').textContent = '✎ ' + spec.title;
+  let html = '';
+  if (spec.hint) html += '<div style="background:#eff6ff;border:1px solid #dbeafe;color:#1e40af;font-size:12.5px;padding:10px 12px;border-radius:10px;line-height:1.6;">' + escHtml(spec.hint) + '</div>';
+  spec.sections.forEach(function(sec) {
+    html += '<div class="tx-sec-label">' + escHtml(sec[0]) + '</div><div class="tx-grid">';
+    sec[1].forEach(function(k) { html += fieldInputHtml(k); });
+    html += '</div>';
+  });
+  S.textGroupKeys = spec.sections.reduce(function(acc, s) { return acc.concat(s[1]); }, []);
+  if (group === 'news') {
+    html += '<div class="tx-sec-label" style="display:flex;justify-content:space-between;align-items:center;">动态条目（最多 8 条，第 1 条显示为大焦点卡）<button type="button" class="btn-ghost" style="padding:4px 10px;" onclick="appendNewsEditorRow()">+ 新增一条动态</button></div>';
+    html += '<div id="newsEditorRows">';
+    newsSource().forEach(function(item, idx) { html += newsEditorRowHtml(item, idx); });
+    html += '</div>';
+  }
+  if (spec.extraButtons) {
+    html += '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">';
+    spec.extraButtons.forEach(function(b) {
+      html += '<button type="button" class="btn-ghost" onclick="saveAndJumpSlot(\'' + b.slot + '\')">' + escHtml(b.label) + ' →</button>';
+    });
+    html += '</div>';
+  }
+  document.getElementById('textEditBody').innerHTML = html;
+  document.getElementById('textEditModal').style.display = 'flex';
+}
+
+function closeTextModal() {
+  document.getElementById('textEditModal').style.display = 'none';
+  S.textModalGroup = null;
+}
+
+function newsEditorRowHtml(item, idx) {
+  const it = item || {};
+  const bodyText = Array.isArray(it.ps) ? it.ps.join('\n') : (it.ps || '');
+  return '<div class="tx-news-item" data-news-row="1">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+      '<b style="font-size:13px;color:#1d4ed8;">动态 #' + (idx + 1) + '</b>' +
+      '<button type="button" class="btn-danger-lite" onclick="removeNewsEditorRow(this)">删除此条</button></div>' +
+    '<div class="tx-grid">' +
+      '<div class="tx-field"><label>日期中的「日」数字（如 18）</label><input type="text" data-nfield="day" value="' + escHtml(it.day || '01') + '"></div>' +
+      '<div class="tx-field"><label>年月（如 2026-12）</label><input type="text" data-nfield="ym" value="' + escHtml(it.ym || '2026-12') + '"></div>' +
+      '<div class="tx-field"><label>分类标签（如 平台更新）</label><input type="text" data-nfield="tag" value="' + escHtml(it.tag || '动态') + '"></div>' +
+      '<div class="tx-field"><label>显示日期文字（如 2026年12月18日）</label><input type="text" data-nfield="dateText" value="' + escHtml(it.dateText || '') + '"></div>' +
+      '<div class="tx-field tx-full"><label>动态标题</label><input type="text" data-nfield="title" value="' + escHtml(it.title || '') + '"></div>' +
+      '<div class="tx-field tx-full"><label>一句话摘要</label><input type="text" data-nfield="sub" value="' + escHtml(it.sub || '') + '"></div>' +
+      '<div class="tx-field tx-full"><label>详情正文（每段一行，点卡片看详情）</label><textarea rows="3" data-nfield="ps">' + escHtml(bodyText) + '</textarea></div>' +
+    '</div></div>';
+}
+function appendNewsEditorRow() {
+  const rows = document.querySelectorAll('#newsEditorRows [data-news-row]');
+  if (rows.length >= 8) { toast('最多保留 8 条动态，请先删除一条再新增'); return; }
+  document.getElementById('newsEditorRows').insertAdjacentHTML('beforeend', newsEditorRowHtml({}, rows.length));
+}
+function removeNewsEditorRow(btn) {
+  const rows = document.querySelectorAll('#newsEditorRows [data-news-row]');
+  if (rows.length <= 1) { toast('至少保留 1 条动态'); return; }
+  btn.closest('[data-news-row]').remove();
+}
+function collectNewsFromEditor() {
+  const list = [];
+  document.querySelectorAll('#newsEditorRows [data-news-row]').forEach(function(row) {
+    const obj = {};
+    row.querySelectorAll('[data-nfield]').forEach(function(el) {
+      const k = el.getAttribute('data-nfield');
+      obj[k] = k === 'ps' ? el.value.split('\n').map(function(s) { return s.trim(); }).filter(Boolean) : el.value.trim();
+    });
+    list.push(obj);
+  });
+  return list;
+}
+
+async function putSiteTextPayload(payload) {
+  const tok = localStorage.getItem('token') || '';
+  const r = await fetch('/api/portal/site-text', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+    body: JSON.stringify(payload)
+  });
+  const d = await r.json().catch(function() { return {}; });
+  if (!r.ok) throw new Error(d.detail || ('保存失败（' + r.status + '）'));
+  return d;
+}
+
+async function saveSectionTextModal(stayOpen, thenSlot) {
+  const group = S.textModalGroup;
+  if (!group) return false;
+  const payload = { texts: {} };
+  document.querySelectorAll('#textEditBody [data-tkey]').forEach(function(el) {
+    payload.texts[el.getAttribute('data-tkey')] = el.value;
+  });
+  if (group === 'news') payload.news = collectNewsFromEditor();
+  const saveBtn = document.getElementById('textSaveBtn');
+  saveBtn.disabled = true; saveBtn.textContent = '保存中…';
+  try {
+    const d = await putSiteTextPayload(payload);
+    S.siteText = d.texts || S.siteText;
+    if (group === 'news') S.newsList = Array.isArray(d.news) && d.news.length ? d.news : null;
+    S.siteTextReady = true;
+    applyAllSiteContent();
+    toast(d.message || '板块内容已保存');
+    if (!stayOpen) closeTextModal();
+    else if (group === 'news') openSectionTextModal('news');
+    if (thenSlot) { closeTextModal(); openEditModal(thenSlot); }
+    return true;
+  } catch (e) {
+    toast(e.message || '保存失败，请检查输入');
+    return false;
+  } finally {
+    saveBtn.disabled = false; saveBtn.textContent = '保存并生效';
+  }
+}
+
+function saveAndJumpSlot(slot) { saveSectionTextModal(true, slot); }
+
+async function resetSectionText() {
+  const group = S.textModalGroup;
+  const spec = textGroupSpec(group);
+  if (!spec) return;
+  if (!confirm('确定把「' + spec.title + '」恢复为默认文案吗？本板块自定义文字将被清除（已上传的图片不受影响）。')) return;
+  const allKeys = spec.sections.reduce(function(acc, s) { return acc.concat(s[1]); }, []);
+  const tok = localStorage.getItem('token') || '';
+  try {
+    const r = await fetch('/api/portal/site-text/reset', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+      body: JSON.stringify({ keys: allKeys, reset_news: group === 'news' })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || '恢复失败');
+    S.siteText = d.texts || S.siteText;
+    if (group === 'news') S.newsList = null;
+    S.siteTextReady = true;
+    applyAllSiteContent();
+    openSectionTextModal(group);
+    toast('已恢复本板块默认内容');
+  } catch (e) { toast(e.message || '恢复失败'); }
+}
+
+// ===== 视频滑入自动播放（优先有声；浏览器限制时静音自动播 + 一键开声） =====
+const VAuto = { obs: null, el: null, visible: false, hintShown: false };
+
+function updateSoundFab() {
+  const v = VAuto.el || document.getElementById('mainPortalVideo');
+  const b = document.getElementById('vSoundFab');
+  if (!v || !b) return;
+  b.style.display = 'inline-flex';
+  if (v.paused) { b.textContent = '▶ 点击播放（有声）'; b.classList.add('pulse'); }
+  else if (v.muted) { b.textContent = '开启声音（当前静音）'; b.classList.add('pulse'); }
+  else { b.textContent = '有声播放中 · 点击静音'; b.classList.remove('pulse'); }
+}
+
+async function tryAutoPlayMainVideo() {
+  const v = VAuto.el || document.getElementById('mainPortalVideo');
+  if (!v || !v.isConnected) return;
+  if (S.videoUserPaused) { updateSoundFab(); return; }
+  if (!v.paused) { updateSoundFab(); return; }
+  // 第一次尝试：带声音自动播放（若浏览器策略允许则直接有声）
+  try {
+    v.muted = false;
+    v.volume = 1;
+    await v.play();
+    updateSoundFab();
+    return;
+  } catch (err) {}
+  // 第二次尝试：浏览器拦截带声自动播放时，静音先播并提示一键开声音
+  try {
+    v.muted = true;
+    await v.play();
+    updateSoundFab();
+    if (!VAuto.hintShown) {
+      VAuto.hintShown = true;
+      toast('视频已自动播放；浏览器限制网页自动出声，点视频右下角「开启声音」即可有声观看');
+    }
+  } catch (err2) {
+    updateSoundFab();
+  }
+}
+
+async function toggleMainVideoSound() {
+  const v = VAuto.el || document.getElementById('mainPortalVideo');
+  if (!v) return;
+  S.videoUserPaused = false;
+  if (v.paused) {
+    v.muted = false;
+    try { await v.play(); } catch (e) { toast('请点击视频左下角播放键开始播放'); }
+  } else if (v.muted) {
+    v.muted = false;
+    try { await v.play(); } catch (e) {}
+  } else {
+    v.muted = true;
+  }
+  updateSoundFab();
+}
+
+function setupMainVideoAutoplay() {
+  if (VAuto.obs) { VAuto.obs.disconnect(); VAuto.obs = null; }
+  const v = document.getElementById('mainPortalVideo');
+  VAuto.el = v || null;
+  if (!v) return;
+  v.addEventListener('volumechange', updateSoundFab);
+  v.addEventListener('ended', updateSoundFab);
+  v.addEventListener('play', function() { updateSoundFab(); });
+  v.addEventListener('pause', function() {
+    if (v._internalPause) { v._internalPause = false; updateSoundFab(); return; }
+    if (!v.ended) S.videoUserPaused = true;
+    updateSoundFab();
+  });
+  // 用户与页面交互过后，浏览器通常放宽自动播放限制
+  document.addEventListener('pointerdown', function unlockAudio() {
+    document.removeEventListener('pointerdown', unlockAudio);
+    if (v.isConnected && VAuto.visible && v.paused && !S.videoUserPaused) tryAutoPlayMainVideo();
+  }, { once: true });
+  if ('IntersectionObserver' in window) {
+    VAuto.obs = new IntersectionObserver(function(entries) {
+      const en = entries[0];
+      VAuto.visible = en.intersectionRatio >= 0.45;
+      if (VAuto.visible) {
+        tryAutoPlayMainVideo();
+      } else if (en.intersectionRatio < 0.15 && !v.paused) {
+        if (!v._internalPause) { v._internalPause = true; v.pause(); }
+      }
+    }, { threshold: [0, 0.15, 0.45, 0.7] });
+    VAuto.obs.observe(v);
+  }
+  const r = v.getBoundingClientRect();
+  if (r.top < window.innerHeight && r.bottom > 0) { VAuto.visible = true; setTimeout(tryAutoPlayMainVideo, 300); }
+}
+
+initSectionEditButtons();
+loadSiteText();
 renderNews();
+
 initOdometers();
 loadMedia();
 </script>
