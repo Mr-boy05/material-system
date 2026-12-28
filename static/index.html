@@ -589,6 +589,16 @@
         .emp-progress > div { height:100%; width:0; background:linear-gradient(90deg,#667eea,#4f46e5); transition:width .2s; }
         .emp-pager { display:flex; justify-content:space-between; align-items:center; margin-top:14px; color:#64748b; font-size:13px; }
 
+
+        /* ===== v3.49.0 人员管理组合筛选分类面板 ===== */
+        .uc-filter-panel { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+        .uc-filter-top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+        .uc-filter-top input { flex:1; min-width:240px; padding:9px 12px; border:1px solid #d8dee9; border-radius:8px; font-size:13.5px; background:#fff; }
+        .uc-filter-grid { display:grid; grid-template-columns:repeat(6,minmax(120px,1fr)); gap:10px; }
+        .uc-filter-grid select { width:100%; padding:8px 10px; border:1px solid #d8dee9; border-radius:8px; font-size:13px; background:#fff; color:#334155; }
+        .uc-filter-btn { padding:9px 14px; border:1px solid #cbd5e1; background:#fff; color:#475569; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; white-space:nowrap; }
+        @media (max-width:1100px) { .uc-filter-grid { grid-template-columns:repeat(3,1fr); } }
+        @media (max-width:600px) { .uc-filter-grid { grid-template-columns:repeat(2,1fr); } }
 </style>
 <style>
         /* ===== v3.45.0 紧凑通讯录 + 教师字段样式 ===== */
@@ -937,6 +947,21 @@
                         <button class="btn btn-primary" onclick="openUserModal()">+ 新增用户</button>
                         <button class="btn" style="background:#f3e5f5;color:#7b1fa2;" onclick="openCohortManager()">🎓 管理届别</button>
                         <button class="btn" id="btnTeacherPinyinReset" style="display:none;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-weight:600;" onclick="openTeacherPinyinReset()">🔤 教师账号初始化全拼</button>
+                    </div>
+                </div>
+                <div class="uc-filter-panel" id="userCategoryFilters">
+                    <div class="uc-filter-top">
+                        <input type="text" id="ufKeyword" placeholder="🔍 搜索姓名、账号、手机号、邮箱、专业或班级关键词…" oninput="onUserCatFilterChange()">
+                        <button type="button" class="uc-filter-btn" onclick="resetUserCatFilters()">重置分类筛选</button>
+                        <span style="font-size:12px;color:#64748b;">支持按职位 / 学院 / 年级 / 专业 / 任职部门 / 状态组合筛选</span>
+                    </div>
+                    <div class="uc-filter-grid">
+                        <select id="ufPosition" onchange="onUserCatFilterChange()"><option value="">全部职位（学生/教师）</option><option value="学生">学生</option><option value="教师">教师</option></select>
+                        <select id="ufCollege" onchange="onUserCatFilterChange()"><option value="">全部学院</option></select>
+                        <select id="ufGrade" onchange="onUserCatFilterChange()"><option value="">全部年级（XX级）</option></select>
+                        <select id="ufMajor" onchange="onUserCatFilterChange()"><option value="">全部专业</option></select>
+                        <select id="ufDept" onchange="onUserCatFilterChange()"><option value="">全部任职部门（含“无”）</option></select>
+                        <select id="ufStatus" onchange="onUserCatFilterChange()"><option value="">全部账号状态</option><option value="approved">正常</option><option value="pending">待审核</option><option value="rejected">已拒绝</option><option value="disabled">已禁用</option></select>
                     </div>
                 </div>
                 <div class="user-filter-bar" id="userFilterBar" style="display:none;">
@@ -1704,11 +1729,18 @@
             <div class="form-group"><label>真实姓名</label><input type="text" id="editRealName" placeholder="不填则与用户名相同"></div>
             <div class="form-group"><label>部门</label><select id="editDepartment" onchange="onEditDeptChange()"><option value="">请选择部门</option><option value="办公室">办公室</option><option value="学习部">学习部</option><option value="体育部">体育部</option><option value="文娱部">文娱部</option><option value="志工部">志工部</option><option value="宣传部">宣传部</option><option value="马列部">马列部</option><option value="组织部">组织部</option><option value="权益部">权益部</option><option value="社团部">社团部</option><option value="主席团">主席团</option><option value="副书记">副书记</option><option value="教师">教师</option></select></div>
             <div class="form-group" id="editCohortGroup"><label>届别</label><select id="editCohort"><option value="">请选择届别</option></select></div>
-            <div class="form-group" id="editCollegeGroup" style="display:none;">
-                <label>学院归属</label>
-                <input type="text" id="editCollege" value="重庆超大城市数字化治理学院（城治学院）" readonly style="background:#f1f5f9;color:#0f766e;font-weight:600;">
-                <div style="font-size:12px;color:#64748b;margin-top:5px;">教师不设届别，统一归属城治学院；保存后即可上报就业材料。</div>
+            <div class="form-group">
+                <label>职位（身份）</label>
+                <select id="editPosition" onchange="onEditPositionChange()"><option value="">未指定</option><option value="学生">学生</option><option value="教师">教师</option></select>
             </div>
+            <div class="form-group" id="editCollegeGroup">
+                <label>学院归属</label>
+                <input type="text" id="editCollege" value="重庆超大城市数字化治理学院" placeholder="填全称：重庆超大城市数字化治理学院自动简称为城治学院">
+                <div style="font-size:12px;color:#64748b;margin-top:5px;">填「重庆超大城市数字化治理学院」自动保存为简称「城治学院」。</div>
+            </div>
+            <div class="form-group"><label>年级（两位数字，如 24）</label><input type="text" id="editGrade" maxlength="2" placeholder="选填，24 表示24级"></div>
+            <div class="form-group"><label>班号（数字 0~9，如 1）</label><input type="text" id="editClassNum" maxlength="2" placeholder="选填，纯数字"></div>
+            <div class="form-group"><label>专业（全称）</label><input type="text" id="editMajor" placeholder="如：大数据管理与应用"></div>
             <div class="form-group"><label>电话</label><input type="tel" id="editPhone" placeholder="请输入电话号码"></div>
             <div class="form-group"><label>邮箱</label><input type="email" id="editEmail" placeholder="用于忘记密码找回"></div>
             <div class="form-group"><label>角色</label><select id="editRole"><option value="user">普通用户</option><option value="admin">管理员</option></select></div>
@@ -3488,6 +3520,55 @@
         let allUsers = [];
         let allCohorts = [];
         let userFilter = { type: 'all' };  // all / role(admin|user) / deptList / dept(部门名) / cohortList / cohort(届别名)
+        let userCatFilter = { keyword:'', position:'', college:'', grade:'', major:'', dept:'', status:'' };
+        function userCollegeVal(u) { return (u.college_display || u.college || '').trim(); }
+        function onUserCatFilterChange() {
+            userCatFilter = {
+                keyword: (document.getElementById('ufKeyword').value || '').trim().toLowerCase(),
+                position: document.getElementById('ufPosition').value,
+                college: document.getElementById('ufCollege').value,
+                grade: document.getElementById('ufGrade').value,
+                major: document.getElementById('ufMajor').value,
+                dept: document.getElementById('ufDept').value,
+                status: document.getElementById('ufStatus').value
+            };
+            renderUsers();
+        }
+        function resetUserCatFilters() {
+            ['ufKeyword','ufPosition','ufCollege','ufGrade','ufMajor','ufDept','ufStatus'].forEach(id => { document.getElementById(id).value = ''; });
+            onUserCatFilterChange();
+        }
+        function _fillSelOpts(id, vals, fmt) {
+            const sel = document.getElementById(id);
+            const cur = userCatFilter[id.replace('uf','').toLowerCase()] || '';
+            const first = sel.options[0] ? sel.options[0].outerHTML : '';
+            sel.innerHTML = first + vals.map(v => '<option value="' + esc(String(v)) + '">' + esc(fmt ? fmt(v) : String(v)) + '</option>').join('');
+            sel.value = cur;
+        }
+        function syncUserCatOptions() {
+            const uniq = fn => Array.from(new Set(allUsers.map(fn).filter(v => v !== '' && v !== null && v !== undefined))).sort((a,b)=>String(a).localeCompare(String(b),'zh-CN'));
+            _fillSelOpts('ufCollege', uniq(u => userCollegeVal(u)));
+            const grades = uniq(u => u.grade).sort();
+            _fillSelOpts('ufGrade', grades, g => g + '级');
+            _fillSelOpts('ufMajor', uniq(u => u.major || ''));
+            _fillSelOpts('ufDept', Array.from(new Set(allUsers.map(u => u.department || '无'))).sort((a,b)=>a.localeCompare(b,'zh-CN')));
+        }
+        function filterUserCat(arr) {
+            const f = userCatFilter;
+            return arr.filter(u => {
+                if (f.position && (u.position || '') !== f.position) return false;
+                if (f.college && userCollegeVal(u) !== f.college) return false;
+                if (f.grade && (u.grade || '') !== f.grade) return false;
+                if (f.major && (u.major || '') !== f.major) return false;
+                if (f.dept && (u.department || '无') !== f.dept) return false;
+                if (f.status && (u.status || 'approved') !== f.status) return false;
+                if (f.keyword) {
+                    const txt = [u.real_name, u.username, u.phone, u.email, u.major, u.grade, u.class_num, u.department, u.position, userCollegeVal(u)].map(v => String(v || '').toLowerCase()).join(' ');
+                    if (!f.keyword.split(/\s+/).every(k => txt.indexOf(k) >= 0)) return false;
+                }
+                return true;
+            });
+        }
         let userAdminTab = 'contact';      // contact=通讯录 / admin=用户管理
         let contactCohort = 'all';         // 通讯录届别过滤 all/届别/未设置届别
         let contactQuery = '';             // 通讯录搜索词
@@ -3516,7 +3597,9 @@
                 <div class="info">
                     <div class="name">${u.real_name || u.username}</div>
                     <div class="acc">@${u.username}${u.phone ? ' · ' + esc(u.phone) : ''}${u.email ? ' · ' + esc(u.email) : ''}</div>
-                    ${isT ? '<div class="acc" style="color:#0f766e;font-weight:600;">🏫 城治学院（教师不设届别）</div>' : (u.cohort ? `<div class="acc" style="color:#7b1fa2;font-weight:600;">🎓 ${esc(u.cohort)}</div>` : '')}
+                    <div class="acc" style="color:#334155;">职位：${esc(u.position || '未标注')} · 学院：${esc(userCollegeVal(u) || '未填写')}</div>
+                    ${u.class_text ? `<div class="acc" style="color:#1d4ed8;font-weight:600;">📚 班级：${esc(u.class_text)}</div>` : ''}
+                    ${isT ? '<div class="acc" style="color:#0f766e;font-weight:600;">🏫 教师岗位（部门归属以任职部门列为准）</div>' : (u.cohort ? `<div class="acc" style="color:#7b1fa2;font-weight:600;">🎓 届别：${esc(u.cohort)}</div>` : '')}
                 </div>
                 <div class="tags">
                     <span style="background:${roleColor};color:#fff;">${roleText}</span>
@@ -3687,7 +3770,7 @@
             const q = contactQuery.trim().toLowerCase();
             if (q) {
                 users = users.filter(u=>{
-                    return [u.real_name||'', u.username||'', u.department||'', u.phone||''].some(v=>v.toLowerCase().includes(q));
+                    return [u.real_name||'', u.username||'', u.department||'', u.phone||'', u.college||'', u.college_display||'', u.major||'', u.grade||''].some(v=>String(v||'').toLowerCase().includes(q));
                 });
             }
             document.getElementById('contactCount').textContent = '共 ' + users.length + ' 位成员';
@@ -3739,6 +3822,7 @@
             .then(res=>res.json())
             .then(data=>{
                 allUsers = data;
+                syncUserCatOptions();
                 renderUsers();
                 renderContacts();
                 if (document.getElementById('classAdminView') && document.getElementById('classAdminView').style.display !== 'none') loadClassAdmins();
@@ -3767,15 +3851,17 @@
         }
 
         function renderUsers() {
-            const sysUsers = allUsers.filter(u=>u.role!=='class_admin');
+            const allSysUsers = allUsers.filter(u=>u.role!=='class_admin');
+            const sysUsers = filterUserCat(allSysUsers);
+            const catOn = !!(userCatFilter.keyword || userCatFilter.position || userCatFilter.college || userCatFilter.grade || userCatFilter.major || userCatFilter.dept || userCatFilter.status);
             const list = document.getElementById('userList');
-            document.getElementById('userCount').textContent = '共 ' + sysUsers.length + ' 人';
-            // 全局统计
-            const adminCount = sysUsers.filter(u=>u.role==='admin').length;
-            const normalCount = sysUsers.length - adminCount;
-            const depts = new Set(sysUsers.map(u=>u.department).filter(d=>d));
-            const cohortsSet = new Set(sysUsers.map(u=>u.cohort).filter(c=>c));
-            document.getElementById('statTotalUsers').textContent = sysUsers.length;
+            document.getElementById('userCount').textContent = catOn ? ('筛选出 ' + sysUsers.length + ' 人（共 ' + allSysUsers.length + ' 人）') : ('共 ' + sysUsers.length + ' 人');
+            // 全局统计（统计卡始终反映总体规模）
+            const adminCount = allSysUsers.filter(u=>u.role==='admin').length;
+            const normalCount = allSysUsers.length - adminCount;
+            const depts = new Set(allSysUsers.map(u=>u.department).filter(d=>d));
+            const cohortsSet = new Set(allSysUsers.map(u=>u.cohort).filter(c=>c));
+            document.getElementById('statTotalUsers').textContent = allSysUsers.length;
             document.getElementById('statAdminUsers').textContent = adminCount;
             document.getElementById('statNormalUsers').textContent = normalCount;
             document.getElementById('statDeptCount').textContent = depts.size;
@@ -3865,7 +3951,7 @@
             // 按部门分组（横向排版：每部门一列）
             const groups = {};
             users.forEach(u => {
-                const d = u.department || '未设置部门';
+                const d = u.department || '无';
                 (groups[d] = groups[d] || []).push(u);
             });
             const deptNames = Object.keys(groups).sort();
@@ -3875,7 +3961,7 @@
             deptNames.forEach((d, di) => {
                 const c = deptColors[di % deptColors.length];
                 html += `<div class="dept-col">`;
-                html += `<div class="dept-col-head" style="background:linear-gradient(90deg, ${c}1a, ${c}05);"><span style="width:10px;height:10px;border-radius:3px;background:${c};box-shadow:0 0 8px ${c}88;flex-shrink:0;"></span>${esc(d)}<span class="cnt">${groups[d].length} 人</span></div>`;
+                html += `<div class="dept-col-head" style="background:linear-gradient(90deg, ${c}1a, ${c}05);"><span style="width:10px;height:10px;border-radius:3px;background:${c};box-shadow:0 0 8px ${c}88;flex-shrink:0;"></span>${d === '无' ? '无任职（部门：无）' : esc(d)}<span class="cnt">${groups[d].length} 人</span></div>`;
                 html += `<div class="dept-members">` + groups[d].map(userRow).join('') + `</div>`;
                 html += `</div>`;
             });
@@ -3910,7 +3996,13 @@
                         </div>
                     </div>
                     <div style="background:#fafafa;padding:15px;border-radius:10px;font-size:14px;color:#666;line-height:2;">
-                        ${isT ? '<div>🏛️ 身份 / 部门：教师</div><div style="color:#0f766e;font-weight:600;">🏫 学院归属：重庆超大城市数字化治理学院（城治学院）</div>' : `${u.department ? `<div>🏛️ 部门：${esc(u.department)}</div>` : '<div>🏛️ 部门：未设置</div>'}${u.cohort ? `<div>🎓 届别：${esc(u.cohort)}</div>` : '<div>🎓 届别：未设置</div>'}`}
+                        <div>🪪 职位（身份）：${esc(u.position || (isT ? '教师' : '未标注'))}</div>
+                        <div>🏛️ 任职部门：${esc(u.department || '无')}</div>
+                        <div style="color:#0f766e;font-weight:600;">🏫 学院归属：${esc(userCollegeVal(u) || '未填写')}</div>
+                        ${u.grade ? `<div>🎚️ 年级：${esc(u.grade)}级</div>` : ''}
+                        ${u.major ? `<div>📖 专业：${esc(u.major)}</div>` : ''}
+                        ${u.class_text ? `<div style="color:#1d4ed8;font-weight:600;">📚 班级：${esc(u.class_text)}</div>` : ''}
+                        ${u.cohort ? `<div>🎓 届别：${esc(u.cohort)}</div>` : ''}
                         ${u.phone ? `<div>📱 电话：${u.phone}</div>` : '<div>📱 电话：未设置</div>'}
                         ${u.email ? `<div>📧 邮箱：${u.email}</div>` : '<div>📧 邮箱：未设置</div>'}
                         <div>📅 注册时间：${new Date(u.created_at).toLocaleString('zh-CN')}</div>
@@ -5039,7 +5131,11 @@
             document.getElementById('editUsername').readOnly = false;
             document.getElementById('editRealName').value = '';
             document.getElementById('editDepartment').value = '';
-            document.getElementById('editCollege').value = TEACHER_COLLEGE_FULL_JS + '（' + TEACHER_COLLEGE_SHORT_JS + '）';
+            document.getElementById('editPosition').value = '';
+            document.getElementById('editCollege').value = TEACHER_COLLEGE_FULL_JS;
+            document.getElementById('editGrade').value = '';
+            document.getElementById('editMajor').value = '';
+            document.getElementById('editClassNum').value = '';
             onEditDeptChange();
             loadCohorts('editCohort');
             document.getElementById('editPhone').value = '';
@@ -5062,7 +5158,11 @@
                 document.getElementById('editUsername').readOnly = true;
                 document.getElementById('editRealName').value = u.real_name || '';
                 document.getElementById('editDepartment').value = isTeacherDept(u.department) ? '教师' : (u.department || '');
-                document.getElementById('editCollege').value = TEACHER_COLLEGE_FULL_JS + '（' + TEACHER_COLLEGE_SHORT_JS + '）';
+                document.getElementById('editPosition').value = u.position || '';
+                document.getElementById('editCollege').value = userCollegeVal(u) || TEACHER_COLLEGE_FULL_JS;
+                document.getElementById('editGrade').value = u.grade || '';
+                document.getElementById('editMajor').value = u.major || '';
+                document.getElementById('editClassNum').value = u.class_num || '';
                 onEditDeptChange();
                 loadCohorts('editCohort').then(()=>{ document.getElementById('editCohort').value = u.cohort || ''; });
                 document.getElementById('editPhone').value = u.phone || '';
@@ -5081,9 +5181,12 @@
         function onEditDeptChange() {
             const isT = document.getElementById('editDepartment').value === '教师';
             document.getElementById('editCohortGroup').style.display = isT ? 'none' : '';
-            document.getElementById('editCollegeGroup').style.display = isT ? '' : 'none';
-            if (isT) document.getElementById('editCohort').value = '';
+            document.getElementById('editCollegeGroup').style.display = '';
+            document.getElementById('editCollege').readOnly = isT;
+            document.getElementById('editCollege').style.background = isT ? '#f1f5f9' : '#fff';
+            if (isT) { document.getElementById('editCohort').value = ''; document.getElementById('editCollege').value = TEACHER_COLLEGE_FULL_JS; }
         }
+        function onEditPositionChange() { }
         function onProfileDeptChange() {
             const isT = document.getElementById('profileDepartment').value === '教师';
             document.getElementById('profileCollegeGroup').style.display = isT ? '' : 'none';
@@ -5190,7 +5293,11 @@
             const department = document.getElementById('editDepartment').value.trim();
             const isTeacher = department === '教师';
             const cohort = isTeacher ? '' : document.getElementById('editCohort').value.trim();
-            const college = isTeacher ? TEACHER_COLLEGE_FULL_JS : '';
+            const college = document.getElementById('editCollege').value.trim();
+            const position = document.getElementById('editPosition').value.trim();
+            const grade = document.getElementById('editGrade').value.trim();
+            const major = document.getElementById('editMajor').value.trim();
+            const class_num = document.getElementById('editClassNum').value.trim();
             const phone = document.getElementById('editPhone').value.trim();
             const email = document.getElementById('editEmail').value.trim();
             const role = document.getElementById('editRole').value;
@@ -5205,7 +5312,7 @@
             }
 
             if (id) {
-                const body = { real_name, department, cohort, college, phone, email, role };
+                const body = { real_name, department, cohort, college, phone, email, role, position, grade, major, class_num };
                 if (password) body.password = password;
                 fetch('/api/users/'+id, { method:'PUT', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify(body) })
                 .then(res=>res.json().then(d=>({ok:res.ok,data:d})))
@@ -5214,7 +5321,7 @@
                     else { errEl.textContent = data.detail||'保存失败'; errEl.style.display='block'; }
                 });
             } else {
-                fetch('/api/users', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify({username, password:password||'123456', real_name, department, cohort, college, phone, email, role}) })
+                fetch('/api/users', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body:JSON.stringify({username, password:password||'123456', real_name, department, cohort, college, phone, email, role, position, grade, major, class_num}) })
                 .then(res=>res.json().then(d=>({ok:res.ok,data:d})))
                 .then(({ok,data})=>{
                     if (ok) { showToast('用户创建成功，账号：' + (data.username || username) + '，初始密码：' + (data.password || password || '123456')); closeUserModal(); loadUsers(); }
@@ -7040,7 +7147,7 @@ function renderContacts() {
         var deptTxt = isCA ? '学委' : (isT ? '教师' : (contactDeptNorm(u) || '未分配部门'));
         var affHtml = isT
             ? '<span class="ct-tag ct-tag-school" title="重庆超大城市数字化治理学院（城治学院）">城治学院</span>'
-            : (u.cohort ? '<span class="ct-tag">' + esc(u.cohort) + '</span>' : '<span class="ct-muted">未设届别</span>');
+            : (u.cohort ? '<span class="ct-tag">' + esc(u.cohort) + '</span>' : (u.grade ? '<span class="ct-tag">' + esc(u.grade) + '级' + (u.major ? ' · ' + esc(u.major) : '') + '</span>' : (u.college_display ? '<span class="ct-tag ct-tag-school">' + esc(u.college_display) + '</span>' : '<span class="ct-muted">未设届别</span>')));
         var contactHtml = u.phone
             ? '<span class="ct-phone">' + esc(u.phone) + '</span><button class="ct-copy" title="复制手机号" onclick="contactCopyPhone(event,\'' + escJs(u.phone) + '\')">复制</button>'
             : (u.email ? '<span class="ct-phone" style="font-size:11.5px;">' + esc(u.email) + '</span>' : '<span class="ct-muted">未填电话</span>');

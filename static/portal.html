@@ -501,6 +501,30 @@ body.portal-browse-mode .sec-edit-btn {
   border: 1px solid rgba(255,255,255,.92); box-shadow: 0 12px 32px rgba(15,38,80,.18), inset 0 1px 0 #fff;
 }
 
+
+/* ===== v3.49.0 首页低功耗减负：保留静态沉浸光感与液态玻璃，关闭持续动画 ===== */
+body { background-image: linear-gradient(135deg,#f4f8ff 0%,#f6f2ff 38%,#effbf5 72%,#fff8f1 100%) !important; background-size: 100% 100% !important; animation: none !important; }
+.bg-mesh { background:
+  radial-gradient(42% 34% at 10% 22%, rgba(147,197,253,.34), rgba(147,197,253,0) 72%),
+  radial-gradient(38% 32% at 90% 34%, rgba(196,181,253,.28), rgba(196,181,253,0) 72%),
+  radial-gradient(46% 34% at 45% 92%, rgba(110,231,183,.24), rgba(110,231,183,0) 72%),
+  radial-gradient(28% 24% at 76% 10%, rgba(253,186,116,.16), rgba(253,186,116,0) 72%) !important; }
+.bg-mesh .orb { display: none !important; animation: none !important; filter: none !important; will-change: auto !important; }
+#heroFxCanvas { display: none !important; }
+.hero-slide.active .hs-media img { animation: none !important; transform: none !important; }
+.hero-shade { background: radial-gradient(52% 78% at 74% 26%, rgba(56,189,248,.2), rgba(56,189,248,0) 70%), linear-gradient(90deg, rgba(4,16,45,.76) 0%, rgba(8,28,70,.48) 44%, rgba(8,28,70,.1) 80%) !important; }
+.v-sound-fab { animation: none !important; }
+.about-card, .stats-card, .news-feature, .news-row, .g-card, .video-box, .feat-card, .m-card, .qr-band, .quick-grid { backdrop-filter: blur(16px) saturate(150%) !important; -webkit-backdrop-filter: blur(16px) saturate(150%) !important; }
+body > header.site-header { backdrop-filter: blur(16px) saturate(160%) !important; -webkit-backdrop-filter: blur(16px) saturate(160%) !important; }
+.btn-register-top { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-size: 13.5px; font-weight: 600; white-space: nowrap; text-decoration: none; flex-shrink: 0; transition: background .15s; }
+.btn-register-top:hover { background: #dbeafe; }
+.btn-register-top .reg-short { display: none; }
+@media (max-width: 640px) {
+  .btn-register-top { padding: 7px 10px; font-size: 12.5px; }
+  .btn-register-top .reg-full { display: none; }
+  .btn-register-top .reg-short { display: inline; }
+}
+
 </style>
 </head>
 <body id="top">
@@ -536,6 +560,7 @@ body.portal-browse-mode .sec-edit-btn {
     </nav>
     <span class="login-pill" id="loginPill" style="display:none;">已登录 · 点击素材可换图</span>
     <button class="btn-logout-top" id="portalLogoutBtn" type="button" style="display:none;" onclick="portalLogout()" title="退出当前账号或切换为其他账号登录"><span class="logout-full">退出 / 切换账号</span><span class="logout-short">退出</span></button>
+    <a class="btn-register-top" href="/login?register=1" title="新用户自助注册"><span class="reg-full">新用户注册</span><span class="reg-short">注册</span></a>
     <button class="btn-space" id="enterSpaceBtn" onclick="goSpace()">进入个人空间 <span>→</span></button>
   </div>
 </header>
@@ -700,17 +725,17 @@ body.portal-browse-mode .sec-edit-btn {
 
 <div class="quick-wrap">
   <div class="quick-grid">
-    <div class="quick-item" onclick="goSpace()">
-      <div class="q-icon">📦</div>
-      <div><div class="q-title">物资管理 <span class="arr">进入 →</span></div><div class="q-sub">入库借用归还 · 库存预警 · 台账导表</div></div>
+    <div class="quick-item" onclick="window.location.href='/public/skills'">
+      <div class="q-icon">📚</div>
+      <div><div class="q-title">技能文档 <span class="arr">查看 →</span></div><div class="q-sub">公共资料库 · 分类查找下载 · 无需登录</div></div>
     </div>
-    <div class="quick-item" onclick="goSpace()">
-      <div class="q-icon">✅</div>
-      <div><div class="q-title">考勤与早自习 <span class="arr">进入 →</span></div><div class="q-sub">扫码签到 · 早自习检查 · 数据统计</div></div>
+    <div class="quick-item" onclick="window.location.href='/public/tools'">
+      <div class="q-icon">🧰</div>
+      <div><div class="q-title">小工具 <span class="arr">进入 →</span></div><div class="q-sub">实用工具与常用网站 · 免登录即点即用</div></div>
     </div>
-    <div class="quick-item" onclick="goSpace()">
-      <div class="q-icon">🗂️</div>
-      <div><div class="q-title">就业材料服务 <span class="arr">进入 →</span></div><div class="q-sub">材料在线上报 · 规范审核 · 云端归档</div></div>
+    <div class="quick-item" onclick="window.location.href='/public/zhiji'">
+      <div class="q-icon">📱</div>
+      <div><div class="q-title">志记助手 <span class="arr">了解 →</span></div><div class="q-sub">小程序功能与使用指南 · 免登录了解</div></div>
     </div>
     <div class="quick-item" onclick="openQrPopup('mini')" style="cursor:pointer;">
       <div class="q-icon">📱</div>
@@ -1732,7 +1757,7 @@ dzEl.addEventListener('drop', function(e) {
 });
 
 // ===== 彩票摇号式数字滚动（上滑/下滑每次进入可视区均触发） =====
-const ODO_REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ODO_REDUCED = true; // 首页减负模式：数字直接静态显示，关闭摇号滚轮与高耗动画
 let odoObserver = null;
 
 function odoCellH(reel) {
@@ -1741,6 +1766,7 @@ function odoCellH(reel) {
 }
 
 function buildOdoElement(el) {
+  if (ODO_REDUCED) return;
   if (!el || el.dataset.odoInit === '1') return;
   const textNode = Array.from(el.childNodes).find(function(n) { return n.nodeType === 3 && /\d/.test(n.textContent); });
   if (!textNode) return;
@@ -1847,6 +1873,7 @@ document.querySelectorAll('.stats-card').forEach(function(card) {
 // ===== 首屏高级流动光影背景画布 =====
 (function initHeroFx() {
   const cv = document.getElementById('heroFxCanvas');
+  if (ODO_REDUCED) { if (cv) cv.style.display = 'none'; return; }
   const hero = document.getElementById('heroBox');
   if (!cv || !hero) return;
   const ctx = cv.getContext('2d');
@@ -2103,7 +2130,7 @@ function applyAllSiteContent() {
     if (iconEl) iconEl.textContent = t('quick_' + i + '_icon', iconEl.textContent);
     if (titleEl) {
       const arr = titleEl.querySelector('.arr');
-      const arrHtml = arr ? arr.outerHTML : '<span class="arr">' + (i === 4 ? '扫码' : '进入') + ' →</span>';
+      const arrHtml = arr ? arr.outerHTML : '<span class="arr">' + (i === 4 ? '扫码' : (i === 1 ? '查看' : (i === 3 ? '了解' : '进入'))) + ' →</span>';
       titleEl.innerHTML = escHtml(t('quick_' + i + '_title', titleEl.textContent)) + ' ' + arrHtml;
     }
     if (subEl) subEl.textContent = t('quick_' + i + '_sub', subEl.textContent);

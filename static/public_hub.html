@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公共服务中心 · 城治数字空间</title>
+<link rel="icon" href="/static/favicon.png" type="image/png">
+<style>
+:root { --blue:#2563eb; --blue-d:#1d4ed8; --text:#0f172a; --muted:#64748b; --line:rgba(148,163,184,.22); }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--text); background:#f5f8ff; min-height:100vh; }
+.bg-ambient { position:fixed; inset:0; z-index:0; pointer-events:none; background:
+  radial-gradient(38% 32% at 12% 18%, rgba(147,197,253,.34), rgba(147,197,253,0) 70%),
+  radial-gradient(34% 30% at 88% 24%, rgba(196,181,253,.28), rgba(196,181,253,0) 70%),
+  radial-gradient(42% 34% at 50% 92%, rgba(110,231,183,.24), rgba(110,231,183,0) 70%),
+  linear-gradient(135deg,#f4f8ff 0%,#f7f4ff 45%,#f0fbf6 100%); }
+.glass { background:rgba(255,255,255,.66); border:1px solid rgba(255,255,255,.88); box-shadow:0 16px 40px rgba(30,58,120,.08), inset 0 1px 0 rgba(255,255,255,.95); backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%); }
+a { text-decoration:none; }
+.topbar { position:sticky; top:0; z-index:50; background:rgba(255,255,255,.78); backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%); border-bottom:1px solid rgba(226,232,240,.85); }
+.top-in { max-width:1200px; margin:0 auto; padding:13px 24px; display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
+.brand { display:flex; align-items:center; gap:10px; color:var(--text); font-weight:800; font-size:18px; letter-spacing:.5px; }
+.brand img { width:34px; height:34px; border-radius:9px; object-fit:contain; }
+.brand small { display:block; font-size:11px; font-weight:600; color:var(--blue); letter-spacing:1.5px; margin-top:2px; }
+.nav { display:flex; gap:6px; background:rgba(241,245,249,.85); padding:4px; border-radius:12px; border:1px solid rgba(226,232,240,.9); }
+.nav a { padding:8px 18px; border-radius:9px; font-size:14px; font-weight:600; color:#475569; transition:background .15s,color .15s; cursor:pointer; }
+.nav a.active { background:#fff; color:var(--blue-d); box-shadow:0 3px 10px rgba(37,99,235,.12); }
+.top-actions { margin-left:auto; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 16px; border-radius:10px; font-size:13.5px; font-weight:600; cursor:pointer; border:1px solid transparent; transition:transform .12s,box-shadow .15s,background .15s; }
+.btn:hover { transform:translateY(-1px); }
+.btn-ghost { background:rgba(255,255,255,.85); color:#334155; border-color:rgba(203,213,225,.85); }
+.btn-blue { background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; box-shadow:0 8px 20px rgba(37,99,235,.22); }
+.btn-outline { background:#eff6ff; color:var(--blue-d); border-color:#bfdbfe; }
+.wrap { position:relative; z-index:1; max-width:1200px; margin:0 auto; padding:30px 24px 60px; }
+.hero { border-radius:22px; padding:32px 36px; position:relative; overflow:hidden; background:linear-gradient(125deg,rgba(255,255,255,.82),rgba(239,246,255,.62) 58%,rgba(243,232,255,.56)); }
+.hero::after { content:""; position:absolute; right:-60px; top:-90px; width:320px; height:320px; border-radius:50%; background:radial-gradient(circle,rgba(59,130,246,.16),rgba(59,130,246,0) 70%); pointer-events:none; }
+.pill-pub { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#047857; background:rgba(209,250,229,.8); border:1px solid rgba(167,243,208,.9); padding:4px 11px; border-radius:999px; margin-bottom:12px; }
+.pill-pub i { width:6px; height:6px; border-radius:50%; background:#10b981; display:inline-block; }
+.hero h1 { margin:0 0 10px; font-size:32px; letter-spacing:1px; color:#0f2557; font-family:"Noto Serif SC","STSong","SimSun",serif; }
+.hero p { margin:0; color:#475569; font-size:14.5px; line-height:1.75; max-width:780px; }
+.tab-panel { display:none; margin-top:24px; }
+.tab-panel.active { display:block; }
+.toolbar { border-radius:18px; padding:18px 20px; margin-bottom:18px; }
+.tb-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.search { flex:1; min-width:230px; padding:11px 15px; border-radius:11px; border:1px solid rgba(203,213,225,.95); background:rgba(255,255,255,.92); font-size:14px; outline:none; color:var(--text); }
+.search:focus { border-color:#60a5fa; box-shadow:0 0 0 3px rgba(59,130,246,.12); }
+.chips { display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; }
+.chip { padding:6px 14px; border-radius:999px; font-size:13px; font-weight:600; background:rgba(255,255,255,.82); color:#475569; border:1px solid rgba(203,213,225,.8); cursor:pointer; }
+.chip.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+.tb-meta { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin:14px 2px 4px; }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:14px; }
+.card { border-radius:18px; padding:22px; display:flex; flex-direction:column; gap:10px; transition:transform .15s,box-shadow .15s; }
+.card:hover { transform:translateY(-2px); box-shadow:0 20px 44px rgba(30,58,120,.13); }
+.card-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.badge { font-size:12px; font-weight:700; padding:4px 10px; border-radius:8px; background:#eff6ff; color:#1d4ed8; }
+.size { font-size:12px; color:var(--muted); }
+.card h3 { margin:2px 0 0; font-size:17px; color:#0f2557; line-height:1.4; word-break:break-all; }
+.fname { font-size:12px; color:#94a3b8; word-break:break-all; }
+.desc { font-size:13.5px; color:#475569; line-height:1.65; margin:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; min-height:44px; }
+.card-foot { margin-top:auto; padding-top:10px; border-top:1px dashed rgba(203,213,225,.7); display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:#94a3b8; flex-wrap:wrap; }
+.card-btns { display:flex; gap:9px; margin-top:4px; }
+.card-btns .btn { flex:1; padding:9px 10px; font-size:13px; }
+.tool-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:14px; }
+.tool-card { border-radius:18px; padding:20px; display:flex; gap:14px; align-items:flex-start; color:var(--text); transition:transform .15s,box-shadow .15s; }
+.tool-card:hover { transform:translateY(-2px); box-shadow:0 20px 44px rgba(30,58,120,.13); }
+.t-icon { width:48px; height:48px; border-radius:14px; flex-shrink:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:21px; font-weight:800; }
+.t-body { flex:1; min-width:0; }
+.t-title { font-size:16px; font-weight:700; color:#0f2557; display:flex; justify-content:space-between; gap:8px; }
+.t-title span:last-child { color:#60a5fa; font-weight:500; }
+.t-url { font-size:12px; color:var(--blue); margin-top:3px; word-break:break-all; }
+.t-remark { font-size:13px; color:#64748b; margin-top:8px; line-height:1.6; }
+.empty { border-radius:20px; padding:54px 24px; text-align:center; margin-top:16px; }
+.empty .ei { font-size:42px; margin-bottom:10px; }
+.empty h3 { margin:0 0 8px; color:#0f2557; }
+.empty p { margin:0; color:#64748b; font-size:14px; line-height:1.8; }
+.zhiji-hero { border-radius:24px; padding:36px; display:grid; grid-template-columns:280px 1fr; gap:40px; align-items:center; }
+.qr-box { background:#fff; border-radius:20px; padding:18px; box-shadow:0 14px 34px rgba(30,58,120,.1); text-align:center; border:1px solid #e2e8f0; }
+.qr-box img { width:100%; aspect-ratio:1/1; object-fit:contain; display:block; }
+.qr-cap { font-size:13px; font-weight:700; color:#0f2557; margin-top:12px; }
+.qr-save { display:inline-block; margin-top:9px; font-size:12px; color:var(--blue); font-weight:600; }
+.eyebrow { font-size:12px; font-weight:800; letter-spacing:2.5px; color:var(--blue); margin-bottom:10px; }
+.zhiji-hero h2 { margin:0 0 12px; font-size:30px; color:#0f2557; font-family:"Noto Serif SC","STSong","SimSun",serif; }
+.zhiji-hero p { color:#475569; line-height:1.8; font-size:14.5px; margin:0 0 20px; }
+.steps { display:grid; gap:11px; margin-bottom:24px; }
+.step { display:flex; align-items:center; gap:12px; font-size:14px; color:#334155; }
+.step b { width:28px; height:28px; border-radius:9px; background:#eff6ff; color:var(--blue-d); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.cta-band { margin-top:22px; border-radius:20px; padding:24px 28px; display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; background:linear-gradient(120deg,rgba(37,99,235,.94),rgba(14,165,233,.9)); color:#fff; }
+.cta-band h3 { margin:0 0 5px; font-size:19px; }
+.cta-band p { margin:0; font-size:13.5px; opacity:.9; }
+.cta-band .btn { background:#fff; color:var(--blue-d); }
+.footer { position:relative; z-index:1; text-align:center; color:#64748b; font-size:12px; padding:10px 20px 30px; }
+@media (max-width:960px) {
+  .grid, .tool-grid { grid-template-columns:repeat(2,1fr); }
+  .zhiji-hero { grid-template-columns:1fr; padding:26px; gap:26px; }
+  .qr-box { max-width:250px; margin:0 auto; width:100%; }
+  .top-actions { margin-left:0; }
+}
+@media (max-width:600px) {
+  .top-in { padding:11px 14px; gap:10px; }
+  .brand { font-size:16px; }
+  .nav { order:3; width:100%; justify-content:space-between; }
+  .nav a { flex:1; text-align:center; padding:8px 6px; font-size:13.5px; }
+  .top-actions { width:100%; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .top-actions .btn { padding:8px 6px; font-size:12px; }
+  .wrap { padding:18px 14px 44px; }
+  .hero { padding:24px 20px; border-radius:18px; }
+  .hero h1 { font-size:25px; }
+  .grid, .tool-grid { grid-template-columns:1fr; }
+  .zhiji-hero h2 { font-size:24px; }
+}
+</style>
+</head>
+<body>
+<div class="bg-ambient" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="top-in">
+    <a class="brand" href="/">
+      <img src="/static/logo.png" alt="logo">
+      <span>城治数字空间<small>PUBLIC SERVICE CENTER</small></span>
+    </a>
+    <nav class="nav" aria-label="公共板块">
+      <a href="/public/skills" data-tab="skills" onclick="switchTab('skills',true);return false;">技能文档</a>
+      <a href="/public/tools" data-tab="tools" onclick="switchTab('tools',true);return false;">小工具</a>
+      <a href="/public/zhiji" data-tab="zhiji" onclick="switchTab('zhiji',true);return false;">志记助手</a>
+    </nav>
+    <div class="top-actions">
+      <a class="btn btn-ghost" href="/">返回门户首页</a>
+      <a class="btn btn-outline" href="/login?register=1">新用户注册</a>
+      <a class="btn btn-blue" id="hubSpaceBtn" href="/login">登录个人空间</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero glass">
+    <div class="pill-pub"><i></i>公共开放 · 无需登录即可查看</div>
+    <h1 id="heroTitle">技能文档资料库</h1>
+    <p id="heroDesc">汇集学生工作与学习实践中整理的公开技能文档、操作手册与参考资料，支持按分类筛选、关键词搜索、在线预览与直接下载。</p>
+  </section>
+
+  <!-- 技能文档 -->
+  <section class="tab-panel" id="panel-skills">
+    <div class="toolbar glass">
+      <div class="tb-row">
+        <input class="search" id="skSearch" placeholder="搜索文档标题、文件名或内容简介…" oninput="renderSkills()">
+        <button class="btn btn-ghost" onclick="loadSkills(true)">刷新列表</button>
+      </div>
+      <div class="chips" id="skCats"></div>
+      <div class="tb-meta"><span id="skCount">正在加载公开资料…</span><span>支持 PDF / 图片 / 视频等在线预览，其余格式一键下载</span></div>
+    </div>
+    <div class="grid" id="skGrid"></div>
+  </section>
+
+  <!-- 小工具 -->
+  <section class="tab-panel" id="panel-tools">
+    <div class="toolbar glass">
+      <div class="tb-row">
+        <input class="search" id="tlSearch" placeholder="搜索工具名称、用途说明或网站域名…" oninput="renderTools()">
+        <button class="btn btn-ghost" onclick="loadTools(true)">刷新列表</button>
+      </div>
+      <div class="tb-meta"><span id="tlCount">正在加载小工具…</span><span>点击卡片将在新窗口打开对应网站，无需登录本平台</span></div>
+    </div>
+    <div class="tool-grid" id="tlGrid"></div>
+  </section>
+
+  <!-- 志记助手 -->
+  <section class="tab-panel" id="panel-zhiji">
+    <div class="zhiji-hero glass">
+      <div class="qr-box">
+        <img id="zjQr" src="/static/portal_assets/qr_mini.jpg" alt="志记助手微信小程序码">
+        <div class="qr-cap">微信扫码或长按识别进入小程序</div>
+        <a class="qr-save" id="zjQrDownload" href="/static/portal_assets/qr_mini.jpg" target="_blank" rel="noopener">查看原图 / 保存小程序码 ↗</a>
+      </div>
+      <div>
+        <div class="eyebrow">ZHIJI ASSISTANT · 微信小程序</div>
+        <h2>志记助手 · 把团学服务装进口袋</h2>
+        <p>「志记助手」是由学生团队自主开发并上架的微信小程序，与电脑端个人空间数据实时同步。无需复杂操作，微信扫码即可使用日常查询、移动审核与事务协同功能。</p>
+        <div class="steps">
+          <div class="step"><b>1</b><span>微信「扫一扫」扫描左侧小程序码，或长按图片识别进入「志记助手」。</span></div>
+          <div class="step"><b>2</b><span>使用本平台账号密码登录（还没有账号？点击右侧「注册新账号」，默认密码 123456）。</span></div>
+          <div class="step"><b>3</b><span>在手机上随时处理二课审核、物资查询与日常协同事务。</span></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-blue" href="/login?register=1">注册新账号 →</a>
+          <a class="btn btn-outline" href="/login">电脑网页登录</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:20px;">
+      <div class="card glass"><div class="card-top"><span class="badge">移动审核</span><span style="font-size:20px;">🎓</span></div><h3>二课活动随时审</h3><p class="desc">手机端优化适配第二课堂后台，登录后直达审核界面，不耽误每一次活动审批进度。</p></div>
+      <div class="card glass"><div class="card-top"><span class="badge" style="background:#ecfdf5;color:#047857;">物资协同</span><span style="font-size:20px;">📦</span></div><h3>物资查询与记录</h3><p class="desc">随时查看物资库存与借用归还情况，让活动物资流转清晰透明、有迹可循。</p></div>
+      <div class="card glass"><div class="card-top"><span class="badge" style="background:#f5f3ff;color:#6d28d9;">考勤助手</span><span style="font-size:20px;">🌅</span></div><h3>早自习检查协同</h3><p class="desc">配合班级与学院日常考勤检查，手机端快速查看和处理相关事务，减轻线下统计负担。</p></div>
+      <div class="card glass"><div class="card-top"><span class="badge" style="background:#fff7ed;color:#c2410c;">自主开发</span><span style="font-size:20px;">🛠️</span></div><h3>学生团队持续迭代</h3><p class="desc">结合大数据管理与应用专业实践自主开发运维，根据同学们的真实使用反馈持续打磨。</p></div>
+      <div class="card glass"><div class="card-top"><span class="badge" style="background:#fef2f2;color:#b91c1c;">数据同步</span><span style="font-size:20px;">🔄</span></div><h3>网页与小程序互通</h3><p class="desc">同一套账号体系，电脑网页端与微信小程序数据实时同步，多场景切换更顺手。</p></div>
+      <div class="card glass"><div class="card-top"><span class="badge" style="background:#f0f9ff;color:#0369a1;">开放使用</span><span style="font-size:20px;">👥</span></div><h3>面向全院开放</h3><p class="desc">全院师生均可自助注册账号使用基础功能，个人资料信息严格按账号权限分级保护。</p></div>
+    </div>
+
+    <div class="cta-band">
+      <div><h3>还没有个人账号？现在免费自助注册</h3><p>填写姓名、学院、手机号与班级信息即可生成专属账号，初始密码统一为 123456。</p></div>
+      <a class="btn" href="/login?register=1">立即注册 →</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">© 2026 城治数字空间 CHENGZHI DIGITAL SPACE · 学生自主开发与运营团队</footer>
+
+<script>
+function esc(s) {
+  return String(s === undefined || s === null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+const CATS = ['全部','软件','音乐','视频','文档','图片','压缩包','其他'];
+let skCat = '全部', skCache = [], tlCache = [], skLoaded = false, tlLoaded = false;
+const HERO_META = {
+  skills: { title:'技能文档资料库', desc:'汇集学生工作与学习实践中整理的公开技能文档、操作手册与参考资料，支持按分类筛选、关键词搜索、在线预览与直接下载。' },
+  tools: { title:'实用小工具合集', desc:'精选日常学习、设计与办公常用的小工具和网站链接，分类清晰、即点即用。公共访客直接点击查看，无需登录平台账号。' },
+  zhiji: { title:'志记助手 · 微信小程序', desc:'学生自主开发与运营的微信小程序，连接电脑网页个人空间，让审核、查询与日常事务处理随时随地完成。' }
+};
+
+function currentTabFromUrl() {
+  const p = location.pathname.replace(/\/+$/, '');
+  if (p.endsWith('/tools')) return 'tools';
+  if (p.endsWith('/zhiji')) return 'zhiji';
+  if (p.endsWith('/skills')) return 'skills';
+  const q = new URLSearchParams(location.search).get('tab');
+  return ['skills','tools','zhiji'].includes(q) ? q : 'skills';
+}
+
+function switchTab(tab, push) {
+  if (!HERO_META[tab]) tab = 'skills';
+  document.querySelectorAll('.tab-panel').forEach(el => el.classList.toggle('active', el.id === 'panel-' + tab));
+  document.querySelectorAll('.nav a[data-tab]').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
+  document.getElementById('heroTitle').textContent = HERO_META[tab].title;
+  document.getElementById('heroDesc').textContent = HERO_META[tab].desc;
+  document.title = HERO_META[tab].title + ' · 城治数字空间';
+  if (push) history.pushState({ tab: tab }, '', '/public/' + tab);
+  if (tab === 'skills' && !skLoaded) loadSkills();
+  if (tab === 'tools' && !tlLoaded) loadTools();
+}
+
+window.addEventListener('popstate', () => switchTab(currentTabFromUrl(), false));
+
+function renderCatChips() {
+  document.getElementById('skCats').innerHTML = CATS.map(c =>
+    '<button type="button" class="chip' + (c === skCat ? ' active' : '') + '" onclick="setSkCat(\'' + c + '\')">' + esc(c) + '</button>'
+  ).join('');
+}
+function setSkCat(c) { skCat = c; renderCatChips(); renderSkills(); }
+
+function fmtSize(n) {
+  n = Number(n || 0);
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+  if (n >= 1024) return Math.max(1, Math.round(n / 1024)) + ' KB';
+  return n + ' B';
+}
+function fmtDate(s) { return String(s || '').slice(0, 10); }
+function skillInlineOk(f) {
+  const ext = ('.' + String(f.file_type || '').replace(/^\./, '').toLowerCase());
+  const orig = String(f.original_name || '').toLowerCase();
+  const e2 = orig.includes('.') ? orig.slice(orig.lastIndexOf('.')) : ext;
+  return ['.pdf','.jpg','.jpeg','.png','.webp','.gif','.mp4','.webm','.txt','.md'].includes(e2);
+}
+function loadSkills(force) {
+  fetch('/api/public/skills?t=' + Date.now(), { cache:'no-store' })
+    .then(r => r.json())
+    .then(list => { skCache = Array.isArray(list) ? list : []; skLoaded = true; renderCatChips(); renderSkills(); })
+    .catch(() => { document.getElementById('skCount').textContent = '资料加载失败，请点击刷新重试'; });
+}
+function renderSkills() {
+  const q = (document.getElementById('skSearch').value || '').trim().toLowerCase();
+  const rows = skCache.filter(f => {
+    if (skCat !== '全部' && (f.category || '其他') !== skCat) return false;
+    if (!q) return true;
+    return [f.title, f.original_name, f.description, f.category].some(v => String(v || '').toLowerCase().includes(q));
+  });
+  document.getElementById('skCount').textContent = '共 ' + rows.length + ' 份公开资料' + (skCat !== '全部' ? '（分类：' + skCat + '）' : '');
+  const grid = document.getElementById('skGrid');
+  if (!rows.length) {
+    grid.innerHTML = '';
+    if (!document.getElementById('skEmpty')) {
+      const d = document.createElement('div');
+      d.className = 'empty glass'; d.id = 'skEmpty'; d.style.gridColumn = '1/-1';
+      d.innerHTML = '<div class="ei">📚</div><h3>暂无匹配的公开资料</h3><p>管理员在后台「技能文档」上传资料后会自动展示在这里，<br>无需登录即可直接下载使用。</p>';
+      grid.appendChild(d);
+    }
+    return;
+  }
+  grid.innerHTML = rows.map(f => {
+    const inlineBtn = skillInlineOk(f) ? '<a class="btn btn-outline" target="_blank" rel="noopener" href="/api/public/skills/' + encodeURIComponent(f.id) + '/download?inline=1">在线预览</a>' : '';
+    return '<article class="card glass">' +
+      '<div class="card-top"><span class="badge">' + esc(f.category || '其他') + '</span><span class="size">' + esc(fmtSize(f.file_size)) + '</span></div>' +
+      '<h3>' + esc(f.title || f.original_name) + '</h3>' +
+      '<div class="fname">' + esc(f.original_name) + '</div>' +
+      '<p class="desc">' + esc(f.description || '暂无简介，点击下载查看完整文件内容。') + '</p>' +
+      '<div class="card-foot"><span>上传：' + esc(f.uploader || '管理员') + '</span><span>' + esc(fmtDate(f.created_at)) + '</span></div>' +
+      '<div class="card-btns">' + inlineBtn + '<a class="btn btn-blue" href="/api/public/skills/' + encodeURIComponent(f.id) + '/download">下载文件 ↓</a></div>' +
+      '</article>';
+  }).join('');
+}
+
+function loadTools(force) {
+  fetch('/api/public/tool-links?t=' + Date.now(), { cache:'no-store' })
+    .then(r => r.json())
+    .then(list => { tlCache = Array.isArray(list) ? list : []; tlLoaded = true; renderTools(); })
+    .catch(() => { document.getElementById('tlCount').textContent = '小工具加载失败，请点击刷新重试'; });
+}
+function renderTools() {
+  const q = (document.getElementById('tlSearch').value || '').trim().toLowerCase();
+  const rows = tlCache.filter(t => {
+    if (!q) return true;
+    return [t.title, t.url, t.remark].some(v => String(v || '').toLowerCase().includes(q));
+  });
+  document.getElementById('tlCount').textContent = '共 ' + rows.length + ' 个小工具';
+  const grid = document.getElementById('tlGrid');
+  if (!rows.length) {
+    grid.innerHTML = '<div class="empty glass" style="grid-column:1/-1;"><div class="ei">🧰</div><h3>暂无小工具链接</h3><p>登录后的成员可在后台「小工具」添加常用网站，公开工具会自动同步到这里。</p></div>';
+    return;
+  }
+  const grads = [['#3b82f6','#6366f1'],['#06b6d4','#2563eb'],['#10b981','#059669'],['#8b5cf6','#7c3aed'],['#f59e0b','#ea580c'],['#ec4899','#db2777']];
+  grid.innerHTML = rows.map((t, i) => {
+    let host = t.url;
+    try { host = new URL(t.url).hostname; } catch (e) {}
+    const g = grads[i % grads.length];
+    return '<a class="tool-card glass" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">' +
+      '<div class="t-icon" style="background:linear-gradient(135deg,' + g[0] + ',' + g[1] + ')">' + esc((t.title || '工').trim().charAt(0)) + '</div>' +
+      '<div class="t-body"><div class="t-title"><span>' + esc(t.title) + '</span><span>↗</span></div>' +
+      '<div class="t-url">' + esc(host) + '</div>' +
+      '<div class="t-remark">' + esc(t.remark || '点击在新标签页打开使用') + '</div></div></a>';
+  }).join('');
+}
+
+// 读取管理员可能替换过的小程序码图片，未登录也能正确展示最新二维码
+fetch('/api/portal/media', { cache:'no-store' }).then(r => r.json()).then(d => {
+  const u = d && d.slots && d.slots.qr_mini && d.slots.qr_mini.url;
+  if (u) {
+    document.getElementById('zjQr').src = u;
+    document.getElementById('zjQrDownload').href = u;
+  }
+}).catch(() => {});
+
+if (localStorage.getItem('token')) {
+  const sb = document.getElementById('hubSpaceBtn');
+  sb.textContent = '进入个人空间'; sb.href = '/app';
+}
+renderCatChips();
+switchTab(currentTabFromUrl(), false);
+</script>
+</body>
+</html>

@@ -173,6 +173,30 @@
         @media (prefers-reduced-motion: reduce) {
             .badge-pill .dot { animation: none !important; }
         }
+    
+        /* ===== v3.49.0 新用户注册弹窗 ===== */
+        .btn-reg-open { position:relative; z-index:1; width:100%; margin-top:11px; padding:11px 14px; border-radius:11px; background:rgba(59,130,246,0.12); border:1px solid rgba(96,165,250,0.42); color:#bfdbfe; font-size:14px; font-weight:600; cursor:pointer; transition:background .18s,border-color .18s; letter-spacing:1px; }
+        .btn-reg-open:hover { background:rgba(59,130,246,0.22); border-color:rgba(147,197,253,0.65); color:#fff; }
+        .modal.reg-modal { width:720px; max-width:95%; padding:20px 26px 18px; text-align:left; }
+        .reg-sub { text-align:center; color:#8ba3cf; font-size:12.5px; margin:-10px 0 16px; line-height:1.6; }
+        .reg-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; } .reg-grid .form-group input, .reg-grid .form-group select { padding:8px 12px !important; } .reg-grid label { margin-bottom:4px !important; font-size:12.5px; } .reg-hint { margin-top:3px; font-size:11px; }
+        .reg-sec { grid-column:1/-1; font-size:13px; font-weight:700; color:#93c5fd; padding:9px 12px; border-radius:9px; background:rgba(59,130,246,0.1); border:1px solid rgba(96,165,250,0.18); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px; }
+        .reg-sec small { font-weight:500; color:#8ba3cf; font-size:11.5px; }
+        .reg-grid .form-group { margin-bottom:0; }
+        .reg-grid .form-group select { background:rgba(5,15,38,0.6); border:1px solid rgba(148,175,225,0.22); border-radius:10px; padding:10px 14px; color:#eff6ff; font-size:14px; width:100%; outline:none; }
+        .reg-grid .form-group input[readonly] { color:#86efac; font-weight:700; letter-spacing:1px; background:rgba(34,197,94,0.08); }
+        .reg-hint { font-size:11.5px; color:#7f97c4; margin-top:5px; line-height:1.5; }
+        .reg-preview { grid-column:1/-1; font-size:12px; color:#bfdbfe; background:rgba(59,130,246,0.08); border:1px dashed rgba(96,165,250,0.3); border-radius:9px; padding:8px 11px; line-height:1.5; }
+        .reg-ok-card { text-align:center; padding:8px 4px 4px; }
+        .reg-ok-icon { width:62px; height:62px; margin:0 auto 12px; border-radius:50%; background:rgba(34,197,94,0.18); border:1px solid rgba(74,222,128,0.4); color:#4ade80; font-size:32px; display:flex; align-items:center; justify-content:center; }
+        .reg-acc-box { margin:14px 0; background:rgba(5,15,38,0.5); border:1px solid rgba(96,165,250,0.3); border-radius:12px; padding:14px; }
+        .reg-acc-box .u { font-size:24px; font-weight:800; color:#93c5fd; letter-spacing:1px; }
+        .reg-acc-box .p { font-size:15px; color:#86efac; margin-top:6px; font-weight:700; }
+        .reg-ok-meta { font-size:12.5px; color:#a9bfe4; line-height:1.85; text-align:left; background:rgba(148,175,225,0.06); border-radius:10px; padding:11px 13px; }
+        @media (max-width:640px) {
+            .modal.reg-modal { padding:20px 18px; }
+            .reg-grid { grid-template-columns:1fr; }
+        }
     </style>
 </head>
 <body>
@@ -213,6 +237,7 @@
                 <label for="autoLogin" style="cursor:pointer;margin:0;">自动登录（7天内免输入）</label>
             </div>
             <button class="btn-login" onclick="doLogin()">登 录</button>
+            <button type="button" class="btn-reg-open" onclick="openRegister()">新用户注册 · 面向全院开放</button>
             <div class="error-msg" id="errorMsg"></div>
             <div class="links">
                 <a href="javascript:void(0)" onclick="openChangePwd()">修改密码</a>
@@ -280,6 +305,73 @@
             <div class="modal-actions">
                 <button class="btn-cancel" onclick="closeForgotPwd()">取消</button>
                 <button class="btn-submit" onclick="submitResetPwd()">重置密码</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新用户注册弹窗 -->
+    <div class="modal-mask" id="registerModal" onclick="if(event.target===this)closeRegister()">
+        <div class="modal reg-modal">
+            <div id="regFormView">
+                <h3 style="margin-bottom:6px;">新用户注册</h3>
+                <div class="reg-sub">面向全院师生开放 · 自动生成个人账号 · 初始密码统一为 <b style="color:#86efac;">123456</b></div>
+                <div class="reg-grid">
+                    <div class="reg-sec"><span>① 基本信息</span><small>带 * 为必填项</small></div>
+                    <div class="form-group"><label>姓名 *</label><input type="text" id="regRealName" maxlength="30" placeholder="请输入真实姓名"></div>
+                    <div class="form-group"><label>职位（身份）*</label>
+                        <select id="regPosition" onchange="onRegPositionChange()"><option value="学生">学生</option><option value="教师">教师</option></select>
+                    </div>
+                    <div class="form-group" style="grid-column:1/-1;">
+                        <label>学院（填写全称）*</label>
+                        <input type="text" id="regCollege" value="重庆超大城市数字化治理学院" oninput="onRegCollegeInput()" placeholder="如：重庆超大城市数字化治理学院">
+                        <div class="reg-hint" id="regCollegePreview">填写全称后，本院自动显示为简称「城治学院」，方便统一分类。</div>
+                    </div>
+                    <div class="form-group" style="grid-column:1/-1;">
+                        <label>部门（是否任职，没有请填写“无”）</label>
+                        <input type="text" id="regDepartment" list="regDeptDatalist" value="无" maxlength="30" placeholder="未在学生组织任职请填：无">
+                        <datalist id="regDeptDatalist">
+                            <option value="无"></option><option value="办公室"></option><option value="学习部"></option><option value="体育部"></option><option value="文娱部"></option><option value="志工部"></option><option value="宣传部"></option><option value="马列部"></option><option value="组织部"></option><option value="权益部"></option><option value="社团部"></option><option value="主席团"></option>
+                        </datalist>
+                        <div class="reg-hint">有团学或学生组织任职请填写对应部门，没有任职保持“无”即可。</div>
+                    </div>
+
+                    <div class="reg-sec"><span>② 班级信息</span><small id="regClassHint">学生必填：年级两位数字 + 专业全称 + 班号数字</small></div>
+                    <div class="form-group"><label>年级（XX级，两位数字）*</label><input type="text" id="regGrade" maxlength="2" inputmode="numeric" placeholder="如：24（表示24级）" oninput="onRegClassInput()"></div>
+                    <div class="form-group"><label>班号（数字 0~9）*</label><input type="text" id="regClassNum" maxlength="2" inputmode="numeric" placeholder="如：1" oninput="onRegClassInput()"></div>
+                    <div class="form-group" style="grid-column:1/-1;"><label>专业（请填写全称）*</label><input type="text" id="regMajor" maxlength="60" placeholder="如：大数据管理与应用（不要简写为“大数据”）" oninput="onRegClassInput()"></div>
+                    <div class="reg-preview" id="regClassPreview">班级预览：填写年级、专业全称与班号后，自动生成规范班级信息。</div>
+
+                    <div class="reg-sec"><span>③ 联系方式</span><small>手机号和邮箱均可直接用于登录</small></div>
+                    <div class="form-group"><label>手机号 *</label><input type="tel" id="regPhone" maxlength="11" inputmode="numeric" placeholder="请输入11位手机号"></div>
+                    <div class="form-group"><label>邮箱 *</label><input type="email" id="regEmail" placeholder="用于找回密码，请填常用邮箱"></div>
+
+                    <div class="reg-sec"><span>④ 登录账号与初始密码</span><small>账号可留空自动生成</small></div>
+                    <div class="form-group"><label>登录账号（选填）</label><input type="text" id="regUsername" maxlength="30" placeholder="留空自动按姓名拼音生成，如 zhangsan"></div>
+                    <div class="form-group"><label>默认密码</label><input type="text" value="123456" readonly><div class="reg-hint">初始密码统一 123456，登录后可点「修改密码」更换。</div></div>
+                </div>
+                <div class="error-msg" id="regError"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeRegister()">取消</button>
+                    <button type="button" class="btn-submit" id="regSubmitBtn" onclick="submitRegister()">提交注册</button>
+                </div>
+            </div>
+
+            <div id="regSuccessView" style="display:none;">
+                <div class="reg-ok-card">
+                    <div class="reg-ok-icon">✓</div>
+                    <h3 style="margin-bottom:6px;">注册成功！</h3>
+                    <div class="reg-sub" style="margin:0;">你的个人账号已创建并进入后台人员管理，可直接登录使用</div>
+                    <div class="reg-acc-box">
+                        <div style="font-size:12px;color:#8ba3cf;">你的登录账号（手机号/邮箱也可登录）</div>
+                        <div class="u" id="regOkUser">-</div>
+                        <div class="p">登录密码：123456</div>
+                    </div>
+                    <div class="reg-ok-meta" id="regOkMeta"></div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-cancel" onclick="resetRegisterForm()">再注册一个</button>
+                        <button type="button" class="btn-submit" onclick="loginWithRegistered()">立即登录进入个人空间 →</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -744,5 +836,115 @@
             document.body.appendChild(overlay);
         }
     </script>
+<script>
+(function(){
+    window._lastRegCred = null;
+    window.openRegister = function() {
+        document.getElementById('regFormView').style.display = 'block';
+        document.getElementById('regSuccessView').style.display = 'none';
+        document.getElementById('regError').style.display = 'none';
+        document.getElementById('registerModal').style.display = 'flex';
+        onRegCollegeInput();
+        onRegClassInput();
+        setTimeout(function(){ var el = document.getElementById('regRealName'); if (el) el.focus(); }, 80);
+    };
+    window.closeRegister = function() { document.getElementById('registerModal').style.display = 'none'; };
+    window.onRegPositionChange = function() {
+        const isT = document.getElementById('regPosition').value === '教师';
+        document.getElementById('regClassHint').textContent = isT ? '教师无固定班级可留空；如需标注年级可填两位数字' : '学生必填：年级两位数字 + 专业全称 + 班号数字';
+        onRegClassInput();
+    };
+    window.onRegCollegeInput = function() {
+        const raw = (document.getElementById('regCollege').value || '').replace(/\s+/g, '');
+        const shortName = (raw.indexOf('重庆超大城市数字化治理学院') >= 0 || raw === '城治学院') ? '城治学院' : (raw || '—');
+        document.getElementById('regCollegePreview').textContent = '保存后学院显示为：' + shortName + (shortName === '城治学院' ? '（已自动转换为本院简称，便于后台分类）' : '（非本院名称按填写全称保存）');
+    };
+    window.onRegClassInput = function() {
+        const isT = document.getElementById('regPosition').value === '教师';
+        const g = (document.getElementById('regGrade').value || '').trim();
+        const mj = (document.getElementById('regMajor').value || '').trim();
+        const cn = (document.getElementById('regClassNum').value || '').trim();
+        const parts = [];
+        if (g) parts.push(g + '级');
+        if (mj) parts.push(mj);
+        if (cn) parts.push(cn + '班');
+        document.getElementById('regClassPreview').textContent = '班级预览：' + (parts.length ? parts.join(' · ') : (isT ? '教师职位，未填写班级（可留空）' : '填写年级、专业全称与班号后自动生成规范班级信息'));
+    };
+    window.resetRegisterForm = function() {
+        ['regRealName','regGrade','regMajor','regClassNum','regPhone','regEmail','regUsername'].forEach(id => { document.getElementById(id).value = ''; });
+        document.getElementById('regDepartment').value = '无';
+        document.getElementById('regCollege').value = '重庆超大城市数字化治理学院';
+        document.getElementById('regPosition').value = '学生';
+        onRegPositionChange(); onRegCollegeInput(); openRegister();
+    };
+    function regFail(msg) {
+        const el = document.getElementById('regError');
+        el.textContent = msg; el.style.display = 'block';
+    }
+    window.submitRegister = function() {
+        const real_name = document.getElementById('regRealName').value.trim();
+        const position = document.getElementById('regPosition').value;
+        const college = document.getElementById('regCollege').value.trim();
+        const department = document.getElementById('regDepartment').value.trim() || '无';
+        const grade = document.getElementById('regGrade').value.trim();
+        const major = document.getElementById('regMajor').value.trim();
+        const class_num = document.getElementById('regClassNum').value.trim();
+        const phone = document.getElementById('regPhone').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const username = document.getElementById('regUsername').value.trim();
+        document.getElementById('regError').style.display = 'none';
+        if (!real_name) return regFail('请填写姓名');
+        if (!college) return regFail('请填写学院全称');
+        if (!/^1[0-9]{10}$/.test(phone)) return regFail('请填写正确的11位手机号');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return regFail('请填写正确的邮箱地址');
+        if (position === '学生') {
+            if (!/^[0-9]{2}$/.test(grade)) return regFail('年级必须为两位阿拉伯数字（如 24 表示24级）');
+            if (!major) return regFail('请填写专业全称');
+            if (!/^[0-9]{1,2}$/.test(class_num)) return regFail('班号必须由数字 0~9 组成（如 1），不能填汉字或字母');
+        } else {
+            if (grade && !/^[0-9]{2}$/.test(grade)) return regFail('年级须为两位数字，教师可不填');
+            if (class_num && !/^[0-9]{1,2}$/.test(class_num)) return regFail('班号须为数字 0~9，教师可不填');
+        }
+        const btn = document.getElementById('regSubmitBtn');
+        btn.disabled = true; btn.textContent = '提交中…';
+        fetch('/api/register', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ real_name, position, college, department, grade, major, class_num, phone, email, username, password: '123456' })
+        }).then(r => r.json().then(d => ({ ok: r.ok, d }))).then(({ ok, d }) => {
+            btn.disabled = false; btn.textContent = '提交注册';
+            if (!ok) { return regFail(typeof d.detail === 'string' ? d.detail : '注册失败，请检查填写内容'); }
+            window._lastRegCred = { username: d.username, password: d.password || '123456' };
+            document.getElementById('username').value = d.username;
+            document.getElementById('password').value = d.password || '123456';
+            document.getElementById('regOkUser').textContent = d.username;
+            const lines = [
+                '姓名 / 职位：' + escReg(d.real_name) + '（' + escReg(d.position) + '）',
+                '学院：' + escReg(d.college) + '　|　部门：' + escReg(d.department),
+                '班级信息：' + escReg(d.class_text || '未填写固定班级'),
+                '联系方式：' + escReg(phone) + '　|　' + escReg(email)
+            ];
+            document.getElementById('regOkMeta').innerHTML = lines.join('<br>');
+            document.getElementById('regFormView').style.display = 'none';
+            document.getElementById('regSuccessView').style.display = 'block';
+        }).catch(() => { btn.disabled = false; btn.textContent = '提交注册'; regFail('网络错误，请稍后重试'); });
+    };
+    function escReg(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    window.loginWithRegistered = function() {
+        if (!window._lastRegCred) return;
+        document.getElementById('username').value = window._lastRegCred.username;
+        document.getElementById('password').value = window._lastRegCred.password;
+        document.getElementById('autoLogin').checked = false;
+        closeRegister();
+        doLogin();
+    };
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && document.getElementById('registerModal').style.display === 'flex') closeRegister();
+    });
+    document.getElementById('registerModal').addEventListener('input', function(){ document.getElementById('regError').style.display='none'; });
+        if (location.pathname === '/register' || new URLSearchParams(location.search).get('register') === '1') {
+        openRegister();
+    }
+})();
+</script>
 </body>
 </html>

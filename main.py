@@ -153,7 +153,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.48.0"
+VERSION = "3.49.0"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -720,6 +720,11 @@ def init_db():
     add_column_if_not_exists("sessions", "device", "TEXT DEFAULT 'pc'")
     # 学委账号绑定的班级（early_classes.id）
     add_column_if_not_exists("users", "class_id", "TEXT DEFAULT ''")
+    # 开放注册资料：职位（学生/教师）、年级（两位数字）、专业全称、班号（0~9数字）
+    add_column_if_not_exists("users", "position", "TEXT DEFAULT ''")
+    add_column_if_not_exists("users", "grade", "TEXT DEFAULT ''")
+    add_column_if_not_exists("users", "major", "TEXT DEFAULT ''")
+    add_column_if_not_exists("users", "class_num", "TEXT DEFAULT ''")
     add_column_if_not_exists("activities", "extra_fields", "TEXT DEFAULT '{}'")
     add_column_if_not_exists("attendance", "extra_fields", "TEXT DEFAULT '{}'")
     add_column_if_not_exists("attendance", "leave", "TEXT DEFAULT '[]'")
@@ -1025,13 +1030,18 @@ class ChangePasswordRequest(BaseModel):
     new_password: str
 
 class RegisterRequest(BaseModel):
-    username: str
+    username: str = ""
     password: str = ""
     real_name: str = ""
     phone: str = ""
     email: str = ""
-    department: str = ""
+    department: str = "无"
     code: str = ""
+    college: str = ""
+    position: str = "学生"
+    grade: str = ""
+    major: str = ""
+    class_num: str = ""
 
 class UserCreateRequest(BaseModel):
     username: str = ""
@@ -1044,6 +1054,10 @@ class UserCreateRequest(BaseModel):
     college: str = ""
     role: str = "user"
     class_id: str = ""
+    position: str = ""
+    grade: str = ""
+    major: str = ""
+    class_num: str = ""
 
 class UserUpdateRequest(BaseModel):
     username: Optional[str] = None
@@ -1056,6 +1070,10 @@ class UserUpdateRequest(BaseModel):
     role: Optional[str] = None
     password: Optional[str] = None
     class_id: Optional[str] = None
+    position: Optional[str] = None
+    grade: Optional[str] = None
+    major: Optional[str] = None
+    class_num: Optional[str] = None
 
 class MaterialCreate(BaseModel):
     name: str
@@ -1198,8 +1216,14 @@ def get_version():
 def login(req: LoginRequest, conn=Depends(get_db)):
     cur = conn.cursor()
     uname_in = str(req.username or "").strip()
-    cur.execute("SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (uname_in,))
+    cur.execute("SELECT * FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1", (uname_in,))
     user = cur.fetchone()
+    if not user and '@' in uname_in:
+        cur.execute("SELECT * FROM users WHERE LOWER(email) = LOWER(?) AND COALESCE(email,'') != '' LIMIT 1", (uname_in,))
+        user = cur.fetchone()
+    elif not user and re.fullmatch(r"[0-9]{11}", uname_in):
+        cur.execute("SELECT * FROM users WHERE phone = ? LIMIT 1", (uname_in,))
+        user = cur.fetchone()
     if not user or not verify_password(req.password, user["password_hash"]):
         raise HTTPException(status_code=400, detail="账号或密码错误")
     # 审核状态检查
@@ -1305,52 +1329,134 @@ def change_password(req: ChangePasswordRequest, conn=Depends(get_db)):
     conn.commit()
     return {"success": True, "message": "密码修改成功，请用新密码登录"}
 
-# ---------- 用户注册 ----------
+# ---------- 用户注册（面向全院开放，默认密码 123456）----------
+_REG_RATE = {}
+
+def normalize_college_name(col):
+    clean = re.sub(r'\s+', '', str(col or ''))
+    if not clean:
+        return ''
+    if '重庆超大城市数字化治理学院' in clean or clean == TEACHER_COLLEGE_SHORT:
+        return TEACHER_COLLEGE_SHORT
+    return clean
+
+
+def normalize_position_value(pos):
+    p = (pos or '').strip()
+    if p in ('教师', '老师', '教职工'):
+        return '教师'
+    if p in ('', '学生'):
+        return '学生'
+    raise HTTPException(status_code=400, detail="职位只能选择“学生”或“教师”")
+
+
+def validate_class_fields(position, grade, major, class_num):
+    g = re.sub(r'\s+', '', str(grade or ''))
+    mj = str(major or '').strip()
+    cn = re.sub(r'\s+', '', str(class_num or ''))
+    if position == '学生':
+        if not re.fullmatch(r'[0-9]{2}', g):
+            raise HTTPException(status_code=400, detail="年级须为两位阿拉伯数字（0~9），例如 24 表示24级")
+        if not mj or len(mj) > 60:
+            raise HTTPException(status_code=400, detail="请填写专业全称（如：大数据管理与应用）")
+        if not re.fullmatch(r'[0-9]{1,2}', cn):
+            raise HTTPException(status_code=400, detail="班号须由数字 0~9 组成（如 1、2、12），不能填汉字或字母")
+        cn = str(int(cn))
+    else:
+        if g and not re.fullmatch(r'[0-9]{2}', g):
+            raise HTTPException(status_code=400, detail="年级须为两位阿拉伯数字（如 24），教师可不填")
+        if cn and not re.fullmatch(r'[0-9]{1,2}', cn):
+            raise HTTPException(status_code=400, detail="班号须为数字 0~9，教师可不填")
+        cn = str(int(cn)) if cn else ''
+    return g, mj, cn
+
+
+def user_class_text(grade, major, class_num, fallback=''):
+    parts = []
+    if grade:
+        parts.append(str(grade) + '级')
+    if major:
+        parts.append(str(major))
+    if class_num:
+        parts.append(str(class_num) + '班')
+    return ' · '.join(parts) if parts else (fallback or '')
+
+
 @app.post("/api/register")
-def register(req: RegisterRequest, conn=Depends(get_db)):
-    # 系统已关闭自助注册，账号由管理员在后台统一添加
-    raise HTTPException(status_code=400, detail="系统暂未开放注册，请联系管理员在后台添加账号")
-    username = req.username.strip()
-    if not username:
-        raise HTTPException(status_code=400, detail="用户名不能为空")
-    if len(username) > 20:
-        raise HTTPException(status_code=400, detail="用户名不能超过20个字符")
-    email = req.email.strip().lower()
-    if not email:
-        raise HTTPException(status_code=400, detail="请输入邮箱")
-    if not req.code:
-        raise HTTPException(status_code=400, detail="请输入邮箱验证码")
-    # 验证验证码
-    record = register_codes.get(email)
-    if not record:
-        raise HTTPException(status_code=400, detail="请先获取邮箱验证码")
-    if datetime.now() > record["expire"]:
-        del register_codes[email]
-        raise HTTPException(status_code=400, detail="验证码已过期，请重新获取")
-    if record["code"] != req.code.strip():
-        raise HTTPException(status_code=400, detail="验证码错误")
+def register(req: RegisterRequest, request: Request, conn=Depends(get_db)):
+    import time as _time
+    # 简单防刷：同一 IP 10 分钟内最多提交 40 次（含校验失败），保护公开接口
+    ip = (request.client.host if request and request.client else '') or 'unknown'
+    now_ts = _time.time()
+    hits = [t for t in _REG_RATE.get(ip, []) if now_ts - t < 600]
+    if len(hits) >= 40:
+        raise HTTPException(status_code=429, detail="提交过于频繁，请稍后再试")
+    hits.append(now_ts)
+    _REG_RATE[ip] = hits
+
+    real_name = (req.real_name or '').strip()
+    if not real_name or len(real_name) > 30:
+        raise HTTPException(status_code=400, detail="请填写真实姓名（不超过30个字）")
+    position = normalize_position_value(req.position)
+    college = normalize_college_name(req.college)
+    if not college:
+        raise HTTPException(status_code=400, detail="请填写学院全称（本院填重庆超大城市数字化治理学院）")
+    phone = re.sub(r'\s+', '', req.phone or '')
+    if not re.fullmatch(r'1[0-9]{10}', phone):
+        raise HTTPException(status_code=400, detail="请填写正确的11位手机号")
+    email = (req.email or '').strip().lower()
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        raise HTTPException(status_code=400, detail="请填写正确的邮箱地址")
+    department = (req.department or '').strip() or '无'
+    if len(department) > 30:
+        raise HTTPException(status_code=400, detail="部门名称不能超过30个字")
+    grade, major, class_num = validate_class_fields(position, req.grade, req.major, req.class_num)
+
     cur = conn.cursor()
-    cur.execute("SELECT id FROM users WHERE username = ?", (username,))
+    cur.execute("SELECT id FROM users WHERE phone = ? LIMIT 1", (phone,))
     if cur.fetchone():
-        raise HTTPException(status_code=400, detail="该用户名已被注册")
-    cur.execute("SELECT id FROM users WHERE email = ?", (email,))
+        raise HTTPException(status_code=400, detail="该手机号已被注册，可直接用手机号登录或找回密码")
+    cur.execute("SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1", (email,))
     if cur.fetchone():
         raise HTTPException(status_code=400, detail="该邮箱已被注册")
-    password = req.password if req.password else "123456"
-    if len(password) < 4:
-        raise HTTPException(status_code=400, detail="密码至少4位")
-    real_name = req.real_name if req.real_name else username
+
+    typed_username = (req.username or '').strip()
+    if typed_username:
+        if len(typed_username) < 2 or len(typed_username) > 30:
+            raise HTTPException(status_code=400, detail="登录账号长度须为 2~30 个字符")
+        cur.execute("SELECT id FROM users WHERE LOWER(username) = LOWER(?)", (typed_username,))
+        if cur.fetchone():
+            raise HTTPException(status_code=400, detail="该登录账号已被使用")
+        username = typed_username
+    else:
+        base = name_to_username(real_name) or ('user' + uuid.uuid4().hex[:6])
+        username = unique_username(cur, base)
+
+    # 开放注册密码统一默认 123456，普通用户角色，立即可登录；身份教师不等于拥有教师部门权限
+    password = '123456'
     user_id = str(uuid.uuid4())
-    # 注册的账号默认待审核，需管理员审核通过后才能登录
     cur.execute("""
-        INSERT INTO users (id, username, password_hash, real_name, phone, email, department, role, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'user', 'pending')
-    """, (user_id, username, hash_password(password), real_name, req.phone, email, req.department))
+        INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, college,
+                           role, class_id, status, position, grade, major, class_num)
+        VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, 'user', '', 'approved', ?, ?, ?, ?)
+    """, (user_id, username, hash_password(password), real_name, phone, email, department, college,
+          position, grade, major, class_num))
+    # 默认按年级同步一条可选届别不做强制，避免干扰原有“第三届”届别口径
     conn.commit()
-    # 删除已使用的验证码
-    if email in register_codes:
-        del register_codes[email]
-    return {"success": True, "message": "注册成功，请等待管理员审核通过后登录", "username": username}
+    return {
+        "success": True,
+        "message": "注册成功！登录账号已生成，默认密码 123456，可直接登录。",
+        "username": username,
+        "password": password,
+        "real_name": real_name,
+        "position": position,
+        "college": college,
+        "department": department,
+        "grade": grade,
+        "major": major,
+        "class_num": class_num,
+        "class_text": user_class_text(grade, major, class_num),
+    }
 
 # ---------- 用户管理（管理员）----------
 @app.get("/api/users")
@@ -1359,7 +1465,7 @@ def list_users(conn=Depends(get_db), user=Depends(get_current_user)):
     cur = conn.cursor()
     cur.execute("""
         SELECT u.id, u.username, u.real_name, u.phone, u.email, u.department, u.cohort, u.college,
-               u.role, u.status, u.class_id, u.created_at,
+               u.role, u.status, u.class_id, u.created_at, u.position, u.grade, u.major, u.class_num,
                COALESCE(c.class_name, '') AS class_name,
                COALESCE(c.grade, '') AS class_grade
         FROM users u LEFT JOIN early_classes c ON c.id = u.class_id
@@ -1373,6 +1479,9 @@ def list_users(conn=Depends(get_db), user=Depends(get_current_user)):
             d["department"] = TEACHER_DEPARTMENT
             d["cohort"] = ""
             d["college"] = TEACHER_COLLEGE
+        d["position"] = (d.get("position") or '').strip() or (TEACHER_DEPARTMENT if is_teacher_department(d["department"]) else ("学生" if d.get("role") in ("user", "class_admin") else ""))
+        d["college_display"] = TEACHER_COLLEGE_SHORT if (d.get("college") or '') in (TEACHER_COLLEGE, TEACHER_COLLEGE_SHORT) else (d.get("college") or '')
+        d["class_text"] = user_class_text(d.get("grade"), d.get("major"), d.get("class_num"), d.get("class_name") or '')
         rows.append(d)
     return rows
 
@@ -1423,10 +1532,24 @@ def create_user(req: UserCreateRequest, conn=Depends(get_db), user=Depends(get_c
         college = TEACHER_COLLEGE
     if req.role == "class_admin" and not (req.class_id or "").strip():
         raise HTTPException(status_code=400, detail="学委账号必须绑定班级")
+    position = (req.position or '').strip()
+    grade = (req.grade or '').strip()
+    major = (req.major or '').strip()
+    class_num = (req.class_num or '').strip()
+    if position:
+        position = normalize_position_value(position)
+        if position == '学生' and (grade or major or class_num):
+            grade, major, class_num = validate_class_fields(position, grade, major, class_num)
+        else:
+            class_num = str(int(class_num)) if class_num.isdigit() else ''
+    if college and not is_teacher_department(department):
+        college = normalize_college_name(college)
     cur.execute("""
-        INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, college, role, class_id, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')
-    """, (user_id, username, hash_password(password), real_name, req.phone, req.email, department, cohort, college, req.role, (req.class_id or "").strip()))
+        INSERT INTO users (id, username, password_hash, real_name, phone, email, department, cohort, college, role, class_id, status,
+                           position, grade, major, class_num)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?, ?)
+    """, (user_id, username, hash_password(password), real_name, req.phone, req.email, department, cohort, college, req.role, (req.class_id or "").strip(),
+          position, grade, major, class_num))
     conn.commit()
     return {"success": True, "message": "用户创建成功", "user_id": user_id,
             "username": username, "password": password}
@@ -1466,13 +1589,18 @@ def update_user(user_id: str, req: UserUpdateRequest, conn=Depends(get_db), user
         if req.cohort is not None:
             fields["cohort"] = req.cohort
         if req.college is not None:
-            fields["college"] = req.college
+            fields["college"] = normalize_college_name(req.college)
     if req.role is not None:
         if req.role not in ("admin", "user", "class_admin"):
             raise HTTPException(status_code=400, detail="角色只能是 admin、user 或 class_admin")
         fields["role"] = req.role
     if req.class_id is not None:
         fields["class_id"] = (req.class_id or "").strip()
+    if req.position is not None:
+        fields["position"] = normalize_position_value(req.position) if (req.position or '').strip() else ''
+    for _k in ("grade", "major", "class_num"):
+        if getattr(req, _k, None) is not None:
+            fields[_k] = (getattr(req, _k) or '').strip()
     if req.password is not None:
         if len(req.password) < 4:
             raise HTTPException(status_code=400, detail="密码至少4位")
@@ -1788,7 +1916,7 @@ def export_users(conn=Depends(get_db), user=Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="只有管理员可以导出用户")
     cur = conn.cursor()
     cur.execute("""
-        SELECT username, real_name, department, cohort, college, phone, email, role, created_at
+        SELECT username, real_name, department, cohort, college, phone, email, role, created_at, position, grade, major, class_num
         FROM users ORDER BY created_at DESC
     """)
     users = cur.fetchall()
@@ -1796,7 +1924,7 @@ def export_users(conn=Depends(get_db), user=Depends(get_current_user)):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "用户列表"
-    headers = ["用户名", "真实姓名", "部门", "届别", "学院归属", "电话", "邮箱", "角色", "注册时间"]
+    headers = ["用户名", "真实姓名", "职位", "任职部门", "年级", "专业", "班号", "届别", "学院归属", "电话", "邮箱", "角色", "注册时间"]
     for col, h in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col, value=h)
         cell.font = openpyxl.styles.Font(bold=True, color="FFFFFF")
@@ -1805,14 +1933,18 @@ def export_users(conn=Depends(get_db), user=Depends(get_current_user)):
         ws.cell(row=row_idx, column=1, value=u["username"])
         ws.cell(row=row_idx, column=2, value=u["real_name"])
         _is_t = is_teacher_department(u["department"])
-        ws.cell(row=row_idx, column=3, value=normalize_department(u["department"]) or "")
-        ws.cell(row=row_idx, column=4, value="" if _is_t else (u["cohort"] or ""))
-        ws.cell(row=row_idx, column=5, value=TEACHER_COLLEGE if _is_t else (u["college"] or ""))
-        ws.cell(row=row_idx, column=6, value=u["phone"] or "")
-        ws.cell(row=row_idx, column=7, value=u["email"] or "")
-        ws.cell(row=row_idx, column=8, value="管理员" if u["role"] == "admin" else ("教师" if _is_t else "普通用户"))
-        ws.cell(row=row_idx, column=9, value=u["created_at"] or "")
-    widths = [15, 12, 12, 12, 28, 15, 25, 10, 20]
+        ws.cell(row=row_idx, column=3, value=(u["position"] or ('教师' if _is_t else '学生')))
+        ws.cell(row=row_idx, column=4, value=normalize_department(u["department"]) or "无")
+        ws.cell(row=row_idx, column=5, value=(u["grade"] + "级") if u["grade"] else "")
+        ws.cell(row=row_idx, column=6, value=u["major"] or "")
+        ws.cell(row=row_idx, column=7, value=(u["class_num"] + "班") if u["class_num"] else "")
+        ws.cell(row=row_idx, column=8, value="" if _is_t else (u["cohort"] or ""))
+        ws.cell(row=row_idx, column=9, value=TEACHER_COLLEGE_SHORT if (u["college"] or '') in (TEACHER_COLLEGE, TEACHER_COLLEGE_SHORT) or _is_t else (u["college"] or ""))
+        ws.cell(row=row_idx, column=10, value=u["phone"] or "")
+        ws.cell(row=row_idx, column=11, value=u["email"] or "")
+        ws.cell(row=row_idx, column=12, value="管理员" if u["role"] == "admin" else ("教师" if _is_t else "普通用户"))
+        ws.cell(row=row_idx, column=13, value=u["created_at"] or "")
+    widths = [15, 12, 10, 12, 10, 24, 8, 12, 14, 15, 25, 10, 20]
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
     wb.save(output)
@@ -5479,6 +5611,65 @@ def delete_tool_link(link_id: str, conn=Depends(get_db), user=Depends(get_curren
     conn.commit()
     return {"success": True, "message": "小工具已删除"}
 
+# ---------- 公共免登录查看：技能文档与小工具（只读）----------
+_PUBLIC_INLINE_TYPES = {
+    '.pdf': 'application/pdf',
+    '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+    '.webp': 'image/webp', '.gif': 'image/gif',
+    '.mp4': 'video/mp4', '.webm': 'video/webm',
+    '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8',
+}
+
+@app.get("/api/public/skills")
+def public_list_skills(category: str = Query(""), q: str = Query(""), conn=Depends(get_db)):
+    cur = conn.cursor()
+    sql = """SELECT id, title, original_name, file_size, file_type, category, description, uploader, created_at
+             FROM skill_files"""
+    params = []
+    conds = []
+    if category and category != "全部":
+        conds.append("category=?"); params.append(category)
+    if q and q.strip():
+        kw = '%' + q.strip() + '%'
+        conds.append("(title LIKE ? OR original_name LIKE ? OR description LIKE ?)")
+        params.extend([kw, kw, kw])
+    if conds:
+        sql += " WHERE " + " AND ".join(conds)
+    sql += " ORDER BY created_at DESC"
+    cur.execute(sql, tuple(params))
+    return [dict(r) for r in cur.fetchall()]
+
+
+@app.get("/api/public/skills/{file_id}/download")
+def public_download_skill(file_id: str, inline: int = Query(0), conn=Depends(get_db)):
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM skill_files WHERE id=?", (file_id,))
+    row = cur.fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="文件不存在")
+    filepath = os.path.join(SKILL_DIR, row["stored_name"])
+    if not os.path.isfile(filepath):
+        raise HTTPException(status_code=404, detail="文件已丢失")
+    from urllib.parse import quote
+    ext = (row["file_type"] or os.path.splitext(row["original_name"])[1] or '').lower()
+    disp = 'inline' if (inline and ext in _PUBLIC_INLINE_TYPES) else 'attachment'
+    mt = _PUBLIC_INLINE_TYPES.get(ext, 'application/octet-stream') if disp == 'inline' else 'application/octet-stream'
+    headers = {"Content-Disposition": "%s; filename*=UTF-8''%s" % (disp, quote(row["original_name"]))}
+    return FileResponse(filepath, media_type=mt, headers=headers)
+
+
+@app.get("/api/public/tool-links")
+def public_list_tool_links(conn=Depends(get_db)):
+    cur = conn.cursor()
+    cur.execute("SELECT id, title, url, remark, created_at FROM tool_links ORDER BY created_at DESC")
+    out = []
+    for r in cur.fetchall():
+        d = dict(r)
+        if str(d.get('url') or '').startswith(('http://', 'https://')):
+            out.append(d)
+    return out
+
+
 # ==================== 静态文件 ====================
 class CachedStaticFiles(StaticFiles):
     """静态文件加浏览器缓存头，减少重复访问产生的公网流量"""
@@ -5580,7 +5771,20 @@ def app_workspace():
 
 @app.get("/login")
 def web_login():
-    return FileResponse("static/login.html")
+    return FileResponse("static/login.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/register")
+def web_register():
+    return FileResponse("static/login.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/public")
+@app.get("/public/{subpage}")
+def public_hub(subpage: str = ""):
+    if subpage not in ("", "skills", "tools", "zhiji"):
+        raise HTTPException(status_code=404, detail="页面不存在")
+    return FileResponse("static/public_hub.html", headers={"Cache-Control": "no-cache"})
 
 @app.get("/dashboard")
 def dashboard():
