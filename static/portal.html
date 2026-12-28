@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>城治数字空间 · 校园事务数字化服务平台</title>
+<meta name="description" content="城治数字空间——学生自主设计开发的校园事务数字化工具平台，涵盖物资管理、考勤早自习、就业材料归档、二课移动审核与志记助手小程序。">
+<style>
+:root {
+  --blue-900: #0a2a6b;
+  --blue-800: #0d3f8f;
+  --blue-700: #1d4ed8;
+  --blue-600: #2563eb;
+  --blue-50: #eff6ff;
+  --ink: #152238;
+  --muted: #5b6b82;
+  --line: #e5eaf2;
+  --gold: #c89b3c;
+  --bg: #f6f8fc;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+a { text-decoration: none; color: inherit; }
+button { font-family: inherit; cursor: pointer; }
+
+/* 顶栏（参考高校官网白底校名+横向导航） */
+.site-header { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.site-header::after { content: ""; display: block; height: 2px; background: linear-gradient(90deg, var(--blue-700) 0%, #38bdf8 32%, transparent 75%); }
+.header-in { max-width: 1280px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 28px; }
+.brand { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.brand svg { width: 46px; height: 46px; flex-shrink: 0; }
+.brand-name { font-size: 22px; font-weight: 800; letter-spacing: 2px; color: var(--blue-900); font-family: "Noto Serif SC", "STSong", "SimSun", serif; line-height: 1.2; }
+.brand-sub { font-size: 10.5px; letter-spacing: 1.6px; color: #64748b; margin-top: 3px; font-weight: 600; }
+.nav { display: flex; align-items: center; gap: 26px; margin-left: auto; font-size: 15px; color: #24324a; font-weight: 500; overflow-x: auto; white-space: nowrap; }
+.nav a { padding: 8px 0; border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; }
+.nav a:hover { color: var(--blue-700); border-bottom-color: var(--blue-700); }
+.btn-space { background: var(--blue-700); color: #fff; border: none; border-radius: 6px; padding: 10px 18px; font-size: 14px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(29,78,216,.22); transition: background .2s, transform .2s; }
+.btn-space:hover { background: var(--blue-800); transform: translateY(-1px); }
+.login-pill { font-size: 12px; color: #166534; background: #dcfce7; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+
+/* 管理员编辑提示条 */
+.edit-bar { display: none; background: #eff6ff; border-bottom: 1px solid #bfdbfe; color: #1e40af; font-size: 13px; padding: 8px 24px; }
+body.can-edit .edit-bar { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.edit-bar button { background: #dbeafe; border: none; color: #1d4ed8; border-radius: 6px; padding: 3px 10px; font-size: 12px; }
+.edit-only { display: none !important; }
+body.can-edit .edit-only { display: inline-flex !important; }
+
+/* 首屏大横幅轮播 */
+.hero { position: relative; height: clamp(420px, 44vw, 600px); background: #0a2561; overflow: hidden; }
+.hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
+.hero-slide.active { opacity: 1; pointer-events: auto; }
+.hs-media { position: absolute; inset: 0; cursor: pointer; }
+.hs-media img, .hs-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(4,16,45,.76) 0%, rgba(8,28,70,.48) 44%, rgba(8,28,70,.08) 78%); pointer-events: none; }
+.hero-in { position: relative; z-index: 3; max-width: 1280px; height: 100%; margin: 0 auto; padding: 0 56px 72px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
+.hero-in > * { pointer-events: auto; width: fit-content; max-width: 720px; }
+.eyebrow { color: #93c5fd; font-size: 14px; font-weight: 700; letter-spacing: 3px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+.eyebrow::before { content: ""; width: 28px; height: 2px; background: var(--gold); display: inline-block; }
+.hero-title { font-family: "Noto Serif SC", "STSong", "SimSun", serif; color: #fff; font-size: clamp(32px, 4.2vw, 54px); line-height: 1.24; margin: 0 0 18px; font-weight: 800; letter-spacing: 3px; text-shadow: 0 4px 24px rgba(0,0,0,.3); }
+.hero-desc { color: rgba(255,255,255,.9); font-size: clamp(15px, 1.4vw, 19px); line-height: 1.7; margin: 0 0 28px; max-width: 620px; letter-spacing: .5px; }
+.hero-cta { display: flex; gap: 14px; flex-wrap: wrap; }
+.btn-hero-p { background: #fff; color: var(--blue-800); border: none; border-radius: 6px; padding: 13px 26px; font-size: 16px; font-weight: 700; }
+.btn-hero-s { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; padding: 13px 26px; font-size: 16px; font-weight: 600; backdrop-filter: blur(6px); }
+.hero-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 6; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.3); font-size: 22px; backdrop-filter: blur(6px); }
+.hero-arrow.prev { left: 20px; } .hero-arrow.next { right: 20px; }
+.hero-arrow:hover { background: rgba(255,255,255,.32); }
+.hero-dots { position: absolute; z-index: 6; bottom: 74px; left: 56px; display: flex; gap: 10px; }
+.hdot { width: 32px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.35); border: none; padding: 0; transition: width .3s, background .3s; }
+.hdot.active { width: 58px; background: #fff; }
+.slot-edit-pill { position: absolute; right: 22px; bottom: 96px; z-index: 5; align-items: center; gap: 6px; background: rgba(29,78,216,.95); color: #fff; border: 1px solid rgba(255,255,255,.4); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 24px rgba(15,23,42,.3); }
+.slot-edit-pill.card-pill { right: 14px; bottom: 14px; padding: 6px 12px; font-size: 12px; }
+
+/* 四宫格快捷入口（悬浮叠在横幅下方，高校官网常用设计） */
+.quick-wrap { max-width: 1232px; margin: -42px auto 0; position: relative; z-index: 10; padding: 0 24px; }
+.quick-grid { background: #fff; border-radius: 12px; box-shadow: 0 14px 38px rgba(15,38,80,.12); display: grid; grid-template-columns: repeat(4, 1fr); overflow: hidden; border: 1px solid #eef2f7; }
+.quick-item { padding: 26px 24px; display: flex; gap: 14px; align-items: flex-start; border-right: 1px solid var(--line); transition: background .2s; cursor: pointer; }
+.quick-item:last-child { border-right: none; }
+.quick-item:hover { background: #f8fbff; }
+.q-icon { width: 46px; height: 46px; border-radius: 10px; background: var(--blue-50); color: var(--blue-700); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 22px; }
+.q-title { font-size: 16px; font-weight: 700; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
+.q-title span.arr { color: var(--blue-600); font-weight: 400; font-size: 13px; }
+.q-sub { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+/* 通用区块 */
+.section { max-width: 1232px; margin: 0 auto; padding: 72px 24px 0; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; gap: 20px; }
+.sec-title-en { font-size: 12px; font-weight: 800; letter-spacing: 3px; color: var(--blue-700); text-transform: uppercase; margin-bottom: 8px; }
+.sec-title { font-family: "Noto Serif SC", "STSong", "SimSun", serif; font-size: clamp(26px, 2.8vw, 34px); font-weight: 800; margin: 0; letter-spacing: 2px; color: #102344; position: relative; padding-left: 16px; }
+.sec-title::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 6px; width: 4px; background: var(--blue-700); border-radius: 2px; }
+.sec-more { font-size: 13.5px; color: var(--muted); }
+
+/* 平台概览 + 数据带 */
+.about-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 32px; align-items: stretch; }
+.about-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 34px 34px; }
+.about-card h3 { font-family: "Noto Serif SC", "STSong", "SimSun", serif; font-size: 24px; margin: 0 0 16px; color: #102344; letter-spacing: 1px; }
+.about-card p { font-size: 15px; line-height: 1.9; color: #475569; margin: 0 0 14px; text-align: justify; }
+.tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.tag { background: #f1f5f9; color: #334155; font-size: 13px; padding: 6px 14px; border-radius: 6px; font-weight: 600; }
+.stats-card { background: linear-gradient(135deg, #0a2a6b, #1d4ed8); border-radius: 14px; color: #fff; padding: 34px 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-content: center; position: relative; overflow: hidden; }
+.stats-card::after { content: ""; position: absolute; right: -60px; bottom: -80px; width: 260px; height: 260px; border-radius: 50%; border: 40px solid rgba(255,255,255,.06); }
+.stat-num { font-size: 40px; font-weight: 800; line-height: 1.1; margin-bottom: 8px; color: #fff; }
+.stat-num small { font-size: 18px; margin-left: 3px; color: #93c5fd; }
+.stat-label { font-size: 13.5px; color: rgba(255,255,255,.85); }
+
+/* 新闻与动态（左大图头条 + 右列表） */
+.news-grid { display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 28px; }
+.news-feature { background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); cursor: pointer; transition: box-shadow .25s, transform .2s; }
+.news-feature:hover { box-shadow: 0 14px 34px rgba(15,38,80,.1); transform: translateY(-3px); }
+.nf-banner { background: linear-gradient(135deg, #0d3f8f, #2563eb 60%, #38bdf8); color: #fff; padding: 34px 30px; min-height: 210px; position: relative; overflow: hidden; }
+.nf-banner::after { content: "NEWS"; position: absolute; right: -8px; bottom: -24px; font-size: 110px; font-weight: 900; color: rgba(255,255,255,.08); letter-spacing: 4px; }
+.nf-badge { display: inline-block; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.3); font-size: 12px; padding: 4px 12px; border-radius: 999px; margin-bottom: 16px; }
+.nf-title-big { font-family: "Noto Serif SC", "STSong", "SimSun", serif; font-size: 24px; line-height: 1.45; font-weight: 800; margin: 0; max-width: 92%; }
+.nf-body { padding: 22px 26px 24px; }
+.nf-desc { font-size: 14px; color: var(--muted); line-height: 1.75; margin: 0 0 14px; }
+.nf-date { font-size: 12.5px; color: #94a3b8; }
+.news-list { display: flex; flex-direction: column; gap: 12px; }
+.news-row { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: flex; gap: 18px; align-items: center; cursor: pointer; transition: border-color .2s, transform .2s; }
+.news-row:hover { border-color: #93c5fd; transform: translateX(4px); }
+.nr-date { text-align: center; min-width: 62px; padding-right: 16px; border-right: 1px solid var(--line); }
+.nr-day { font-size: 24px; font-weight: 800; color: var(--blue-700); line-height: 1; }
+.nr-ym { font-size: 11px; color: #94a3b8; margin-top: 5px; }
+.nr-text h4 { margin: 0 0 5px; font-size: 15.5px; font-weight: 700; color: #1e293b; }
+.nr-text p { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+/* 平台风采卡片 */
+.gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.g-card { background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); transition: transform .25s, box-shadow .25s; }
+.g-card:hover { transform: translateY(-5px); box-shadow: 0 16px 34px rgba(15,38,80,.12); }
+.g-media { position: relative; aspect-ratio: 1200 / 780; overflow: hidden; background: #dbeafe; cursor: pointer; }
+.g-media img, .g-media video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s; }
+.g-card:hover .g-media img { transform: scale(1.04); }
+.g-body { padding: 20px 22px 22px; }
+.g-body h4 { margin: 0 0 8px; font-size: 17px; color: #102344; }
+.g-body p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+
+/* 视频展示位 */
+.video-box { background: #fff; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; }
+.video-bar { padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #f8fbff; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.video-bar .v-actions { display: flex; gap: 10px; }
+.mini-btn { border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 6px; padding: 6px 13px; font-size: 12.5px; font-weight: 700; }
+.mini-btn.gray { border-color: #e2e8f0; background: #f8fafc; color: #475569; }
+.v-stage { position: relative; aspect-ratio: 16 / 9; background: #071a40 center/cover no-repeat; max-height: 720px; }
+.v-stage video { width: 100%; height: 100%; display: block; object-fit: contain; background: #071a40; }
+.v-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; cursor: pointer; background: rgba(6,24,64,.38); }
+.v-play { width: 82px; height: 82px; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--blue-700); font-size: 32px; display: flex; align-items: center; justify-content: center; padding-left: 5px; box-shadow: 0 12px 32px rgba(0,0,0,.3); margin-bottom: 18px; }
+.v-hint { font-size: 17px; font-weight: 700; letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
+.v-sub { font-size: 13px; color: rgba(255,255,255,.85); margin-top: 8px; }
+
+/* 核心功能矩阵 */
+.feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.feat-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 26px 26px; position: relative; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+.feat-card:hover { border-color: #93c5fd; box-shadow: 0 12px 28px rgba(29,78,216,.08); }
+.feat-no { font-size: 13px; font-weight: 800; color: #3b82f6; letter-spacing: 1px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+.feat-no span.fi { font-size: 22px; }
+.feat-card h4 { margin: 0 0 10px; font-size: 18px; color: #102344; }
+.feat-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.8; }
+
+/* 使用指南蓝底大横幅 */
+.guide-band { background: linear-gradient(120deg, #0a2a6b 0%, #123d8f 55%, #1d4ed8 100%); border-radius: 16px; color: #fff; padding: 44px 42px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: center; position: relative; overflow: hidden; }
+.guide-band h3 { font-family: "Noto Serif SC", "STSong", "SimSun", serif; font-size: 28px; margin: 0 0 20px; letter-spacing: 2px; }
+.steps { display: flex; flex-direction: column; gap: 14px; }
+.step { display: flex; align-items: flex-start; gap: 14px; }
+.step-n { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.step-t { font-size: 15px; line-height: 1.6; color: rgba(255,255,255,.94); }
+.step-t b { color: #fff; }
+.mp-card { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; padding: 26px; text-align: center; backdrop-filter: blur(8px); }
+.mp-icon { font-size: 42px; margin-bottom: 10px; }
+.mp-name { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+.mp-desc { font-size: 13px; color: rgba(255,255,255,.82); line-height: 1.6; margin-bottom: 18px; }
+
+/* 页脚 */
+.footer { margin-top: 84px; background: #091c40; color: #cbd5e1; }
+.footer-in { max-width: 1232px; margin: 0 auto; padding: 52px 24px 32px; display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 36px; }
+.f-brand { font-size: 24px; font-weight: 800; color: #fff; letter-spacing: 2px; font-family: "Noto Serif SC", "STSong", "SimSun", serif; margin-bottom: 12px; }
+.f-text { font-size: 13px; line-height: 1.8; color: #94a3b8; }
+.f-col h5 { margin: 0 0 14px; color: #fff; font-size: 15px; }
+.f-col a { display: block; font-size: 13.5px; color: #b6c4d9; margin-bottom: 10px; }
+.f-col a:hover { color: #fff; }
+.footer-bottom { border-top: 1px solid rgba(255,255,255,.09); padding: 18px 24px; text-align: center; font-size: 12px; color: #7d91b0; line-height: 1.7; }
+
+/* 弹窗（编辑素材 / 大图与视频预览 / 新闻详情） */
+.modal-mask { position: fixed; inset: 0; z-index: 999; background: rgba(8,20,48,.62); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 20px; }
+.modal-card { background: #fff; border-radius: 16px; width: min(680px, 96vw); max-height: 92vh; overflow-y: auto; box-shadow: 0 24px 70px rgba(0,0,0,.3); }
+.modal-head { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.modal-head h3 { margin: 0; font-size: 18px; color: #102344; }
+.m-close { background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; color: #475569; font-size: 16px; }
+.modal-body { padding: 22px 24px 26px; }
+.edit-preview { border-radius: 12px; overflow: hidden; background: #0f172a; aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; color: #cbd5e1; margin-bottom: 16px; }
+.edit-preview img, .edit-preview video { width: 100%; height: 100%; object-fit: contain; }
+.drop-zone { border: 2px dashed #93c5fd; background: #f8fbff; border-radius: 12px; padding: 24px 18px; text-align: center; cursor: pointer; transition: background .2s; }
+.drop-zone:hover { background: #eff6ff; }
+.dz-title { font-size: 15.5px; font-weight: 700; color: var(--blue-700); margin-bottom: 8px; }
+.dz-sub { font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+.up-bar-wrap { display: none; margin-top: 14px; background: #e2e8f0; height: 10px; border-radius: 999px; overflow: hidden; }
+.up-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #2563eb, #38bdf8); transition: width .15s; }
+.up-status { font-size: 13px; color: #334155; margin-top: 8px; min-height: 20px; }
+.modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.btn { border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 700; }
+.btn.p { background: var(--blue-700); color: #fff; }
+.btn.danger-lite { background: #fef2f2; color: #dc2626; }
+.btn.g { background: #f1f5f9; color: #475569; }
+
+#viewModal .modal-card { width: min(1080px, 96vw); background: #0b1224; border: 1px solid rgba(255,255,255,.12); }
+#viewModal .modal-head { border-bottom-color: rgba(255,255,255,.1); color: #fff; }
+#viewModal .modal-head h3 { color: #fff; font-size: 15px; font-weight: 600; }
+#viewModal .modal-body { padding: 0; background: #000; display: flex; align-items: center; justify-content: center; max-height: 82vh; }
+#viewBody img { max-width: 100%; max-height: 80vh; display: block; margin: 0 auto; }
+#viewBody video { width: 100%; max-height: 80vh; display: block; background: #000; }
+.news-article-body { font-size: 15px; line-height: 1.95; color: #334155; }
+.news-article-body p { margin: 0 0 14px; }
+.news-meta { font-size: 12.5px; color: #94a3b8; margin-bottom: 18px; }
+
+.toast { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%) translateY(20px); background: rgba(15,23,42,.92); color: #fff; padding: 11px 22px; border-radius: 999px; font-size: 14px; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: 90vw; text-align: center; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 1024px) {
+  .nav { display: none; }
+  .header-in { justify-content: space-between; gap: 12px; }
+  .login-pill { display: none; }
+  .quick-grid { grid-template-columns: repeat(2, 1fr); }
+  .quick-item:nth-child(2) { border-right: none; }
+  .quick-item:nth-child(1), .quick-item:nth-child(2) { border-bottom: 1px solid var(--line); }
+  .about-grid, .news-grid, .guide-band { grid-template-columns: 1fr; }
+  .gallery-grid, .feat-grid { grid-template-columns: repeat(2, 1fr); }
+  .footer-in { grid-template-columns: 1fr 1fr; }
+}
+    @media (max-width: 640px) {
+  .hero-title { white-space: normal !important; }
+  .header-in { padding: 10px 12px; }
+  .brand { gap: 8px; }
+  .brand svg { width: 34px; height: 34px; }
+  .brand-name { font-size: 17px; letter-spacing: 1px; }
+  .brand-sub { display: none; }
+  .btn-space { padding: 8px 11px; font-size: 12.5px; }
+  .hero-in { padding: 0 22px 96px; }
+  .hero-title { font-size: 29px; letter-spacing: 1.5px; }
+  .hero-dots { left: 22px; }
+  .hero-arrow { display: none; }
+  .slot-edit-pill { bottom: 128px; right: 14px; }
+  .gallery-grid, .feat-grid, .footer-in { grid-template-columns: 1fr; }
+  .quick-item { flex-direction: column; gap: 9px; padding: 16px 14px; }
+  .quick-item .q-icon { width: 38px; height: 38px; font-size: 19px; }
+  .q-title { font-size: 14.5px; gap: 0; white-space: nowrap; }
+  .q-title span.arr { display: none; }
+  .q-sub { font-size: 11.5px; }
+  .about-card, .guide-band { padding: 26px 22px; }
+  .section { padding-top: 54px; padding-left: 16px; padding-right: 16px; }
+  .quick-wrap { margin-top: -34px; padding: 0 16px; }
+}
+</style>
+</head>
+<body id="top">
+
+<header class="site-header">
+  <div class="header-in">
+    <a href="/" class="brand" title="城治数字空间首页">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="lgBrand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#0a2a6b"/></linearGradient></defs>
+        <circle cx="32" cy="32" r="30" fill="url(#lgBrand)"/>
+        <circle cx="32" cy="32" r="25.5" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
+        <rect x="17" y="29" width="7" height="17" rx="1.2" fill="#fff"/>
+        <rect x="27" y="20" width="10" height="26" rx="1.4" fill="#fff"/>
+        <rect x="40" y="25" width="7" height="21" rx="1.2" fill="#fff"/>
+        <path d="M15 46h34" stroke="#7dd3fc" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M20 23l12-9 12 9" fill="none" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <div class="brand-name">城治数字空间</div>
+        <div class="brand-sub">CHENGZHI DIGITAL SPACE</div>
+      </div>
+    </a>
+    <nav class="nav">
+      <a href="#top">首页</a>
+      <a href="#about">平台概览</a>
+      <a href="#news">动态足迹</a>
+      <a href="#gallery">平台风采</a>
+      <a href="#features">核心功能</a>
+      <a href="#guide">使用指南</a>
+    </nav>
+    <span class="login-pill" id="loginPill" style="display:none;">已登录 · 点击素材可换图</span>
+    <button class="btn-space" id="enterSpaceBtn" onclick="goSpace()">进入个人空间 <span>→</span></button>
+  </div>
+</header>
+
+<div class="edit-bar">
+  <span>您当前处于<strong>宣传页管理状态</strong>：直接点击带「✎ 点击替换」标记的横幅或卡片即可换图 / 换视频；图片自动压缩，替换覆盖旧文件不增加存储负担。</span>
+  <button onclick="enterSpaceDirect()">进入后台工作台 →</button>
+</div>
+
+<section class="hero" id="heroBox">
+  <div class="hero-slide active" data-i="0">
+    <div class="hs-media" id="hm-hero_1"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in">
+      <div class="eyebrow">CHENGZHI DIGITAL SPACE</div>
+      <h1 class="hero-title" style="white-space:nowrap;"><span style="white-space:nowrap;">从一本台账，</span><span style="white-space:nowrap;">走向数字协同</span></h1>
+      <p class="hero-desc">城治数字空间汇聚物资管理、考勤早自习、就业材料归档与移动审核工具，让学生会的每一项日常事务清晰、规范、可追溯。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
+        <button class="btn-hero-s" onclick="location.href='#features'">探索核心功能</button>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" data-i="1">
+    <div class="hs-media" id="hm-hero_2"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in">
+      <div class="eyebrow">DIGITAL EMPOWERMENT</div>
+      <h1 class="hero-title">让数据多跑路，让同学少跑腿</h1>
+      <p class="hero-desc">电脑网页深度处理，微信小程序「志记助手」随身协同。物资借用归还、考勤记录查询与活动信息审核，一部手机随时掌握。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">立即登录体验 →</button>
+        <button class="btn-hero-s" onclick="location.href='#guide'">查看使用指南</button>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" data-i="2">
+    <div class="hs-media" id="hm-hero_3"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in">
+      <div class="eyebrow">STUDENT-BUILT INNOVATION</div>
+      <h1 class="hero-title">用专业所长，做有温度的数字化工具</h1>
+      <p class="hero-desc">由学生团队结合大数据管理与应用专业实践自主设计、开发与持续运维，把课堂知识转化为服务集体的真实能力。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
+        <button class="btn-hero-s" onclick="location.href='#about'">了解平台</button>
+      </div>
+    </div>
+  </div>
+  <button class="hero-arrow prev" onclick="stepHero(-1)" aria-label="上一张">‹</button>
+  <button class="hero-arrow next" onclick="stepHero(1)" aria-label="下一张">›</button>
+  <div class="hero-dots" id="heroDots">
+    <button class="hdot active" onclick="setHero(0)" aria-label="第1张"></button>
+    <button class="hdot" onclick="setHero(1)" aria-label="第2张"></button>
+    <button class="hdot" onclick="setHero(2)" aria-label="第3张"></button>
+  </div>
+</section>
+
+<div class="quick-wrap">
+  <div class="quick-grid">
+    <div class="quick-item" onclick="goSpace()">
+      <div class="q-icon">📦</div>
+      <div><div class="q-title">物资管理 <span class="arr">进入 →</span></div><div class="q-sub">入库借用归还 · 库存预警 · 台账导表</div></div>
+    </div>
+    <div class="quick-item" onclick="goSpace()">
+      <div class="q-icon">✅</div>
+      <div><div class="q-title">考勤与早自习 <span class="arr">进入 →</span></div><div class="q-sub">扫码签到 · 早自习检查 · 数据统计</div></div>
+    </div>
+    <div class="quick-item" onclick="goSpace()">
+      <div class="q-icon">🗂️</div>
+      <div><div class="q-title">就业材料服务 <span class="arr">进入 →</span></div><div class="q-sub">材料在线上报 · 规范审核 · 云端归档</div></div>
+    </div>
+    <div class="quick-item" onclick="goSpace()">
+      <div class="q-icon">📱</div>
+      <div><div class="q-title">志记助手小程序 <span class="arr">进入 →</span></div><div class="q-sub">移动审核处理 · 多端同步 · 随时随地</div></div>
+    </div>
+  </div>
+</div>
+
+<section class="section" id="about">
+  <div class="sec-head">
+    <div><div class="sec-title-en">About the Platform</div><h2 class="sec-title">平台概览</h2></div>
+  </div>
+  <div class="about-grid">
+    <div class="about-card">
+      <h3>以数字化思维，重塑校园事务协作方式</h3>
+      <p>「城治数字空间」是我们面向校园日常事务管理自主打造的一站式数字服务门户。它把原本分散在纸质台账、群聊接龙与多个表格里的工作，收拢到统一的账号权限与数据体系中，让信息流转更顺畅、责任分工更清楚。</p>
+      <p>平台由学生团队独立设计前后端架构、数据库与交互界面，并自主开发微信小程序「志记助手」，在一套云端服务之上实现电脑网页与移动端的实时协同。我们也十分注重轻量化运维：原图云端归档、小图本地预览、历史数据按期精简，让系统越用越轻盈。</p>
+      <div class="tags"><span class="tag">学生自主开发</span><span class="tag">网页 + 小程序双端</span><span class="tag">多角色权限保护</span><span class="tag">云端协同归档</span><span class="tag">轻量存储设计</span></div>
+    </div>
+    <div class="stats-card">
+      <div><div class="stat-num">7<small>+</small></div><div class="stat-label">核心业务功能板块</div></div>
+      <div><div class="stat-num">2<small>端</small></div><div class="stat-label">电脑网页与微信小程序同步</div></div>
+      <div><div class="stat-num">24<small>h</small></div><div class="stat-label">云服务器全天候稳定在线</div></div>
+      <div><div class="stat-num">4<small>类</small></div><div class="stat-label">管理员 / 教师 / 学委 / 普通用户分权</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="news">
+  <div class="sec-head">
+    <div><div class="sec-title-en">Latest Updates</div><h2 class="sec-title">动态足迹</h2></div>
+    <span class="sec-more">持续倾听使用反馈 · 小步快跑迭代</span>
+  </div>
+  <div class="news-grid" id="newsGrid"></div>
+</section>
+
+<section class="section" id="gallery">
+  <div class="sec-head">
+    <div><div class="sec-title-en">Highlights</div><h2 class="sec-title">平台风采</h2></div>
+    <span class="sec-more">点击图片可放大查看，视频可直接播放</span>
+  </div>
+  <div class="gallery-grid" id="galleryGrid">
+    <div class="g-card">
+      <div class="g-media" id="gm-card_1"></div>
+      <div class="g-body"><h4>物资全生命周期管理</h4><p>从入库建档、领用审批到归还核销与库存预警，电子台账清晰可查，支持 Excel 批量导入导出。</p></div>
+    </div>
+    <div class="g-card">
+      <div class="g-media" id="gm-card_2"></div>
+      <div class="g-body"><h4>考勤与早自习数字化</h4><p>告别纸质点名表，移动端扫码签到与早自习检查记录实时汇总，异常数据一目了然。</p></div>
+    </div>
+    <div class="g-card">
+      <div class="g-media" id="gm-card_3"></div>
+      <div class="g-body"><h4>就业材料在线协同</h4><p>规范材料上报流程与审核状态，原图云端归档、本地只留轻量索引，兼顾查阅速度与服务器空间。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="video">
+  <div class="sec-head">
+    <div><div class="sec-title-en">Video Presentation</div><h2 class="sec-title">平台视频</h2></div>
+    <span class="sec-more">支持替换 MP4 / WebM 视频并在线播放</span>
+  </div>
+  <div class="video-box">
+    <div class="video-bar">
+      <span id="videoInfo">宣传片展示区 · 视频已开启原生播放支持（可拖动进度、开声音）</span>
+      <div class="v-actions edit-only">
+        <button class="mini-btn" onclick="openEditModal('video_main')">更换宣传视频</button>
+        <button class="mini-btn gray" id="videoResetBtn" style="display:none;" onclick="resetSlot('video_main')">恢复默认占位</button>
+      </div>
+    </div>
+    <div class="v-stage" id="videoStage"></div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="sec-head">
+    <div><div class="sec-title-en">Core Capabilities</div><h2 class="sec-title">核心功能</h2></div>
+  </div>
+  <div class="feat-grid">
+    <div class="feat-card"><div class="feat-no">01 <span class="fi">📦</span></div><h4>物资精细化管理</h4><p>物资入库、多条件检索、借还流转登记、低库存预警、图片留存与 Excel 导入导出全覆盖。</p></div>
+    <div class="feat-card"><div class="feat-no">02 <span class="fi">🕒</span></div><h4>考勤与早自习检查</h4><p>支持个人考勤签到与班级早自习检查台账，自动汇总迟到、请假、缺勤数据，按期滚动清理节省存储。</p></div>
+    <div class="feat-card"><div class="feat-no">03 <span class="fi">💼</span></div><h4>就业材料上报归档</h4><p>教师与指定管理账号上报和管理台账，其他账号只读查看；支持在线审核、自动校验与 WPS 云盘归档。</p></div>
+    <div class="feat-card"><div class="feat-no">04 <span class="fi">📲</span></div><h4>第二课堂移动审核</h4><p>把电脑审核后台按比例缩小装进手机浏览器，密码自动保存、独立会话隔离，随时随地处理审核任务。</p></div>
+    <div class="feat-card"><div class="feat-no">05 <span class="fi">📊</span></div><h4>数据大屏与统计分析</h4><p>将库存、考勤、人员、就业材料进度汇总成可视化图表大屏，辅助负责人快速把握整体运行状态。</p></div>
+    <div class="feat-card"><div class="feat-no">06 <span class="fi">🔐</span></div><h4>多角色权限与通讯录</h4><p>管理员、教师、学委、普通成员分级授权；紧凑通讯录展示师生联系方式，学委身份自动标注一目了然。</p></div>
+  </div>
+</section>
+
+<section class="section" id="guide">
+  <div class="guide-band">
+    <div>
+      <h3>三步开启你的数字个人空间</h3>
+      <div class="steps">
+        <div class="step"><span class="step-n">1</span><div class="step-t"><b>点击进入个人空间</b>，前往专属登录页（已登录用户直接进入后台工作台）。</div></div>
+        <div class="step"><span class="step-n">2</span><div class="step-t"><b>使用账号密码登录</b>；首次使用或忘记密码请联系系统管理员开通或重置。</div></div>
+        <div class="step"><span class="step-n">3</span><div class="step-t"><b>电脑手机双端同步</b>：电脑使用网页后台深度办公，微信搜索小程序「志记助手」随时处理移动事务。</div></div>
+      </div>
+    </div>
+    <div class="mp-card">
+      <div class="mp-icon">🤖</div>
+      <div class="mp-name">志记助手 · 小程序</div>
+      <div class="mp-desc">微信搜索「志记助手」即可找到<br>与网页版共用账号体系与云端数据</div>
+      <button class="btn" style="background:#fff;color:#1d4ed8;width:100%;" onclick="goSpace()">立即进入个人空间 →</button>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-in">
+    <div>
+      <div class="f-brand">城治数字空间</div>
+      <p class="f-text">面向校园事务场景的自主数字化工具平台。从线下台账出发，用代码连接师生需求，让管理服务更简单、更有温度。</p>
+      <p class="f-text" style="margin-top:14px;">本平台由学生团队自主设计、开发与维护，为独立项目展示与服务门户，非学院官方门户网站；页面品牌名称不作为官方机构名称使用。</p>
+    </div>
+    <div class="f-col">
+      <h5>快速导航</h5>
+      <a href="#about">平台概览</a>
+      <a href="#gallery">平台风采</a>
+      <a href="#features">核心功能</a>
+      <a href="#guide">使用指南</a>
+    </div>
+    <div class="f-col">
+      <h5>常用入口</h5>
+      <a href="/login">登录个人空间</a>
+      <a href="#" onclick="goSpace(); return false;">后台工作台（需登录）</a>
+      <a href="#" onclick="enterPortalManager(); return false;">宣传素材维护登录</a>
+      <a href="/m/login">移动端快捷入口</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    © 2026 城治数字空间 CHENGZHI DIGITAL SPACE · 学生自主开发与运营团队 版权所有<br>
+    技术支持：城治数字空间研发小组 · 大数据管理与应用专业实践作品
+  </div>
+</footer>
+
+<!-- 素材替换弹窗 -->
+<div class="modal-mask" id="editModal" onclick="if(event.target===this) closeEditModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="editTitle">替换宣传素材</h3>
+      <button class="m-close" onclick="closeEditModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="edit-preview" id="editPreview"></div>
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="dz-title">点击选择图片或视频（选好后自动上传替换）</div>
+        <div class="dz-sub">图片支持 JPG / PNG / WebP（自动压缩至最长边 1920px，通常仅 200KB 左右）<br>视频支持 MP4（推荐 H.264 编码）/ WebM，单个最大 <span id="vidLimitText">40</span>MB</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" style="display:none;" onchange="onFilePicked(this)">
+      <div class="up-bar-wrap" id="upBarWrap"><div class="up-bar" id="upBar"></div></div>
+      <div class="up-status" id="upStatus">提示：替换会直接覆盖该位置旧素材，不会额外占用服务器空间；如视频无法播放请确认是 H.264 编码 MP4。</div>
+      <div class="modal-foot">
+        <button class="btn danger-lite" id="resetSlotBtn" style="display:none;" onclick="resetCurrentSlot()">恢复默认素材</button>
+        <div style="margin-left:auto;display:flex;gap:10px;">
+          <button class="btn g" onclick="closeEditModal()">完成关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 大图/视频浏览弹窗 -->
+<div class="modal-mask" id="viewModal" onclick="if(event.target===this) closeViewModal()">
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="viewTitle">预览</h3><button class="m-close" onclick="closeViewModal()">×</button></div>
+    <div class="modal-body"><div id="viewBody" style="width:100%;"></div></div>
+  </div>
+</div>
+
+<!-- 新闻详情弹窗 -->
+<div class="modal-mask" id="newsModal" onclick="if(event.target===this) document.getElementById('newsModal').style.display='none'">
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="newsTitle">详情</h3><button class="m-close" onclick="document.getElementById('newsModal').style.display='none'">×</button></div>
+    <div class="modal-body news-article-body"><div class="news-meta" id="newsMeta"></div><div id="newsContent"></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SLOT_META = [
+  { key: 'card_1', title: '物资全生命周期管理' },
+  { key: 'card_2', title: '考勤与早自习数字化' },
+  { key: 'card_3', title: '就业材料在线协同' }
+];
+const NEWS = [
+  {
+    day: '28', ym: '2026-12', dateText: '2026年12月28日', tag: '平台门户',
+    title: '城治数字空间宣传门户上线，公开介绍与个人空间分离',
+    sub: '首次访问先见门户，登录后进入专属工作台',
+    ps: [
+      '为便于更多同学了解平台功能与获取使用入口，「城治数字空间」宣传门户正式上线。现在访问网站首页即可直观浏览平台概览、核心功能与最新动态，无需登录也能了解平台能做什么。',
+      '原有的业务后台完整保留：点击页面右上角的「进入个人空间」，验证账号密码后即可进入熟悉的综合管理工作台，各模块权限与数据保持不变。',
+      '宣传页的画风与视频位支持由管理员在线替换维护，采用图片自动压缩与固定槽位覆盖技术，保证门户常看常新的同时不占用多余服务器空间。'
+    ]
+  },
+  {
+    day: '27', ym: '2026-12', dateText: '2026年12月27日', tag: '移动审核',
+    title: '小程序二课审核页做减法：长按识别二维码置顶为最推荐',
+    sub: '登录是否通过均弹窗明确提醒，通过自动进入后台首页',
+    ps: [
+      '小程序端「二课审核」页完成面向普通用户的精简改版：去掉冗长技术说明与官方网址堆叠，将「长按识别二维码」置顶为绿色推荐卡片，复制链接保留为底部备用方式。',
+      '手机扫码进入直达页后，原电脑后台按屏幕宽度等比缩小展示，并支持整屏缩小、适中、放大、原大多档比例切换。登录过程加入居中弹窗提示，登录通过自动进入第二课堂后台首页。'
+    ]
+  },
+  {
+    day: '27', ym: '2026-12', dateText: '2026年12月27日', tag: '安全升级',
+    title: '多账号独立会话隔离上线，就业台账权限进一步规范',
+    sub: '谁登录、用谁的会话审核；台账管理权责清晰',
+    ps: [
+      '系统完成二课审核多账号隔离升级：每位系统用户拥有独立的会话 Cookie 与各自的密码配置，不同账号之间不再共用登录状态，审核操作归属更加明确安全。',
+      '就业材料板块同步收紧管理权限：仅教师账号与指定总管账号可进行上报、审核、导入导出和删除，其他账号自动进入只读查看模式，只能查阅台账与详情截图。'
+    ]
+  },
+  {
+    day: '26', ym: '2026-12', dateText: '2026年12月26日', tag: '云端归档',
+    title: '就业材料对接 WPS 云盘归档，轻量存储模式初见成效',
+    sub: '原图存云端，本地留索引与小预览图',
+    ps: [
+      '为解决高分辨率材料截图长期堆积占用服务器磁盘的问题，平台上线就业材料云端归档链路：上报图片在确认归档后转存至云端表格附件，服务器本地保留结构化文字记录与小体积预览图。',
+      '该思路也延伸到系统其他模块：早自习数据设置 60 天滚动保留、图片缩略图懒加载与压缩展示，让系统在长期使用中依然保持轻量快速。'
+    ]
+  }
+];
+
+const S = { slots: {}, canEdit: false, loggedIn: false, limits: { video_mb: 40 }, cur: 0, timer: null, editSlot: null, uploading: false };
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function isSessionLogged() {
+  return !!(localStorage.getItem('token') && sessionStorage.getItem('session_logged_in') === '1');
+}
+
+function enterSpaceDirect() { window.location.href = '/app'; }
+function goSpace() { window.location.href = isSessionLogged() ? '/app' : '/login'; }
+function enterPortalManager() {
+  window.location.href = (isSessionLogged() && S.canEdit) ? '/' : '/login?next=/';
+}
+
+function mediaInnerHtml(slot, opts) {
+  const it = S.slots[slot];
+  if (!it) return '';
+  const url = it.url || '';
+  opts = opts || {};
+  if (it.kind === 'video') {
+    if (opts.bgVideo) return '<video src="' + url + '" autoplay muted loop playsinline preload="metadata"></video>';
+    return '<video src="' + url + '" controls preload="metadata" playsinline></video>';
+  }
+  return '<img src="' + url + '" alt="' + (it.label || '宣传图') + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">';
+}
+
+function renderHeroMedia(slot) {
+  const el = document.getElementById('hm-' + slot);
+  if (!el) return;
+  el.innerHTML = mediaInnerHtml(slot, { bgVideo: true }) +
+    '<button class="slot-edit-pill edit-only" onclick="event.stopPropagation(); openEditModal(\'' + slot + '\')">✎ 点击替换横幅</button>';
+  el.onclick = function() {
+    if (S.canEdit) openEditModal(slot);
+  };
+}
+
+function renderCardMedia(slot) {
+  const el = document.getElementById('gm-' + slot);
+  if (!el) return;
+  el.innerHTML = mediaInnerHtml(slot) +
+    '<button class="slot-edit-pill card-pill edit-only" onclick="event.stopPropagation(); openEditModal(\'' + slot + '\')">✎ 点击替换</button>';
+  el.onclick = function() {
+    if (S.canEdit) { openEditModal(slot); return; }
+    openLightbox(slot);
+  };
+}
+
+function renderMainVideo() {
+  const it = S.slots.video_main || {};
+  const stage = document.getElementById('videoStage');
+  const info = document.getElementById('videoInfo');
+  const rb = document.getElementById('videoResetBtn');
+  if (it.kind === 'video') {
+    stage.style.backgroundImage = 'none';
+    stage.innerHTML = '<video src="' + it.url + '" controls preload="metadata" playsinline controlslist="nodownload"></video>';
+    const _b = it.bytes || 0;
+    const _sz = _b < 1048576 ? Math.max(1, Math.round(_b / 1024)) + ' KB' : (_b / 1048576).toFixed(1) + ' MB';
+    info.textContent = '宣传视频已上传 · 大小 ' + _sz + (it.updated_at ? (' · 更新于 ' + it.updated_at) : '') + ' · 点击下方画面即可播放';
+    if (rb) rb.style.display = it.is_custom ? 'inline-block' : 'none';
+  } else {
+    stage.style.backgroundImage = "url('" + (it.url || '/static/portal_assets/video_poster.jpg') + "')";
+    const tipMain = S.canEdit ? '点击此处上传宣传视频' : '宣传视频筹备中';
+    const tipSub = S.canEdit ? '支持 MP4 / WebM 格式 · 上传后全站访客均可直接播放' : '可先浏览上方平台风采与核心功能介绍';
+    stage.innerHTML = '<div class="v-placeholder" onclick="onVideoPlaceholderClick()"><div class="v-play">▶</div><div class="v-hint">' + tipMain + '</div><div class="v-sub">' + tipSub + '</div></div>';
+    info.textContent = S.canEdit ? '当前为默认占位封面 · 点击右侧「更换宣传视频」或直接点击画面即可上传视频' : '宣传片展示区 · 更多精彩功能欢迎登录个人空间体验';
+    if (rb) rb.style.display = 'none';
+  }
+}
+
+function onVideoPlaceholderClick() {
+  if (S.canEdit) openEditModal('video_main');
+  else toast('宣传视频尚未上传，您可点击上方卡片查看各板块介绍');
+}
+
+function renderAllSlots() {
+  ['hero_1', 'hero_2', 'hero_3'].forEach(renderHeroMedia);
+  SLOT_META.forEach(function(m) { renderCardMedia(m.key); });
+  renderMainVideo();
+}
+
+async function loadMedia() {
+  try {
+    const headers = {};
+    const tok = localStorage.getItem('token');
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    const r = await fetch('/api/portal/media?t=' + Date.now(), { headers: headers, cache: 'no-store' });
+    const d = await r.json();
+    S.slots = d.slots || {};
+    S.canEdit = !!d.can_edit;
+    S.loggedIn = !!(tok && d.can_edit !== undefined);
+    S.limits = d.limits || S.limits;
+    document.getElementById('vidLimitText').textContent = S.limits.video_mb || 40;
+    document.body.classList.toggle('can-edit', S.canEdit);
+    const pill = document.getElementById('loginPill');
+    if (S.canEdit) { pill.style.display = 'inline-block'; pill.textContent = '管理换图模式已开启'; }
+    else if (isSessionLogged()) { pill.style.display = 'inline-block'; pill.textContent = '已登录账号'; }
+    renderAllSlots();
+  } catch (e) {
+    console.error(e);
+    toast('宣传素材加载失败，请稍后刷新重试');
+  }
+}
+
+// 轮播控制
+function setHero(i) {
+  const slides = document.querySelectorAll('.hero-slide');
+  const dots = document.querySelectorAll('.hdot');
+  S.cur = (i + slides.length) % slides.length;
+  slides.forEach((s, k) => s.classList.toggle('active', k === S.cur));
+  dots.forEach((d, k) => d.classList.toggle('active', k === S.cur));
+}
+function stepHero(d) { setHero(S.cur + d); }
+function startHeroTimer() {
+  clearInterval(S.timer);
+  S.timer = setInterval(function() { setHero(S.cur + 1); }, 6500);
+}
+document.getElementById('heroBox').addEventListener('mouseenter', function() { clearInterval(S.timer); });
+document.getElementById('heroBox').addEventListener('mouseleave', startHeroTimer);
+startHeroTimer();
+
+// 图片视频放大预览
+function openLightbox(slot) {
+  const it = S.slots[slot];
+  if (!it) return;
+  if (it.kind === 'placeholder') { toast('宣传视频暂未上传'); return; }
+  document.getElementById('viewTitle').textContent = it.label || '素材预览';
+  const vb = document.getElementById('viewBody');
+  if (it.kind === 'video') vb.innerHTML = '<video src="' + it.url + '" controls autoplay playsinline></video>';
+  else vb.innerHTML = '<img src="' + it.url + '" alt="">';
+  document.getElementById('viewModal').style.display = 'flex';
+}
+function closeViewModal() {
+  document.getElementById('viewBody').innerHTML = '';
+  document.getElementById('viewModal').style.display = 'none';
+}
+
+// 编辑素材弹窗
+function openEditModal(slot) {
+  if (!S.canEdit) { toast('请先以管理员账号登录后再维护宣传素材'); window.location.href = '/login?next=/'; return; }
+  S.editSlot = slot;
+  const it = S.slots[slot] || {};
+  document.getElementById('editTitle').textContent = '替换素材 · ' + (it.label || slot);
+  const pv = document.getElementById('editPreview');
+  if (it.kind === 'video') pv.innerHTML = '<video src="' + it.url + '" controls playsinline></video>';
+  else if (it.url) pv.innerHTML = '<img src="' + it.url + '" alt="">';
+  else pv.innerHTML = '<span>当前暂无素材，请上传新文件</span>';
+  document.getElementById('resetSlotBtn').style.display = it.is_custom ? 'inline-block' : 'none';
+  document.getElementById('upBarWrap').style.display = 'none';
+  document.getElementById('upStatus').style.color = '#334155';
+  document.getElementById('upStatus').textContent = '支持图片自动压缩或上传 MP4 / WebM 视频，替换后旧文件会被自动删除清理。';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('editModal').style.display = 'flex';
+}
+function closeEditModal() {
+  if (S.uploading) { toast('正在上传中，请稍候片刻再关闭'); return; }
+  document.getElementById('editPreview').innerHTML = '';
+  document.getElementById('editModal').style.display = 'none';
+  S.editSlot = null;
+}
+
+function onFilePicked(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const name = (f.name || '').toLowerCase();
+  const okImg = /\.(jpg|jpeg|png|webp|bmp)$/.test(name);
+  const okVid = /\.(mp4|webm)$/.test(name);
+  if (!okImg && !okVid) { toast('仅支持 JPG/PNG/WebP 图片或 MP4/WebM 视频'); input.value = ''; return; }
+  if (okVid && f.size > (S.limits.video_mb || 40) * 1024 * 1024) {
+    toast('视频超过大小上限（最大 ' + (S.limits.video_mb || 40) + 'MB），建议先压缩再上传');
+    input.value = '';
+    return;
+  }
+  startUpload(f);
+}
+
+function startUpload(file) {
+  if (S.uploading) return;
+  S.uploading = true;
+  const slot = S.editSlot;
+  const wrap = document.getElementById('upBarWrap');
+  const bar = document.getElementById('upBar');
+  const st = document.getElementById('upStatus');
+  const dz = document.getElementById('dropZone');
+  wrap.style.display = 'block'; bar.style.width = '0%';
+  dz.style.pointerEvents = 'none'; dz.style.opacity = '.65';
+  st.style.color = '#1d4ed8';
+  st.textContent = '正在上传「' + file.name + '」…（大图压缩或视频上传可能需要十几秒，请保持页面开启）';
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/portal/media/' + encodeURIComponent(slot));
+  const tok = localStorage.getItem('token');
+  if (tok) xhr.setRequestHeader('Authorization', 'Bearer ' + tok);
+  xhr.upload.onprogress = function(e) {
+    if (e.lengthComputable) {
+      const p = Math.min(100, Math.round(e.loaded / e.total * 100));
+      bar.style.width = p + '%';
+      st.textContent = (p < 100 ? '上传进度：' + p + '%' : '上传完成，服务器正在压缩图片并清理旧素材…');
+    }
+  };
+  xhr.onload = function() {
+    S.uploading = false;
+    dz.style.pointerEvents = ''; dz.style.opacity = '1';
+    try {
+      const d = JSON.parse(xhr.responseText || '{}');
+      if (xhr.status >= 200 && xhr.status < 300 && d.success) {
+        S.slots = d.slots || S.slots;
+        renderAllSlots();
+        if (d.slots && d.slots[slot]) {
+          const it = d.slots[slot];
+          document.getElementById('editPreview').innerHTML = it.kind === 'video'
+            ? '<video src="' + it.url + '" controls autoplay playsinline></video>'
+            : '<img src="' + it.url + '" alt="">';
+          document.getElementById('resetSlotBtn').style.display = it.is_custom ? 'inline-block' : 'none';
+        }
+        bar.style.width = '100%';
+        st.style.color = '#15803d';
+        st.textContent = '✓ ' + (d.message || '替换成功') + '！页面背景素材已同步更新。';
+        toast('替换成功');
+      } else {
+        st.style.color = '#dc2626';
+        st.textContent = '上传失败：' + (d.detail || '服务器返回错误（' + xhr.status + '）');
+      }
+    } catch (e) {
+      st.style.color = '#dc2626';
+      st.textContent = '上传响应解析失败（HTTP ' + xhr.status + '）';
+    }
+    document.getElementById('fileInput').value = '';
+  };
+  xhr.onerror = function() {
+    S.uploading = false;
+    dz.style.pointerEvents = ''; dz.style.opacity = '1';
+    st.style.color = '#dc2626';
+    st.textContent = '网络中断导致上传失败，请检查网络后重新点击上传。';
+    document.getElementById('fileInput').value = '';
+  };
+  const fd = new FormData();
+  fd.append('file', file);
+  xhr.send(fd);
+}
+
+function resetCurrentSlot() { resetSlot(S.editSlot); }
+async function resetSlot(slot) {
+  if (!slot || S.uploading) return;
+  try {
+    const headers = {};
+    const tok = localStorage.getItem('token');
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    const r = await fetch('/api/portal/media/' + encodeURIComponent(slot), { method: 'DELETE', headers: headers });
+    const d = await r.json();
+    if (r.ok && d.success) {
+      S.slots = d.slots || S.slots;
+      renderAllSlots();
+      toast('已恢复默认素材');
+      if (S.editSlot === slot) openEditModal(slot);
+    } else {
+      toast(d.detail || '恢复默认失败');
+    }
+  } catch (e) { toast('网络异常，恢复默认失败'); }
+}
+
+// 动态足迹渲染
+function renderNews() {
+  const f = NEWS[0];
+  const rows = NEWS.slice(1).map((n, idx) =>
+    '<div class="news-row" onclick="openNews(' + (idx + 1) + ')">' +
+      '<div class="nr-date"><div class="nr-day">' + n.day + '</div><div class="nr-ym">' + n.ym + '</div></div>' +
+      '<div class="nr-text"><h4>' + n.title + '</h4><p>' + n.sub + '</p></div>' +
+    '</div>').join('');
+  document.getElementById('newsGrid').innerHTML =
+    '<div class="news-feature" onclick="openNews(0)">' +
+      '<div class="nf-banner"><div class="nf-badge">焦点 · ' + f.tag + '</div><h3 class="nf-title-big">' + f.title + '</h3></div>' +
+      '<div class="nf-body"><p class="nf-desc">' + f.ps[0] + '</p><div class="nf-date">' + f.dateText + ' · 点击查看详情</div></div>' +
+    '</div>' +
+    '<div class="news-list">' + rows + '</div>';
+}
+function openNews(i) {
+  const n = NEWS[i];
+  document.getElementById('newsTitle').textContent = n.title;
+  document.getElementById('newsMeta').textContent = n.dateText + ' · 分类：' + n.tag;
+  document.getElementById('newsContent').innerHTML = n.ps.map(p => '<p>' + p + '</p>').join('');
+  document.getElementById('newsModal').style.display = 'flex';
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') { closeViewModal(); if (!S.uploading) closeEditModal(); document.getElementById('newsModal').style.display = 'none'; }
+});
+// 支持拖拽文件到上传框
+const dzEl = document.getElementById('dropZone');
+dzEl.addEventListener('dragover', function(e) { e.preventDefault(); dzEl.style.background = '#dbeafe'; });
+dzEl.addEventListener('dragleave', function() { dzEl.style.background = '#f8fbff'; });
+dzEl.addEventListener('drop', function(e) {
+  e.preventDefault(); dzEl.style.background = '#f8fbff';
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) onFilePicked({ files: e.dataTransfer.files, value: '' });
+});
+
+renderNews();
+loadMedia();
+</script>
+</body>
+</html>

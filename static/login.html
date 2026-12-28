@@ -176,6 +176,7 @@
     </style>
 </head>
 <body>
+<a href="/" title="返回宣传门户首页" style="position:fixed;top:22px;left:24px;z-index:50;color:rgba(255,255,255,.88);text-decoration:none;font-size:13px;padding:8px 15px;border-radius:999px;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);">← 返回门户首页</a>
     <canvas id="bgCanvas"></canvas>
     <canvas id="starCanvas" aria-hidden="true"></canvas>
     <div class="bg-grid"></div>
@@ -529,7 +530,12 @@
                         showOtherDeviceTip(data.other_device === 'pc' ? '电脑端' : '手机端');
                     }
                     sessionStorage.setItem('session_logged_in', '1');
-                    window.location.href = (data.role === 'class_admin') ? '/zaoxi' : '/';
+                    (function(){
+            var n = new URLSearchParams(window.location.search).get('next') || '';
+            if (!(n.charAt(0) === '/' && n.charAt(1) !== '/')) n = '';
+            var fallback = (data.role === 'class_admin') ? '/zaoxi' : '/app';
+            window.location.href = n || fallback;
+        })();
                 } else {
                     if (data.detail && data.detail.indexOf('最多允许两台设备') >= 0) {
                         if (confirm('该账号已在电脑端和手机端同时登录。\n\n点击【确定】将强制登录，并自动退出最早登录的设备；\n点击【取消】请先在其他设备上退出登录。')) {

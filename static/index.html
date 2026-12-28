@@ -2027,7 +2027,7 @@
         // 仅当"本次会话已登录"（当前浏览器会话内登录过）才进入系统；
         // 关闭浏览器重新打开视为新会话，一律回到登录界面，由用户手动登录
         const sessionLoggedIn = sessionStorage.getItem('session_logged_in') === '1';
-        if (!token || !sessionLoggedIn) window.location.href = '/login';
+        if (!token || !sessionLoggedIn) window.location.href = '/login?next=/app';
         const user = JSON.parse(localStorage.getItem('user') || '{}');
         const isAdmin = user.role === 'admin';
         const isTutor = user.role === 'class_admin';
