@@ -479,7 +479,13 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
                         im = im.convert('RGB')
                 except Exception:
                     raise HTTPException(status_code=400, detail='图片文件损坏或格式无法识别')
-                max_side = 1200 if slot in MOMENT_SLOTS else 1920
+                # 封面横幅按高清画质保存：最长边 2560px + 4:4:4 无色度抽样，避免大屏文字/色块边缘发虚
+                if slot in TEXT_SLOTS:
+                    max_side, quality, max_bytes = 2560, 90, 4200 * 1024
+                elif slot in MOMENT_SLOTS:
+                    max_side, quality, max_bytes = 1600, 88, 2200 * 1024
+                else:
+                    max_side, quality, max_bytes = 1920, 90, 2500 * 1024
                 if max(im.size) > max_side:
                     ratio = max_side / float(max(im.size))
                     im = im.resize((int(im.size[0] * ratio), int(im.size[1] * ratio)), Image.Resampling.LANCZOS)
@@ -487,9 +493,9 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
                 final_path = os.path.join(media_dir, slot + final_ext)
                 # 先写临时目标文件再原子替换，避免写一半中断损坏正在展示的旧图
                 safe_tmp_final = final_path + '.tmp.jpg'
-                im.save(safe_tmp_final, format='JPEG', quality=82, optimize=True, progressive=True)
-                if os.path.getsize(safe_tmp_final) > 1600 * 1024:
-                    im.save(safe_tmp_final, format='JPEG', quality=68, optimize=True, progressive=True)
+                im.save(safe_tmp_final, format='JPEG', quality=quality, subsampling=0, optimize=True, progressive=True)
+                if os.path.getsize(safe_tmp_final) > max_bytes:
+                    im.save(safe_tmp_final, format='JPEG', quality=84, subsampling=0, optimize=True, progressive=True)
                 _atomic_move(safe_tmp_final, final_path)
                 kind = 'image'
             else:
