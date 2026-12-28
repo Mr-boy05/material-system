@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """宣传门户（城治数字空间）媒体槽位管理：
-- 7 个固定槽位，替换时同名覆盖并清理旧扩展名文件，磁盘占用有硬上限、永不累积垃圾文件
-- 图片统一压缩至最长边 1920px JPEG（约 150~400KB），视频限制默认 40MB 且支持 Range 分段播放
+- 10 张首屏轮播横幅 + 3 张风采卡 + 12 张团学影像照片位 + 1 个宣传视频位；替换时同名覆盖清理旧文件，磁盘永不累积垃圾
+- 横幅/卡片图片压缩至最长边 1920px JPEG，影像集照片压缩至 1200px 更省空间；视频限制默认 40MB 且支持 Range 播放
 - 公开读取无需登录；上传/恢复默认仅限管理员或总管本人账号
 """
 import io
@@ -14,11 +14,13 @@ from datetime import datetime
 from fastapi import Depends, Header, Query, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from typing import Optional
 
 MEDIA_DIR_NAME = 'portal_media'
 CFG_KEY = 'portal_media_overrides'
 TEXT_CFG_KEY = 'portal_text_overrides'
-TEXT_SLOTS = ('hero_1', 'hero_2', 'hero_3')
+TEXT_SLOTS = tuple('hero_%d' % i for i in range(1, 11))
+MOMENT_SLOTS = tuple('moment_%d' % i for i in range(1, 21))
 IMG_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
 VID_EXTS = {'.mp4', '.webm'}
 ALL_SLOT_EXTS = ('.jpg', '.mp4', '.webm')
@@ -43,6 +45,8 @@ def _atomic_move(src, dst):
         except PermissionError:
             time.sleep(0.2)
 
+TEXT_LIMITS = {'title_max': 50, 'desc_max': 200}
+
 DEFAULT_HERO_TEXTS = {
     'hero_1': {
         'title': '从一本台账，走向数字协同',
@@ -56,24 +60,173 @@ DEFAULT_HERO_TEXTS = {
         'title': '用专业所长，做有温度的数字化工具',
         'desc': '由学生团队结合大数据管理与应用专业实践自主设计、开发与持续运维，把课堂知识转化为服务集体的真实能力。',
     },
+    'hero_4': {
+        'title': '赛场逐梦，燃动青春力量',
+        'desc': '田径赛场上的全力冲刺、篮球场边的呐喊助威——镜头定格的不只是比分，更是少年意气与并肩作战的情谊。',
+    },
+    'hero_5': {
+        'title': '迎风奔跑，让热爱奔赴远方',
+        'desc': '每一次起跑都是对自我的挑战，每一声加油都凝聚着集体的温度。在这里，速度与力量共同写下青春的注脚。',
+    },
+    'hero_6': {
+        'title': '微光成炬，志愿同行在路上',
+        'desc': '社区服务、赛事保障、迎新引导……哪里有需要，哪里就有志愿者的身影，用行动把温暖送到更多角落。',
+    },
+    'hero_7': {
+        'title': '以热爱为名，赴一场青春之约',
+        'desc': '舞台灯光亮起的那一刻，所有的排练与打磨都化作掌声。校园文艺与社团活动，让每一种才华都被看见。',
+    },
+    'hero_8': {
+        'title': '在交流碰撞中，解锁成长新思路',
+        'desc': '从主题团日到经验分享会，从专题研讨到技能训练营，让思想在交流中碰撞，让成长在分享中加速。',
+    },
+    'hero_9': {
+        'title': '向上攀登，山顶自有好风景',
+        'desc': '像登山一样做学生工作：一步一个脚印，翻过陡坡与难关，站在更高处看见更辽阔的风景。',
+    },
+    'hero_10': {
+        'title': '星辰大海，与你共赴下一程',
+        'desc': '记录走过的每一个脚印，也期待下一段旅程的同行者。城治数字空间，持续为每一份热爱留档发光。',
+    },
 }
-TEXT_LIMITS = {'title_max': 50, 'desc_max': 200}
+DEFAULT_MOMENT_TEXTS = {
+    'moment_1': {
+        'title': '骨干领航 · 智汇未来',
+        'desc': '一纸聘书，一份沉甸甸的担当。新一届学生骨干正式接棒，向着新目标出发。',
+    },
+    'moment_2': {
+        'title': '青衿之志 · 艺彩飞扬',
+        'desc': '校园文化艺术节开幕式上的笑脸与盛装，把青春最绚烂的一面留在舞台中央。',
+    },
+    'moment_3': {
+        'title': '同心同行 · 团学一家亲',
+        'desc': '定格下属于我们的集体大合影，镜头里的每一张笑脸都是并肩前行的底气。',
+    },
+    'moment_4': {
+        'title': '城治集结 · 燃动赛场',
+        'desc': '迎风扬起的蓝色「城治」大旗与满场呐喊，是运动会场上最振奋人心的画面。',
+    },
+    'moment_5': {
+        'title': '数字青年领袖训练营',
+        'desc': '在培训与历练中汲取成长养分，带着新理念与新本领回到学生工作一线。',
+    },
+    'moment_6': {
+        'title': '荣耀时刻 · 收获满满',
+        'desc': '把奖牌举过头顶，把汗水化作掌声。集体的荣誉，属于每一个拼过的人。',
+    },
+    'moment_7': {
+        'title': '华灯初上 · 欢聚一堂',
+        'desc': '礼堂里灯光璀璨、笑声满堂，一场属于我们自己的文艺盛宴温暖了冬夜。',
+    },
+    'moment_8': {
+        'title': '蓝色方阵 · 青春定格',
+        'desc': '蓝色旗帜在看台前迎风招展，整齐的队伍与笑容定格下团结的模样。',
+    },
+    'moment_9': {
+        'title': '数绘新篇 · 接力前行',
+        'desc': '换届与表彰不是终点，而是下一段征程的起点，愿我们继续携手向前。',
+    },
+    'moment_10': {
+        'title': '团学精彩瞬间 10',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_11': {
+        'title': '团学精彩瞬间 11',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_12': {
+        'title': '团学精彩瞬间 12',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_13': {
+        'title': '团学精彩瞬间 13',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_14': {
+        'title': '团学精彩瞬间 14',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_15': {
+        'title': '团学精彩瞬间 15',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_16': {
+        'title': '团学精彩瞬间 16',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_17': {
+        'title': '团学精彩瞬间 17',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_18': {
+        'title': '团学精彩瞬间 18',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_19': {
+        'title': '团学精彩瞬间 19',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+    'moment_20': {
+        'title': '团学精彩瞬间 20',
+        'desc': '记录团学工作与校园活动中的闪光时刻。',
+    },
+}
+
+BUILTIN_MOMENT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'portal_moments')
+
+
+def _builtin_moment_url(idx):
+    fn = 'm_%02d.jpg' % idx
+    if os.path.isfile(os.path.join(BUILTIN_MOMENT_DIR, fn)):
+        return '/static/portal_moments/' + fn
+    return ''
+
 
 DEFAULT_SLOTS = {
     'hero_1': {'kind': 'image', 'url': '/static/portal_assets/hero_1.jpg', 'label': '首屏主横幅 1'},
     'hero_2': {'kind': 'image', 'url': '/static/portal_assets/hero_2.jpg', 'label': '首屏主横幅 2'},
     'hero_3': {'kind': 'image', 'url': '/static/portal_assets/hero_3.jpg', 'label': '首屏主横幅 3'},
+    'hero_4': {'kind': 'image', 'url': '/static/portal_assets/hero_4.jpg', 'label': '首屏主横幅 4'},
+    'hero_5': {'kind': 'image', 'url': '/static/portal_assets/hero_5.jpg', 'label': '首屏主横幅 5'},
+    'hero_6': {'kind': 'image', 'url': '/static/portal_assets/hero_6.jpg', 'label': '首屏主横幅 6'},
+    'hero_7': {'kind': 'image', 'url': '/static/portal_assets/hero_7.jpg', 'label': '首屏主横幅 7'},
+    'hero_8': {'kind': 'image', 'url': '/static/portal_assets/hero_8.jpg', 'label': '首屏主横幅 8'},
+    'hero_9': {'kind': 'image', 'url': '/static/portal_assets/hero_9.jpg', 'label': '首屏主横幅 9'},
+    'hero_10': {'kind': 'image', 'url': '/static/portal_assets/hero_10.jpg', 'label': '首屏主横幅 10'},
     'card_1': {'kind': 'image', 'url': '/static/portal_assets/card_1.jpg', 'label': '风采展示卡片 1'},
     'card_2': {'kind': 'image', 'url': '/static/portal_assets/card_2.jpg', 'label': '风采展示卡片 2'},
     'card_3': {'kind': 'image', 'url': '/static/portal_assets/card_3.jpg', 'label': '风采展示卡片 3'},
+    'moment_1': {'kind': 'image', 'url': '/static/portal_moments/m_01.jpg', 'label': '团学影像 1'},
+    'moment_2': {'kind': 'image', 'url': '/static/portal_moments/m_02.jpg', 'label': '团学影像 2'},
+    'moment_3': {'kind': 'image', 'url': '/static/portal_moments/m_03.jpg', 'label': '团学影像 3'},
+    'moment_4': {'kind': 'image', 'url': '/static/portal_moments/m_04.jpg', 'label': '团学影像 4'},
+    'moment_5': {'kind': 'image', 'url': '/static/portal_moments/m_05.jpg', 'label': '团学影像 5'},
+    'moment_6': {'kind': 'image', 'url': '/static/portal_moments/m_06.jpg', 'label': '团学影像 6'},
+    'moment_7': {'kind': 'image', 'url': '/static/portal_moments/m_07.jpg', 'label': '团学影像 7'},
+    'moment_8': {'kind': 'image', 'url': '/static/portal_moments/m_08.jpg', 'label': '团学影像 8'},
+    'moment_9': {'kind': 'image', 'url': '/static/portal_moments/m_09.jpg', 'label': '团学影像 9'},
+    'moment_10': {'kind': 'image', 'url': '', 'label': '团学影像 10'},
+    'moment_11': {'kind': 'image', 'url': '', 'label': '团学影像 11'},
+    'moment_12': {'kind': 'image', 'url': '', 'label': '团学影像 12'},
+    'moment_13': {'kind': 'image', 'url': '', 'label': '团学影像 13'},
+    'moment_14': {'kind': 'image', 'url': '', 'label': '团学影像 14'},
+    'moment_15': {'kind': 'image', 'url': '', 'label': '团学影像 15'},
+    'moment_16': {'kind': 'image', 'url': '', 'label': '团学影像 16'},
+    'moment_17': {'kind': 'image', 'url': '', 'label': '团学影像 17'},
+    'moment_18': {'kind': 'image', 'url': '', 'label': '团学影像 18'},
+    'moment_19': {'kind': 'image', 'url': '', 'label': '团学影像 19'},
+    'moment_20': {'kind': 'image', 'url': '', 'label': '团学影像 20'},
     'video_main': {'kind': 'placeholder', 'url': '/static/portal_assets/video_poster.jpg', 'label': '平台宣传视频'},
 }
 SLOT_LABELS = {k: v['label'] for k, v in DEFAULT_SLOTS.items()}
 
 
 class PortalTextIn(BaseModel):
-    title: str = ''
-    desc: str = ''
+    title: Optional[str] = None
+    desc: Optional[str] = None
+    pos_x: Optional[float] = None
+    pos_y: Optional[float] = None
+    text_y: Optional[float] = None
 
 
 def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner_username='zhouxinyue', static_cls=None):
@@ -121,6 +274,7 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
         for k, d in DEFAULT_SLOTS.items():
             item = dict(d)
             o = ov.get(k)
+            custom_loaded = False
             if isinstance(o, dict) and o.get('ext') in ('jpg', 'mp4', 'webm'):
                 fn = '%s.%s' % (k, o['ext'])
                 fp = os.path.join(media_dir, fn)
@@ -131,17 +285,40 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
                         'label': d['label'],
                         'is_custom': True,
                         'bytes': int(o.get('bytes') or os.path.getsize(fp)),
-                        'orig_name': o.get('orig_name') or '',
+                        'orig_name': o.get('orig_name') or fn,
                         'updated_at': o.get('updated_at') or '',
                     }
+                    custom_loaded = True
+            if k in MOMENT_SLOTS:
+                if not custom_loaded:
+                    if item.get('url') and os.path.isfile(os.path.join(BUILTIN_MOMENT_DIR, os.path.basename(item['url']))):
+                        item['kind'] = 'image'
+                        item['is_custom'] = False
+                    else:
+                        item['kind'] = 'placeholder'
+                        item['url'] = ''
+                        item['is_custom'] = False
+                        item['is_empty_slot'] = True
+            t_ov = text_ov.get(k) or {}
+            if not isinstance(t_ov, dict):
+                t_ov = {}
+            item['pos_x'] = float(t_ov.get('pos_x', 50.0))
+            item['pos_y'] = float(t_ov.get('pos_y', 50.0))
             if k in DEFAULT_HERO_TEXTS:
-                t_ov = text_ov.get(k) or {}
                 def_t = DEFAULT_HERO_TEXTS[k]
                 item['title'] = t_ov.get('title') or def_t['title']
                 item['desc'] = t_ov.get('desc') if t_ov.get('desc') is not None else def_t['desc']
                 item['default_title'] = def_t['title']
                 item['default_desc'] = def_t['desc']
-                item['has_custom_text'] = bool(isinstance(t_ov, dict) and ('title' in t_ov or 'desc' in t_ov))
+                item['text_y'] = float(t_ov.get('text_y', 0.0))
+                item['has_custom_text'] = bool('title' in t_ov or 'desc' in t_ov)
+            elif k in DEFAULT_MOMENT_TEXTS:
+                def_t = DEFAULT_MOMENT_TEXTS[k]
+                item['title'] = t_ov.get('title') or def_t['title']
+                item['desc'] = t_ov.get('desc') if t_ov.get('desc') is not None else def_t['desc']
+                item['default_title'] = def_t['title']
+                item['default_desc'] = def_t['desc']
+                item['has_custom_text'] = bool('title' in t_ov or 'desc' in t_ov)
             slots[k] = item
         return {
             'success': True,
@@ -165,15 +342,12 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
     @app.put('/api/portal/slot/{slot}')
     def portal_slot_text_update(slot: str, body: PortalTextIn, conn=Depends(get_db), user=Depends(get_current_user)):
         if not _can_manage(user):
-            raise HTTPException(status_code=403, detail='仅管理员或周新越本人账号可修改横幅文字')
-        if slot not in TEXT_SLOTS:
-            raise HTTPException(status_code=400, detail='仅首屏三张横幅支持修改标题与介绍文案')
-        title = (body.title or '').strip()
-        desc = (body.desc or '').strip()
-        if not title or len(title) > TEXT_LIMITS['title_max']:
-            raise HTTPException(status_code=400, detail='主标题需填写且不超过 %d 个字' % TEXT_LIMITS['title_max'])
-        if len(desc) > TEXT_LIMITS['desc_max']:
-            raise HTTPException(status_code=400, detail='介绍文案不超过 %d 个字' % TEXT_LIMITS['desc_max'])
+            raise HTTPException(status_code=403, detail='仅管理员或周新越本人账号可修改宣传位设置')
+        is_hero = slot in TEXT_SLOTS
+        is_card = slot in ('card_1', 'card_2', 'card_3')
+        is_moment = slot in MOMENT_SLOTS
+        if not (is_hero or is_card or is_moment):
+            raise HTTPException(status_code=400, detail='该宣传位不支持自定义文案或图片位置')
 
         try:
             t_ov = json.loads(_cfg_get(conn, TEXT_CFG_KEY, '{}'))
@@ -181,14 +355,58 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
                 t_ov = {}
         except Exception:
             t_ov = {}
-        def_t = DEFAULT_HERO_TEXTS[slot]
-        if title == def_t['title'] and desc == def_t['desc']:
-            t_ov.pop(slot, None)
+        cur = dict(t_ov.get(slot) or {})
+
+        if body.title is not None or body.desc is not None:
+            if not (is_hero or is_moment):
+                raise HTTPException(status_code=400, detail='仅首屏横幅与团学影像集支持修改标题与介绍文案')
+            defs = DEFAULT_HERO_TEXTS[slot] if is_hero else DEFAULT_MOMENT_TEXTS[slot]
+            t_max = TEXT_LIMITS['title_max'] if is_hero else 30
+            d_max = TEXT_LIMITS['desc_max'] if is_hero else 90
+            cur_title = (body.title if body.title is not None else cur.get('title') or defs['title']).strip()
+            cur_desc = (body.desc if body.desc is not None else cur.get('desc', defs['desc'])).strip()
+            if not cur_title or len(cur_title) > t_max:
+                raise HTTPException(status_code=400, detail='主标题需填写且不超过 %d 个字' % t_max)
+            if len(cur_desc) > d_max:
+                raise HTTPException(status_code=400, detail='介绍文案不超过 %d 个字' % d_max)
+            cur['title'] = cur_title
+            cur['desc'] = cur_desc
+
+        if body.text_y is not None:
+            if not is_hero:
+                raise HTTPException(status_code=400, detail='仅首屏横幅支持调整文字上下位置')
+            if not (-40 <= float(body.text_y) <= 40):
+                raise HTTPException(status_code=400, detail='文字位置微调范围需在 -40 到 +40 像素之间')
+            cur['text_y'] = round(float(body.text_y), 1)
+
+        for pk, val in (('pos_x', body.pos_x), ('pos_y', body.pos_y)):
+            if val is not None:
+                fv = float(val)
+                if not (0 <= fv <= 100):
+                    raise HTTPException(status_code=400, detail='图片水平/垂直位置取值范围需在 0 到 100 之间')
+                cur[pk] = round(float(fv), 1)
+
+        slim = {}
+        if is_hero or is_moment:
+            defs = DEFAULT_HERO_TEXTS[slot] if is_hero else DEFAULT_MOMENT_TEXTS[slot]
+            if cur.get('title', defs['title']) != defs['title']:
+                slim['title'] = cur.get('title', defs['title'])
+            if cur.get('desc', defs['desc']) != defs['desc']:
+                slim['desc'] = cur.get('desc', defs['desc'])
+        if is_hero and float(cur.get('text_y', 0)) != 0.0:
+            slim['text_y'] = float(cur['text_y'])
+        if float(cur.get('pos_x', 50.0)) != 50.0:
+            slim['pos_x'] = float(cur['pos_x'])
+        if float(cur.get('pos_y', 50.0)) != 50.0:
+            slim['pos_y'] = float(cur['pos_y'])
+
+        if slim:
+            t_ov[slot] = slim
         else:
-            t_ov[slot] = {'title': title, 'desc': desc}
+            t_ov.pop(slot, None)
         _cfg_set(conn, TEXT_CFG_KEY, json.dumps(t_ov, ensure_ascii=False))
         out = _payload(conn, True)
-        out['message'] = '横幅标题与介绍已保存，所有访客刷新即可看到'
+        out['message'] = '文字与显示位置已保存，所有访客刷新即可看到'
         return out
 
     @app.post('/api/portal/media/{slot}')
@@ -209,6 +427,8 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
         is_vid = ext in VID_EXTS
         if not (is_img or is_vid):
             raise HTTPException(status_code=400, detail='仅支持图片（JPG/PNG/WebP）或视频（MP4 / WebM，H.264 编码 MP4 兼容性最好）')
+        if slot in MOMENT_SLOTS and is_vid:
+            raise HTTPException(status_code=400, detail='团学影像集为照片墙，仅支持上传图片文件')
 
         media_dir = os.path.join(upload_dir, MEDIA_DIR_NAME)
         os.makedirs(media_dir, exist_ok=True)
@@ -259,7 +479,7 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
                         im = im.convert('RGB')
                 except Exception:
                     raise HTTPException(status_code=400, detail='图片文件损坏或格式无法识别')
-                max_side = 1920
+                max_side = 1200 if slot in MOMENT_SLOTS else 1920
                 if max(im.size) > max_side:
                     ratio = max_side / float(max(im.size))
                     im = im.resize((int(im.size[0] * ratio), int(im.size[1] * ratio)), Image.Resampling.LANCZOS)

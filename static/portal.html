@@ -51,9 +51,10 @@ body.can-edit .edit-only { display: inline-flex !important; }
 .hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
 .hero-slide.active { opacity: 1; pointer-events: auto; }
 .hs-media { position: absolute; inset: 0; cursor: pointer; }
-.hs-media img, .hs-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hs-media img, .hs-media video { width: 100%; height: 100%; object-fit: cover; display: block; object-position: 50% 50%; }
+.hs-media .slot-edit-pill { top: 20px; right: 22px; bottom: auto; }
 .hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(4,16,45,.76) 0%, rgba(8,28,70,.48) 44%, rgba(8,28,70,.08) 78%); pointer-events: none; }
-.hero-in { position: relative; z-index: 3; max-width: 1280px; height: 100%; margin: 0 auto; padding: 0 56px 72px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
+.hero-in { position: relative; z-index: 3; max-width: 1280px; height: 100%; margin: 0 auto; padding: 0 56px 96px; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 .hero-in > * { pointer-events: auto; width: fit-content; max-width: 720px; }
 .eyebrow { color: #93c5fd; font-size: 14px; font-weight: 700; letter-spacing: 3px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
 .eyebrow::before { content: ""; width: 28px; height: 2px; background: var(--gold); display: inline-block; }
@@ -65,9 +66,9 @@ body.can-edit .edit-only { display: inline-flex !important; }
 .hero-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 6; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.3); font-size: 22px; backdrop-filter: blur(6px); }
 .hero-arrow.prev { left: 20px; } .hero-arrow.next { right: 20px; }
 .hero-arrow:hover { background: rgba(255,255,255,.32); }
-.hero-dots { position: absolute; z-index: 6; bottom: 74px; left: 56px; display: flex; gap: 10px; }
-.hdot { width: 32px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.35); border: none; padding: 0; transition: width .3s, background .3s; }
-.hdot.active { width: 58px; background: #fff; }
+.hero-dots { position: absolute; z-index: 6; bottom: 92px; left: auto; right: 22px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.hdot { width: 20px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.35); border: none; padding: 0; transition: width .3s, background .3s; }
+.hdot.active { width: 34px; background: #fff; }
 .slot-edit-pill { position: absolute; right: 22px; bottom: 96px; z-index: 5; align-items: center; gap: 6px; background: rgba(29,78,216,.95); color: #fff; border: 1px solid rgba(255,255,255,.4); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 24px rgba(15,23,42,.3); }
 .slot-edit-pill.card-pill { right: 14px; bottom: 14px; padding: 6px 12px; font-size: 12px; }
 
@@ -156,6 +157,37 @@ body.can-edit .edit-only { display: inline-flex !important; }
 .feat-card h4 { margin: 0 0 10px; font-size: 18px; color: #102344; }
 .feat-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.8; }
 
+/* 团学影像集 */
+.moments-wrap { background: linear-gradient(180deg, #f8fafc 0%, #eef4ff 100%); border-top: 1px solid #e2e8f0; }
+.moments-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.m-card { position: relative; background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); transition: transform .25s, box-shadow .25s; }
+.m-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(15,38,80,.13); }
+.m-photo { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: #dbeafe; cursor: zoom-in; }
+.m-photo img, .m-photo video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; object-position: 50% 50%; }
+.m-card:hover .m-photo img { transform: scale(1.06); }
+.m-zoom { position: absolute; right: 10px; bottom: 10px; background: rgba(8,24,58,.62); color: #fff; font-size: 11.5px; padding: 4px 9px; border-radius: 999px; backdrop-filter: blur(4px); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.m-card:hover .m-zoom { opacity: 1; }
+.m-edit-btn { display: none; position: absolute; top: 10px; left: 10px; z-index: 4; background: rgba(29,78,216,.95); color: #fff; border: 1px solid rgba(255,255,255,.45); padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; box-shadow: 0 4px 14px rgba(15,23,42,.28); cursor: pointer; }
+body.can-edit .m-edit-btn { display: inline-block; }
+.m-cap { padding: 13px 15px 14px; }
+.m-cap h4 { margin: 0 0 5px; font-size: 15px; color: #0f172a; font-weight: 700; }
+.m-cap p { margin: 0; font-size: 12.5px; color: #64748b; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 38px; }
+.m-add-card { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 240px; border: 2px dashed #93c5fd; border-radius: 14px; background: rgba(239,246,255,.75); color: #1d4ed8; cursor: pointer; transition: background .2s, border-color .2s; }
+.m-add-card:hover { background: #dbeafe; border-color: #2563eb; }
+.m-add-card .plus { font-size: 38px; font-weight: 300; line-height: 1; margin-bottom: 10px; }
+.m-add-card .t { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.m-add-card .s { font-size: 12px; color: #64748b; }
+.qr-band { margin-top: 34px; background: #fff; border: 1px solid #dbe7fb; border-radius: 16px; padding: 26px 30px; display: flex; align-items: center; justify-content: space-between; gap: 26px; box-shadow: 0 8px 26px rgba(15,38,80,.05); }
+.qr-intro h3 { margin: 0 0 8px; font-size: 21px; color: #0a2a6b; font-family: "Noto Serif SC", "STSong", "SimSun", serif; letter-spacing: 1px; }
+.qr-intro p { margin: 0; font-size: 13.5px; color: #64748b; line-height: 1.75; }
+.qr-cards { display: flex; gap: 20px; flex-shrink: 0; }
+.qr-item { display: flex; align-items: center; gap: 14px; background: #f8fbff; border: 1px solid #e2edff; border-radius: 12px; padding: 13px 18px 13px 13px; }
+.qr-item img { width: 108px; height: 108px; border-radius: 8px; background: #fff; display: block; flex-shrink: 0; }
+.qr-txt b { display: block; font-size: 14.5px; color: #0f172a; margin-bottom: 5px; }
+.qr-txt span { display: block; font-size: 12px; color: #64748b; line-height: 1.6; }
+.mv-desc { margin: 12px 2px 14px; font-size: 14px; color: #475569; line-height: 1.75; }
+.mv-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mv-counter { font-size: 13px; color: #64748b; font-variant-numeric: tabular-nums; font-weight: 600; }
 /* 使用指南蓝底大横幅 */
 .guide-band { background: linear-gradient(120deg, #0a2a6b 0%, #123d8f 55%, #1d4ed8 100%); border-radius: 16px; color: #fff; padding: 44px 42px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: center; position: relative; overflow: hidden; }
 .guide-band h3 { font-family: "Noto Serif SC", "STSong", "SimSun", serif; font-size: 28px; margin: 0 0 20px; letter-spacing: 2px; }
@@ -197,6 +229,18 @@ body.can-edit .edit-only { display: inline-flex !important; }
 .fld textarea { resize: vertical; line-height: 1.55; }
 .txt-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .txt-hint { font-size: 12px; color: #64748b; }
+.edit-preview { cursor: grab; touch-action: none; position: relative; }
+.edit-preview.dragging { cursor: grabbing; }
+.edit-preview video { cursor: default; }
+.pv-mask-hint { position: absolute; left: 4%; bottom: 7%; width: 42%; height: 38%; border: 1.5px dashed rgba(255,255,255,.78); background: rgba(8,26,68,.22); border-radius: 8px; color: rgba(255,255,255,.95); font-size: 11px; line-height: 1.3; padding: 5px 7px; pointer-events: none; box-sizing: border-box; }
+.range-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.range-row:last-child { margin-bottom: 0; }
+.range-row label { width: 80px; font-size: 12.5px; font-weight: 700; color: #475569; flex-shrink: 0; }
+.range-row input[type=range] { flex: 1; accent-color: #2563eb; cursor: pointer; }
+.range-val { width: 58px; text-align: right; font-size: 12px; color: #2563eb; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pos-hint { font-size: 12px; color: #64748b; line-height: 1.6; margin: 8px 0 12px; }
+.pos-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.chk-line { font-size: 12px; color: #64748b; display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .drop-zone { border: 2px dashed #93c5fd; background: #f8fbff; border-radius: 12px; padding: 24px 18px; text-align: center; cursor: pointer; transition: background .2s; }
 .drop-zone:hover { background: #eff6ff; }
 .dz-title { font-size: 15.5px; font-weight: 700; color: var(--blue-700); margin-bottom: 8px; }
@@ -232,6 +276,9 @@ body.can-edit .edit-only { display: inline-flex !important; }
   .quick-item:nth-child(1), .quick-item:nth-child(2) { border-bottom: 1px solid var(--line); }
   .about-grid, .news-grid, .guide-band { grid-template-columns: 1fr; }
   .gallery-grid, .feat-grid { grid-template-columns: repeat(2, 1fr); }
+  .moments-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .qr-band { flex-direction: column; align-items: flex-start; }
+  .qr-cards { width: 100%; }
   .footer-in { grid-template-columns: 1fr 1fr; }
 }
     @media (max-width: 640px) {
@@ -242,12 +289,23 @@ body.can-edit .edit-only { display: inline-flex !important; }
   .brand-name { font-size: 17px; letter-spacing: 1px; }
   .brand-sub { display: none; }
   .btn-space { padding: 8px 11px; font-size: 12.5px; }
-  .hero-in { padding: 0 22px 96px; }
+  .hero-in { padding: 0 22px 86px; }
   .hero-title { font-size: 29px; letter-spacing: 1.5px; }
-  .hero-dots { left: 22px; }
+  .hero-dots { left: auto; right: 14px; bottom: 64px; flex-direction: column; align-items: flex-end; gap: 8px; }
   .hero-arrow { display: none; }
-  .slot-edit-pill { bottom: 128px; right: 14px; }
+  .hs-media .slot-edit-pill { top: 14px; right: 14px; bottom: auto; }
   .gallery-grid, .feat-grid, .footer-in { grid-template-columns: 1fr; }
+  .moments-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .m-cap { padding: 10px 11px; }
+  .m-cap h4 { font-size: 13.5px; }
+  .m-cap p { font-size: 11.5px; min-height: 36px; }
+  .m-add-card { min-height: 190px; }
+  .qr-band { padding: 20px 16px; gap: 18px; }
+  .qr-cards { flex-direction: row; gap: 10px; }
+  .qr-item { flex: 1; flex-direction: column; text-align: center; padding: 11px 8px; gap: 9px; }
+  .qr-item img { width: 118px; height: 118px; }
+  .qr-txt b { font-size: 13px; margin-bottom: 3px; }
+  .qr-txt span { font-size: 11px; }
   .quick-item { flex-direction: column; gap: 9px; padding: 16px 14px; }
   .quick-item .q-icon { width: 38px; height: 38px; font-size: 19px; }
   .q-title { font-size: 14.5px; gap: 0; white-space: nowrap; }
@@ -285,6 +343,7 @@ body.can-edit .edit-only { display: inline-flex !important; }
       <a href="#news">动态足迹</a>
       <a href="#gallery">平台风采</a>
       <a href="#features">核心功能</a>
+      <a href="#moments">团学影像</a>
       <a href="#guide">使用指南</a>
     </nav>
     <span class="login-pill" id="loginPill" style="display:none;">已登录 · 点击素材可换图</span>
@@ -293,7 +352,7 @@ body.can-edit .edit-only { display: inline-flex !important; }
 </header>
 
 <div class="edit-bar">
-  <span>您当前处于<strong>宣传页管理状态</strong>：直接点击带「✎ 点击替换」标记的横幅或卡片即可换图 / 换视频；图片自动压缩，替换覆盖旧文件不增加存储负担。</span>
+  <span>您当前处于<strong>宣传页管理状态</strong>：直接点击带「✎ 点击替换」标记的横幅、风采卡片或团学影像即可换图 / 换视频、调位置与改文案；图片自动压缩，替换覆盖旧文件不增加存储负担。</span>
   <button onclick="enterSpaceDirect()">进入后台工作台 →</button>
 </div>
 
@@ -301,7 +360,7 @@ body.can-edit .edit-only { display: inline-flex !important; }
   <div class="hero-slide active" data-i="0">
     <div class="hs-media" id="hm-hero_1"></div>
     <div class="hero-shade"></div>
-    <div class="hero-in">
+    <div class="hero-in" id="hi-hero_1">
       <div class="eyebrow">CHENGZHI DIGITAL SPACE</div>
       <h1 class="hero-title" id="ht-hero_1">从一本台账，走向数字协同</h1>
       <p class="hero-desc" id="hd-hero_1">城治数字空间汇聚物资管理、考勤早自习、就业材料归档与移动审核工具，让学生会的每一项日常事务清晰、规范、可追溯。</p>
@@ -314,12 +373,12 @@ body.can-edit .edit-only { display: inline-flex !important; }
   <div class="hero-slide" data-i="1">
     <div class="hs-media" id="hm-hero_2"></div>
     <div class="hero-shade"></div>
-    <div class="hero-in">
+    <div class="hero-in" id="hi-hero_2">
       <div class="eyebrow">DIGITAL EMPOWERMENT</div>
       <h1 class="hero-title" id="ht-hero_2">让数据多跑路，让同学少跑腿</h1>
       <p class="hero-desc" id="hd-hero_2">电脑网页深度处理，微信小程序「志记助手」随身协同。物资借用归还、考勤记录查询与活动信息审核，一部手机随时掌握。</p>
       <div class="hero-cta">
-        <button class="btn-hero-p" onclick="goSpace()">立即登录体验 →</button>
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
         <button class="btn-hero-s" onclick="location.href='#guide'">查看使用指南</button>
       </div>
     </div>
@@ -327,7 +386,7 @@ body.can-edit .edit-only { display: inline-flex !important; }
   <div class="hero-slide" data-i="2">
     <div class="hs-media" id="hm-hero_3"></div>
     <div class="hero-shade"></div>
-    <div class="hero-in">
+    <div class="hero-in" id="hi-hero_3">
       <div class="eyebrow">STUDENT-BUILT INNOVATION</div>
       <h1 class="hero-title" id="ht-hero_3">用专业所长，做有温度的数字化工具</h1>
       <p class="hero-desc" id="hd-hero_3">由学生团队结合大数据管理与应用专业实践自主设计、开发与持续运维，把课堂知识转化为服务集体的真实能力。</p>
@@ -337,12 +396,110 @@ body.can-edit .edit-only { display: inline-flex !important; }
       </div>
     </div>
   </div>
+  <div class="hero-slide" data-i="3">
+    <div class="hs-media" id="hm-hero_4"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in" id="hi-hero_4">
+      <div class="eyebrow">YOUTH SPORTS</div>
+      <h1 class="hero-title" id="ht-hero_4">赛场逐梦，燃动青春力量</h1>
+      <p class="hero-desc" id="hd-hero_4">田径赛场上的全力冲刺、篮球场边的呐喊助威——镜头定格的不只是比分，更是少年意气与并肩作战的情谊。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
+        <button class="btn-hero-s" onclick="location.href='#moments'">浏览团学影像</button>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" data-i="4">
+    <div class="hs-media" id="hm-hero_5"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in" id="hi-hero_5">
+      <div class="eyebrow">RUN FOR PASSION</div>
+      <h1 class="hero-title" id="ht-hero_5">迎风奔跑，让热爱奔赴远方</h1>
+      <p class="hero-desc" id="hd-hero_5">每一次起跑都是对自我的挑战，每一声加油都凝聚着集体的温度。在这里，速度与力量共同写下青春的注脚。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
+        <button class="btn-hero-s" onclick="location.href='#moments'">浏览团学影像</button>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" data-i="5">
+    <div class="hs-media" id="hm-hero_6"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in" id="hi-hero_6">
+      <div class="eyebrow">VOLUNTEER SERVICE</div>
+      <h1 class="hero-title" id="ht-hero_6">微光成炬，志愿同行在路上</h1>
+      <p class="hero-desc" id="hd-hero_6">社区服务、赛事保障、迎新引导……哪里有需要，哪里就有志愿者的身影，用行动把温暖送到更多角落。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
+        <button class="btn-hero-s" onclick="location.href='#features'">查看核心功能</button>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" data-i="6">
+    <div class="hs-media" id="hm-hero_7"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in" id="hi-hero_7">
+      <div class="eyebrow">CAMPUS CULTURE</div>
+      <h1 class="hero-title" id="ht-hero_7">以热爱为名，赴一场青春之约</h1>
+      <p class="hero-desc" id="hd-hero_7">舞台灯光亮起的那一刻，所有的排练与打磨都化作掌声。校园文艺与社团活动，让每一种才华都被看见。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
+        <button class="btn-hero-s" onclick="location.href='#gallery'">探索平台风采</button>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" data-i="7">
+    <div class="hs-media" id="hm-hero_8"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in" id="hi-hero_8">
+      <div class="eyebrow">LEARNING & GROWTH</div>
+      <h1 class="hero-title" id="ht-hero_8">在交流碰撞中，解锁成长新思路</h1>
+      <p class="hero-desc" id="hd-hero_8">从主题团日到经验分享会，从专题研讨到技能训练营，让思想在交流中碰撞，让成长在分享中加速。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
+        <button class="btn-hero-s" onclick="location.href='#guide'">了解使用指南</button>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" data-i="8">
+    <div class="hs-media" id="hm-hero_9"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in" id="hi-hero_9">
+      <div class="eyebrow">MOUNTAINS & DREAMS</div>
+      <h1 class="hero-title" id="ht-hero_9">向上攀登，山顶自有好风景</h1>
+      <p class="hero-desc" id="hd-hero_9">像登山一样做学生工作：一步一个脚印，翻过陡坡与难关，站在更高处看见更辽阔的风景。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
+        <button class="btn-hero-s" onclick="location.href='#about'">了解平台概览</button>
+      </div>
+    </div>
+  </div>
+  <div class="hero-slide" data-i="9">
+    <div class="hs-media" id="hm-hero_10"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-in" id="hi-hero_10">
+      <div class="eyebrow">FUTURE TOGETHER</div>
+      <h1 class="hero-title" id="ht-hero_10">星辰大海，与你共赴下一程</h1>
+      <p class="hero-desc" id="hd-hero_10">记录走过的每一个脚印，也期待下一段旅程的同行者。城治数字空间，持续为每一份热爱留档发光。</p>
+      <div class="hero-cta">
+        <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
+        <button class="btn-hero-s" onclick="location.href='#moments'">浏览团学影像</button>
+      </div>
+    </div>
+  </div>
   <button class="hero-arrow prev" onclick="stepHero(-1)" aria-label="上一张">‹</button>
   <button class="hero-arrow next" onclick="stepHero(1)" aria-label="下一张">›</button>
   <div class="hero-dots" id="heroDots">
-    <button class="hdot active" onclick="setHero(0)" aria-label="第1张"></button>
-    <button class="hdot" onclick="setHero(1)" aria-label="第2张"></button>
-    <button class="hdot" onclick="setHero(2)" aria-label="第3张"></button>
+    <button class="hdot active" onclick="setHero(0)" aria-label="第1张" title="第1张"></button>
+    <button class="hdot" onclick="setHero(1)" aria-label="第2张" title="第2张"></button>
+    <button class="hdot" onclick="setHero(2)" aria-label="第3张" title="第3张"></button>
+    <button class="hdot" onclick="setHero(3)" aria-label="第4张" title="第4张"></button>
+    <button class="hdot" onclick="setHero(4)" aria-label="第5张" title="第5张"></button>
+    <button class="hdot" onclick="setHero(5)" aria-label="第6张" title="第6张"></button>
+    <button class="hdot" onclick="setHero(6)" aria-label="第7张" title="第7张"></button>
+    <button class="hdot" onclick="setHero(7)" aria-label="第8张" title="第8张"></button>
+    <button class="hdot" onclick="setHero(8)" aria-label="第9张" title="第9张"></button>
+    <button class="hdot" onclick="setHero(9)" aria-label="第10张" title="第10张"></button>
   </div>
 </section>
 
@@ -447,6 +604,32 @@ body.can-edit .edit-only { display: inline-flex !important; }
   </div>
 </section>
 
+<section class="moments-wrap" id="moments">
+  <div class="section" style="padding-bottom: 10px;">
+    <div class="sec-head">
+      <div><div class="sec-title-en">Moments of Youth</div><h2 class="sec-title">团学影像 · 精彩瞬间</h2></div>
+      <span class="sec-more">定格团学工作里的热爱与担当 · 点击任意照片可放大翻阅全部</span>
+    </div>
+    <div class="moments-grid" id="momentsGrid"></div>
+    <div class="qr-band">
+      <div class="qr-intro">
+        <h3>扫码连接 · 把精彩装进口袋</h3>
+        <p>使用微信小程序处理移动事务、查看通知与记录；<br>关注微信公众号，第一时间获取团学活动与青春故事。</p>
+      </div>
+      <div class="qr-cards">
+        <div class="qr-item">
+          <img src="/static/portal_assets/qr_mini.jpg" alt="志记助手小程序码">
+          <div class="qr-txt"><b>志记助手 · 小程序</b><span>微信扫一扫或长按识别<br>随时随地移动办公</span></div>
+        </div>
+        <div class="qr-item">
+          <img src="/static/portal_assets/qr_mp.jpg" alt="微信公众号二维码">
+          <div class="qr-txt"><b>微信公众号</b><span>微信扫一扫或长按识别<br>关注团学最新动态</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="section" id="guide">
   <div class="guide-band">
     <div>
@@ -478,6 +661,7 @@ body.can-edit .edit-only { display: inline-flex !important; }
       <a href="#about">平台概览</a>
       <a href="#gallery">平台风采</a>
       <a href="#features">核心功能</a>
+      <a href="#moments">团学影像</a>
       <a href="#guide">使用指南</a>
     </div>
     <div class="f-col">
@@ -495,29 +679,43 @@ body.can-edit .edit-only { display: inline-flex !important; }
 </footer>
 
 <!-- 素材替换弹窗 -->
-<div class="modal-mask" id="editModal" onclick="if(event.target===this) closeEditModal()">
+<div class="modal-mask" id="editModal" onclick="if(event.target===this) closeEditModal(true)">
   <div class="modal-card">
     <div class="modal-head">
       <h3 id="editTitle">替换宣传素材</h3>
-      <button class="m-close" onclick="closeEditModal()">×</button>
+      <button class="m-close" onclick="closeEditModal(true)">×</button>
     </div>
     <div class="modal-body">
       <div class="edit-preview" id="editPreview"></div>
+      <div class="txt-box" id="posBox" style="display:none;">
+        <h4>图片显示位置（直接按住上方预览图拖动即可）</h4>
+        <div class="range-row"><label>水平位置</label><input type="range" id="posXRange" min="0" max="100" step="1" value="50" oninput="onPosRangeInput()"><span class="range-val" id="posXVal">50%</span></div>
+        <div class="range-row"><label>垂直位置</label><input type="range" id="posYRange" min="0" max="100" step="1" value="50" oninput="onPosRangeInput()"><span class="range-val" id="posYVal">50%</span></div>
+        <div class="pos-hint">数值代表保留图片的哪个区域：水平 50% 居中、往左调（0%）显示图片左侧更多内容；垂直 50% 居中、往下调（100%）显示图片下方更多内容。下方「文字区域」虚线框用来提示标题大概压在什么位置。</div>
+        <div class="pos-tools">
+          <label class="chk-line" id="maskChkLine"><input type="checkbox" id="showMaskChk" checked onchange="renderEditPreview()"> 显示文字遮挡示意框</label>
+          <div style="display:flex;gap:10px;">
+            <button class="btn g" type="button" onclick="resetPosRanges()">居中复位</button>
+            <button class="btn p" type="button" id="posSaveOnlyBtn" onclick="saveSlotSettings()">保存显示位置</button>
+          </div>
+        </div>
+      </div>
       <div class="txt-box" id="heroTextBox" style="display:none;">
-        <h4>横幅文字内容（只改文字也可以，不用重新传图）</h4>
+        <h4 id="heroTextBoxTitle">横幅文字内容（只改文字也可以，不用重新传图）</h4>
         <div class="fld">
-          <label>主标题（建议 8～18 个字，最长 50 字）</label>
+          <label id="slotTitleLabel">主标题（建议 8～18 个字，最长 50 字）</label>
           <input id="slotTitleInput" maxlength="50" placeholder="请输入横幅主标题">
         </div>
         <div class="fld">
-          <label>介绍文案（显示在标题下方，最长 200 字）</label>
+          <label id="slotDescLabel">介绍文案（显示在标题下方，最长 200 字）</label>
           <textarea id="slotDescInput" rows="3" maxlength="200" placeholder="请输入标题下方的介绍文字"></textarea>
         </div>
+        <div class="range-row" id="textYRow" style="margin-bottom:14px;"><label>文字下移微调</label><input type="range" id="textYRange" min="-40" max="40" step="2" value="0" oninput="onTextYRangeInput()"><span class="range-val" id="textYVal">默认</span></div>
         <div class="txt-actions">
-          <span class="txt-hint">点「保存标题与介绍」后立即对所有人可见</span>
+          <span class="txt-hint">调整后实时预览，点右侧按钮保存后全站生效</span>
           <div style="display:flex;gap:10px;">
             <button class="btn g" type="button" onclick="fillDefaultHeroText()">填入默认文案</button>
-            <button class="btn p" type="button" onclick="saveHeroText()">保存标题与介绍</button>
+            <button class="btn p" type="button" onclick="saveSlotSettings()">保存文字与位置</button>
           </div>
         </div>
       </div>
@@ -602,7 +800,9 @@ const NEWS = [
   }
 ];
 
-const S = { slots: {}, canEdit: false, loggedIn: false, limits: { video_mb: 40 }, cur: 0, timer: null, editSlot: null, uploading: false };
+const HERO_KEYS = Array.from({ length: 10 }, function(_, i) { return 'hero_' + (i + 1); });
+const MOMENT_POOL = Array.from({ length: 20 }, function(_, i) { return 'moment_' + (i + 1); });
+const S = { slots: {}, momentList: [], momentIdx: null, canEdit: false, loggedIn: false, limits: { video_mb: 40 }, cur: 0, timer: null, editSlot: null, uploading: false };
 
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -626,12 +826,28 @@ function mediaInnerHtml(slot, opts) {
   const it = S.slots[slot];
   if (!it) return '';
   const url = it.url || '';
+  const ox = (it.pos_x !== undefined && it.pos_x !== null) ? it.pos_x : 50;
+  const oy = (it.pos_y !== undefined && it.pos_y !== null) ? it.pos_y : 50;
+  const posCss = 'object-position:' + ox + '% ' + oy + '%;';
   opts = opts || {};
   if (it.kind === 'video') {
-    if (opts.bgVideo) return '<video src="' + url + '" autoplay muted loop playsinline preload="metadata"></video>';
-    return '<video src="' + url + '" controls preload="metadata" playsinline></video>';
+    if (opts.bgVideo) return '<video src="' + url + '" autoplay muted loop playsinline preload="metadata" style="' + posCss + '"></video>';
+    return '<video src="' + url + '" controls preload="metadata" playsinline style="' + posCss + '"></video>';
   }
-  return '<img src="' + url + '" alt="' + (it.label || '宣传图') + '" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">';
+  return '<img src="' + url + '" alt="' + (it.label || '宣传图') + '" style="width:100%;height:100%;object-fit:cover;display:block;' + posCss + '">';
+}
+
+function applyMediaPos(slot) {
+  const it = S.slots[slot] || {};
+  const ox = (it.pos_x !== undefined && it.pos_x !== null) ? it.pos_x : 50;
+  const oy = (it.pos_y !== undefined && it.pos_y !== null) ? it.pos_y : 50;
+  ['hm-' + slot, 'gm-' + slot].forEach(function(id) {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.querySelectorAll('img, video').forEach(function(el) {
+      el.style.objectPosition = ox + '% ' + oy + '%';
+    });
+  });
 }
 
 function renderHeroMedia(slot) {
@@ -653,6 +869,12 @@ function renderHeroText(slot) {
   te.textContent = it.title;
   te.style.whiteSpace = (it.title.length <= 14) ? 'nowrap' : 'normal';
   if (de) de.textContent = it.desc || '';
+  const hi = document.getElementById('hi-' + slot);
+  if (hi) {
+    const base = window.innerWidth <= 640 ? 86 : 96;
+    const ty = it.text_y || 0;
+    hi.style.paddingBottom = Math.max(48, base + ty) + 'px';
+  }
 }
 
 function renderCardMedia(slot) {
@@ -693,9 +915,42 @@ function onVideoPlaceholderClick() {
   else toast('宣传视频尚未上传，您可点击上方卡片查看各板块介绍');
 }
 
+function escHtml(str) {
+  return String(str == null ? '' : str).replace(/[&<>"']/g, function(ch) {
+    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch];
+  });
+}
+
+function renderMoments() {
+  const box = document.getElementById('momentsGrid');
+  if (!box) return;
+  S.momentList = MOMENT_POOL.filter(function(slot) { return S.slots[slot] && !S.slots[slot].is_empty_slot; });
+  let html = S.momentList.map(function(slot, idx) {
+    const it = S.slots[slot] || {};
+    const title = it.title || ('团学影像 ' + (idx + 1));
+    const desc = it.desc || '';
+    return '<div class="m-card">' +
+      '<button class="m-edit-btn" onclick="openEditModal(\'' + slot + '\')">✎ 换图 / 改图注</button>' +
+      '<div class="m-photo" id="gm-' + slot + '" onclick="openMomentLightbox(' + idx + ')">' +
+        mediaInnerHtml(slot) + '<span class="m-zoom">⤢ 点击放大</span>' +
+      '</div>' +
+      '<div class="m-cap"><h4>' + escHtml(title) + '</h4><p>' + escHtml(desc) + '</p></div>' +
+    '</div>';
+  }).join('');
+  if (S.canEdit) {
+    const emptySlot = MOMENT_POOL.find(function(k) { return S.slots[k] && S.slots[k].is_empty_slot; });
+    if (emptySlot) {
+      html += '<div class="m-add-card" onclick="openEditModal(\'' + emptySlot + '\')">' +
+        '<div class="plus">+</div><div class="t">新增团学照片</div><div class="s">上传本地照片，自动压缩不占空间</div></div>';
+    }
+  }
+  box.innerHTML = html;
+}
+
 function renderAllSlots() {
-  ['hero_1', 'hero_2', 'hero_3'].forEach(renderHeroMedia);
+  HERO_KEYS.forEach(renderHeroMedia);
   SLOT_META.forEach(function(m) { renderCardMedia(m.key); });
+  renderMoments();
   renderMainVideo();
 }
 
@@ -743,6 +998,7 @@ startHeroTimer();
 function openLightbox(slot) {
   const it = S.slots[slot];
   if (!it) return;
+  S.momentIdx = null;
   if (it.kind === 'placeholder') { toast('宣传视频暂未上传'); return; }
   document.getElementById('viewTitle').textContent = it.label || '素材预览';
   const vb = document.getElementById('viewBody');
@@ -750,64 +1006,204 @@ function openLightbox(slot) {
   else vb.innerHTML = '<img src="' + it.url + '" alt="">';
   document.getElementById('viewModal').style.display = 'flex';
 }
+function openMomentLightbox(idx) {
+  const list = S.momentList && S.momentList.length ? S.momentList : MOMENT_POOL.filter(function(k) { return S.slots[k] && !S.slots[k].is_empty_slot; });
+  if (!list.length) return;
+  S.momentIdx = ((idx % list.length) + list.length) % list.length;
+  const slot = list[S.momentIdx];
+  const it = S.slots[slot] || {};
+  if (!it.url) return;
+  document.getElementById('viewTitle').textContent = (it.title || slot) + ' · 团学影像';
+  const vb = document.getElementById('viewBody');
+  vb.innerHTML = '<img src="' + it.url + '" alt="' + escHtml(it.title || '') + '" style="width:100%;max-height:64vh;object-fit:contain;background:#0b1730;border-radius:10px;display:block;">' +
+    '<div class="mv-desc">' + escHtml(it.desc || '') + '</div>' +
+    '<div class="mv-nav"><button class="btn g" onclick="stepMomentView(-1)">← 上一张</button>' +
+    '<span class="mv-counter">' + (S.momentIdx + 1) + ' / ' + list.length + '</span>' +
+    '<button class="btn p" onclick="stepMomentView(1)">下一张 →</button></div>';
+  document.getElementById('viewModal').style.display = 'flex';
+}
+function stepMomentView(d) {
+  if (S.momentIdx === null) return;
+  openMomentLightbox(S.momentIdx + d);
+}
 function closeViewModal() {
+  S.momentIdx = null;
   document.getElementById('viewBody').innerHTML = '';
   document.getElementById('viewModal').style.display = 'none';
 }
 
 // 编辑素材弹窗
+function renderEditPreview() {
+  const slot = S.editSlot;
+  if (!slot) return;
+  const it = S.slots[slot] || {};
+  const pv = document.getElementById('editPreview');
+  pv.style.aspectRatio = slot.indexOf('hero_') === 0 ? '21 / 9' : (slot.indexOf('moment_') === 0 ? '3 / 2' : (it.kind === 'video' ? '16 / 9' : '1200 / 780'));
+  const ox = (it.pos_x !== undefined && it.pos_x !== null) ? it.pos_x : 50;
+  const oy = (it.pos_y !== undefined && it.pos_y !== null) ? it.pos_y : 50;
+  const showMask = slot.indexOf('hero_') === 0 && document.getElementById('showMaskChk').checked;
+  if (it.kind === 'video') {
+    pv.innerHTML = '<video src="' + it.url + '" controls playsinline style="object-position:' + ox + '% ' + oy + '%;"></video>';
+  } else if (it.url) {
+    pv.innerHTML = '<img id="editPreviewImg" src="' + it.url + '" alt="" style="object-position:' + ox + '% ' + oy + '%;pointer-events:none;" draggable="false">' +
+      (showMask ? '<div class="pv-mask-hint">文字大致区域<br>（标题与介绍位置）</div>' : '');
+  } else {
+    pv.innerHTML = '<span>当前暂无素材，请上传新文件</span>';
+  }
+}
+
 function openEditModal(slot) {
   if (!S.canEdit) { toast('请先以管理员账号登录后再维护宣传素材'); window.location.href = '/login?next=/'; return; }
   S.editSlot = slot;
+  S.modalOrig = JSON.parse(JSON.stringify(S.slots[slot] || {}));
   const it = S.slots[slot] || {};
   const isHero = slot.indexOf('hero_') === 0;
-  document.getElementById('editTitle').textContent = (isHero ? '横幅替换与文字修改 · ' : '替换素材 · ') + (it.label || slot);
-  const tb = document.getElementById('heroTextBox');
-  if (tb) {
-    tb.style.display = isHero ? 'block' : 'none';
-    if (isHero) {
-      document.getElementById('slotTitleInput').value = it.title || '';
-      document.getElementById('slotDescInput').value = it.desc || '';
-    }
+  const isMoment = slot.indexOf('moment_') === 0;
+  document.getElementById('editTitle').textContent = (isHero ? '横幅替换与排版调整 · ' + (it.label || slot) : (it.is_empty_slot ? '新增团学照片' : (isMoment ? '团学影像编辑（' + (it.title || '') + '）' : '图片替换与位置调整 · ' + (it.label || slot))));
+  document.getElementById('heroTextBox').style.display = (isHero || isMoment) ? 'block' : 'none';
+  document.getElementById('posBox').style.display = 'block';
+  document.getElementById('maskChkLine').style.display = isHero ? 'flex' : 'none';
+  document.getElementById('posSaveOnlyBtn').style.display = (isHero || isMoment) ? 'none' : 'inline-block';
+  document.getElementById('textYRow').style.display = isHero ? 'flex' : 'none';
+  document.getElementById('heroTextBoxTitle').textContent = isMoment ? '照片图注（只改文字也可以，不用重新传图）' : '横幅文字内容（只改文字也可以，不用重新传图）';
+  document.getElementById('slotTitleLabel').textContent = isMoment ? '照片标题（建议 4～14 个字，最长 30 字）' : '主标题（建议 8～18 个字，最长 50 字）';
+  document.getElementById('slotDescLabel').textContent = isMoment ? '一句话简介（最长 90 字）' : '介绍文案（显示在标题下方，最长 200 字）';
+  document.getElementById('slotTitleInput').maxLength = isMoment ? 30 : 50;
+  document.getElementById('slotDescInput').maxLength = isMoment ? 90 : 200;
+  if (isHero || isMoment) {
+    document.getElementById('slotTitleInput').value = it.title || '';
+    document.getElementById('slotDescInput').value = it.desc || '';
+    const ty = it.text_y || 0;
+    document.getElementById('textYRange').value = ty;
+    updateTextYLabel(ty);
   }
-  const pv = document.getElementById('editPreview');
-  if (it.kind === 'video') pv.innerHTML = '<video src="' + it.url + '" controls playsinline></video>';
-  else if (it.url) pv.innerHTML = '<img src="' + it.url + '" alt="">';
-  else pv.innerHTML = '<span>当前暂无素材，请上传新文件</span>';
+  document.getElementById('posXRange').value = it.pos_x !== undefined ? it.pos_x : 50;
+  document.getElementById('posYRange').value = it.pos_y !== undefined ? it.pos_y : 50;
+  document.getElementById('posXVal').textContent = document.getElementById('posXRange').value + '%';
+  document.getElementById('posYVal').textContent = document.getElementById('posYRange').value + '%';
+  renderEditPreview();
   document.getElementById('resetSlotBtn').style.display = it.is_custom ? 'inline-block' : 'none';
   document.getElementById('upBarWrap').style.display = 'none';
   document.getElementById('upStatus').style.color = '#334155';
-  document.getElementById('upStatus').textContent = '支持图片自动压缩或上传 MP4 / WebM 视频，替换后旧文件会被自动删除清理。';
+  document.getElementById('upStatus').textContent = '小提示：上方预览图可直接按住拖动来构图；位置与文字都会实时在背景页面预览，保存后所有访客可见。';
   document.getElementById('fileInput').value = '';
   document.getElementById('editModal').style.display = 'flex';
 }
-async function putSlotText(slot, title, desc) {
+
+function updateTextYLabel(ty) {
+  const el = document.getElementById('textYVal');
+  ty = Number(ty) || 0;
+  el.textContent = ty === 0 ? '默认' : (ty > 0 ? ('下移' + ty) : ('上移' + Math.abs(ty)));
+}
+
+function onPosRangeInput() {
+  const slot = S.editSlot;
+  if (!slot) return;
+  const px = Number(document.getElementById('posXRange').value);
+  const py = Number(document.getElementById('posYRange').value);
+  document.getElementById('posXVal').textContent = px + '%';
+  document.getElementById('posYVal').textContent = py + '%';
+  if (!S.slots[slot]) S.slots[slot] = {};
+  S.slots[slot].pos_x = px;
+  S.slots[slot].pos_y = py;
+  applyMediaPos(slot);
+  renderEditPreview();
+}
+
+function resetPosRanges() {
+  document.getElementById('posXRange').value = 50;
+  document.getElementById('posYRange').value = 50;
+  onPosRangeInput();
+}
+
+function onTextYRangeInput() {
+  const slot = S.editSlot;
+  if (!slot) return;
+  const ty = Number(document.getElementById('textYRange').value);
+  updateTextYLabel(ty);
+  if (!S.slots[slot]) S.slots[slot] = {};
+  S.slots[slot].text_y = ty;
+  renderHeroText(slot);
+}
+
+// 在编辑预览图上按住拖动调整图片显示位置
+(function bindPreviewDrag() {
+  const pv = document.getElementById('editPreview');
+  let drag = null;
+  pv.addEventListener('pointerdown', function(e) {
+    if (e.target && e.target.tagName === 'VIDEO') return;
+    if (!S.editSlot || !S.slots[S.editSlot]) return;
+    const it = S.slots[S.editSlot];
+    if (it.kind === 'video') return;
+    drag = { sx: e.clientX, sy: e.clientY, ox: it.pos_x !== undefined ? it.pos_x : 50, oy: it.pos_y !== undefined ? it.pos_y : 50, w: pv.clientWidth || 600, h: pv.clientHeight || 300 };
+    pv.classList.add('dragging');
+    try { pv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  pv.addEventListener('pointermove', function(e) {
+    if (!drag || !S.editSlot) return;
+    const nx = Math.max(0, Math.min(100, Math.round(drag.ox - (e.clientX - drag.sx) / drag.w * 100)));
+    const ny = Math.max(0, Math.min(100, Math.round(drag.oy - (e.clientY - drag.sy) / drag.h * 100)));
+    document.getElementById('posXRange').value = nx;
+    document.getElementById('posYRange').value = ny;
+    onPosRangeInput();
+  });
+  function endDrag() { drag = null; pv.classList.remove('dragging'); }
+  pv.addEventListener('pointerup', endDrag);
+  pv.addEventListener('pointercancel', endDrag);
+})();
+
+async function putSlotSettings(slot, payload) {
   const headers = { 'Content-Type': 'application/json' };
   const tok = localStorage.getItem('token');
   if (tok) headers['Authorization'] = 'Bearer ' + tok;
   const r = await fetch('/api/portal/slot/' + encodeURIComponent(slot), {
-    method: 'PUT', headers: headers, body: JSON.stringify({ title: title, desc: desc })
+    method: 'PUT', headers: headers, body: JSON.stringify(payload)
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.success) throw new Error(d.detail || ('保存失败（HTTP ' + r.status + '）'));
   return d;
 }
 
-async function saveHeroText() {
+function collectModalPayload(slot) {
+  const body = {
+    pos_x: Number(document.getElementById('posXRange').value || 50),
+    pos_y: Number(document.getElementById('posYRange').value || 50)
+  };
+  if (slot.indexOf('hero_') === 0 || slot.indexOf('moment_') === 0) {
+    body.title = (document.getElementById('slotTitleInput').value || '').trim();
+    body.desc = (document.getElementById('slotDescInput').value || '').trim();
+    if (slot.indexOf('hero_') === 0) {
+      body.text_y = Number(document.getElementById('textYRange').value || 0);
+    }
+  }
+  return body;
+}
+
+function payloadDiffers(body, savedIt) {
+  savedIt = savedIt || {};
+  if (Math.abs((body.pos_x || 0) - (savedIt.pos_x !== undefined ? savedIt.pos_x : 50)) > 0.05) return true;
+  if (Math.abs((body.pos_y || 0) - (savedIt.pos_y !== undefined ? savedIt.pos_y : 50)) > 0.05) return true;
+  if (body.title !== undefined && body.title !== (savedIt.title || '')) return true;
+  if (body.desc !== undefined && body.desc !== (savedIt.desc || '')) return true;
+  if (body.text_y !== undefined && Math.abs(body.text_y - (savedIt.text_y || 0)) > 0.05) return true;
+  return false;
+}
+
+async function saveSlotSettings() {
   const slot = S.editSlot;
-  if (!slot) return;
-  const title = (document.getElementById('slotTitleInput').value || '').trim();
-  const desc = (document.getElementById('slotDescInput').value || '').trim();
-  if (!title) { toast('主标题不能为空哦'); return; }
+  if (!slot || S.uploading) return;
+  const body = collectModalPayload(slot);
+  if (body.title !== undefined && !body.title) { toast('主标题不能为空哦'); return; }
   try {
-    const d = await putSlotText(slot, title, desc);
+    const d = await putSlotSettings(slot, body);
     S.slots = d.slots || S.slots;
-    renderHeroText(slot);
+    renderAllSlots();
+    S.modalOrig = JSON.parse(JSON.stringify(S.slots[slot] || {}));
     document.getElementById('upStatus').style.color = '#15803d';
-    document.getElementById('upStatus').textContent = '✓ ' + (d.message || '横幅文字已保存');
-    toast('标题与介绍已保存');
+    document.getElementById('upStatus').textContent = '✓ ' + (d.message || '已保存');
+    toast('调整已保存');
   } catch (e) {
-    toast(e.message || '文字保存失败');
+    toast(e.message || '保存失败');
   }
 }
 
@@ -815,14 +1211,26 @@ function fillDefaultHeroText() {
   const it = S.slots[S.editSlot] || {};
   document.getElementById('slotTitleInput').value = it.default_title || '';
   document.getElementById('slotDescInput').value = it.default_desc || '';
-  toast('已填入默认文案，点「保存标题与介绍」后生效');
+  toast('已填入默认文案，点「保存文字与位置」后生效');
 }
 
-function closeEditModal() {
+function closeEditModal(revertUnsaved) {
   if (S.uploading) { toast('正在上传中，请稍候片刻再关闭'); return; }
+  if (revertUnsaved !== false && S.editSlot && S.modalOrig) {
+    const slot = S.editSlot;
+    // 还原未保存的实时预览改动（仅位置与文字，已上传的新图 URL 由 S.slots 中现存的 url/kind 保留）
+    const curUrl = S.slots[slot] || {};
+    const restored = JSON.parse(JSON.stringify(S.modalOrig));
+    restored.url = curUrl.url || restored.url;
+    restored.kind = curUrl.kind || restored.kind;
+    restored.is_custom = curUrl.is_custom !== undefined ? curUrl.is_custom : restored.is_custom;
+    S.slots[slot] = restored;
+    renderAllSlots();
+  }
   document.getElementById('editPreview').innerHTML = '';
   document.getElementById('editModal').style.display = 'none';
   S.editSlot = null;
+  S.modalOrig = null;
 }
 
 function onFilePicked(input) {
@@ -870,37 +1278,38 @@ function startUpload(file) {
     try {
       const d = JSON.parse(xhr.responseText || '{}');
       if (xhr.status >= 200 && xhr.status < 300 && d.success) {
+        const savedIt = (d.slots && d.slots[slot]) ? d.slots[slot] : {};
+        const payload = collectModalPayload(slot);
+        const hasDiff = payloadDiffers(payload, savedIt);
         S.slots = d.slots || S.slots;
+        if (hasDiff) {
+          if (payload.title !== undefined && payload.title) S.slots[slot].title = payload.title;
+          if (payload.desc !== undefined) S.slots[slot].desc = payload.desc;
+          S.slots[slot].pos_x = payload.pos_x;
+          S.slots[slot].pos_y = payload.pos_y;
+          if (payload.text_y !== undefined) S.slots[slot].text_y = payload.text_y;
+        }
         renderAllSlots();
-        const tBox = document.getElementById('heroTextBox');
-        if (slot.indexOf('hero_') === 0 && tBox && tBox.style.display !== 'none') {
-          const curIt = S.slots[slot] || {};
-          const inT = (document.getElementById('slotTitleInput').value || '').trim();
-          const inD = (document.getElementById('slotDescInput').value || '').trim();
-          if (inT && (inT !== (curIt.title || '') || inD !== (curIt.desc || ''))) {
-            st.style.color = '#1d4ed8';
-            st.textContent = '背景已替换，正在同步保存横幅文字…';
-            putSlotText(slot, inT, inD).then(function(d2) {
-              S.slots = d2.slots || S.slots;
-              renderHeroText(slot);
-              st.style.color = '#15803d';
-              st.textContent = '✓ 横幅图片与上方标题、介绍文案已全部同步更新！';
-            }).catch(function(err) {
-              st.style.color = '#dc2626';
-              st.textContent = '图片已替换成功，但文字保存失败：' + (err.message || '');
-            });
-            document.getElementById('fileInput').value = '';
-            return;
-          }
-        }
-        if (d.slots && d.slots[slot]) {
-          const it = d.slots[slot];
-          document.getElementById('editPreview').innerHTML = it.kind === 'video'
-            ? '<video src="' + it.url + '" controls autoplay playsinline></video>'
-            : '<img src="' + it.url + '" alt="">';
-          document.getElementById('resetSlotBtn').style.display = it.is_custom ? 'inline-block' : 'none';
-        }
+        renderEditPreview();
+        document.getElementById('resetSlotBtn').style.display = (S.slots[slot] && S.slots[slot].is_custom) ? 'inline-block' : 'none';
         bar.style.width = '100%';
+        if (hasDiff) {
+          st.style.color = '#1d4ed8';
+          st.textContent = '背景素材已替换，正在同步保存文字与图片位置设置…';
+          putSlotSettings(slot, payload).then(function(d2) {
+            S.slots = d2.slots || S.slots;
+            renderAllSlots();
+            S.modalOrig = JSON.parse(JSON.stringify(S.slots[slot] || {}));
+            st.style.color = '#15803d';
+            st.textContent = '✓ 素材已上传，标题介绍与图片显示位置也已全部同步保存！';
+          }).catch(function(err) {
+            st.style.color = '#dc2626';
+            st.textContent = '素材已上传成功，但文字/位置保存失败：' + (err.message || '');
+          });
+          document.getElementById('fileInput').value = '';
+          return;
+        }
+        S.modalOrig = JSON.parse(JSON.stringify(S.slots[slot] || {}));
         st.style.color = '#15803d';
         st.textContent = '✓ ' + (d.message || '替换成功') + '！页面背景素材已同步更新。';
         toast('替换成功');
@@ -970,7 +1379,11 @@ function openNews(i) {
 }
 
 document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') { closeViewModal(); if (!S.uploading) closeEditModal(); document.getElementById('newsModal').style.display = 'none'; }
+  if (e.key === 'Escape') { closeViewModal(); if (!S.uploading) closeEditModal(true); document.getElementById('newsModal').style.display = 'none'; }
+  if (S.momentIdx !== null && document.getElementById('viewModal').style.display === 'flex') {
+    if (e.key === 'ArrowLeft') stepMomentView(-1);
+    if (e.key === 'ArrowRight') stepMomentView(1);
+  }
 });
 // 支持拖拽文件到上传框
 const dzEl = document.getElementById('dropZone');
