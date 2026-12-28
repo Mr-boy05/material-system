@@ -57,7 +57,7 @@ body.can-edit .edit-only { display: inline-flex !important; }
 .hero-in > * { pointer-events: auto; width: fit-content; max-width: 720px; }
 .eyebrow { color: #93c5fd; font-size: 14px; font-weight: 700; letter-spacing: 3px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
 .eyebrow::before { content: ""; width: 28px; height: 2px; background: var(--gold); display: inline-block; }
-.hero-title { font-family: "Noto Serif SC", "STSong", "SimSun", serif; color: #fff; font-size: clamp(32px, 4.2vw, 54px); line-height: 1.24; margin: 0 0 18px; font-weight: 800; letter-spacing: 3px; text-shadow: 0 4px 24px rgba(0,0,0,.3); }
+.hero-title { text-wrap: balance; font-family: "Noto Serif SC", "STSong", "SimSun", serif; color: #fff; font-size: clamp(32px, 4.2vw, 54px); line-height: 1.24; margin: 0 0 18px; font-weight: 800; letter-spacing: 3px; text-shadow: 0 4px 24px rgba(0,0,0,.3); }
 .hero-desc { color: rgba(255,255,255,.9); font-size: clamp(15px, 1.4vw, 19px); line-height: 1.7; margin: 0 0 28px; max-width: 620px; letter-spacing: .5px; }
 .hero-cta { display: flex; gap: 14px; flex-wrap: wrap; }
 .btn-hero-p { background: #fff; color: var(--blue-800); border: none; border-radius: 6px; padding: 13px 26px; font-size: 16px; font-weight: 700; }
@@ -188,6 +188,15 @@ body.can-edit .edit-only { display: inline-flex !important; }
 .modal-body { padding: 22px 24px 26px; }
 .edit-preview { border-radius: 12px; overflow: hidden; background: #0f172a; aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; color: #cbd5e1; margin-bottom: 16px; }
 .edit-preview img, .edit-preview video { width: 100%; height: 100%; object-fit: contain; }
+.txt-box { margin-bottom: 16px; padding: 16px 18px; background: #f8fafc; border: 1px solid #dbe5f3; border-radius: 12px; }
+.txt-box h4 { margin: 0 0 12px; font-size: 14px; color: #1e3a8a; }
+.fld { margin-bottom: 11px; }
+.fld label { display: block; font-size: 12.5px; color: #475569; font-weight: 700; margin-bottom: 5px; }
+.fld input, .fld textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; font-size: 14px; font-family: inherit; color: #0f172a; background: #fff; outline: none; transition: border-color .2s, box-shadow .2s; }
+.fld input:focus, .fld textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+.fld textarea { resize: vertical; line-height: 1.55; }
+.txt-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.txt-hint { font-size: 12px; color: #64748b; }
 .drop-zone { border: 2px dashed #93c5fd; background: #f8fbff; border-radius: 12px; padding: 24px 18px; text-align: center; cursor: pointer; transition: background .2s; }
 .drop-zone:hover { background: #eff6ff; }
 .dz-title { font-size: 15.5px; font-weight: 700; color: var(--blue-700); margin-bottom: 8px; }
@@ -294,8 +303,8 @@ body.can-edit .edit-only { display: inline-flex !important; }
     <div class="hero-shade"></div>
     <div class="hero-in">
       <div class="eyebrow">CHENGZHI DIGITAL SPACE</div>
-      <h1 class="hero-title" style="white-space:nowrap;"><span style="white-space:nowrap;">从一本台账，</span><span style="white-space:nowrap;">走向数字协同</span></h1>
-      <p class="hero-desc">城治数字空间汇聚物资管理、考勤早自习、就业材料归档与移动审核工具，让学生会的每一项日常事务清晰、规范、可追溯。</p>
+      <h1 class="hero-title" id="ht-hero_1">从一本台账，走向数字协同</h1>
+      <p class="hero-desc" id="hd-hero_1">城治数字空间汇聚物资管理、考勤早自习、就业材料归档与移动审核工具，让学生会的每一项日常事务清晰、规范、可追溯。</p>
       <div class="hero-cta">
         <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
         <button class="btn-hero-s" onclick="location.href='#features'">探索核心功能</button>
@@ -307,8 +316,8 @@ body.can-edit .edit-only { display: inline-flex !important; }
     <div class="hero-shade"></div>
     <div class="hero-in">
       <div class="eyebrow">DIGITAL EMPOWERMENT</div>
-      <h1 class="hero-title">让数据多跑路，让同学少跑腿</h1>
-      <p class="hero-desc">电脑网页深度处理，微信小程序「志记助手」随身协同。物资借用归还、考勤记录查询与活动信息审核，一部手机随时掌握。</p>
+      <h1 class="hero-title" id="ht-hero_2">让数据多跑路，让同学少跑腿</h1>
+      <p class="hero-desc" id="hd-hero_2">电脑网页深度处理，微信小程序「志记助手」随身协同。物资借用归还、考勤记录查询与活动信息审核，一部手机随时掌握。</p>
       <div class="hero-cta">
         <button class="btn-hero-p" onclick="goSpace()">立即登录体验 →</button>
         <button class="btn-hero-s" onclick="location.href='#guide'">查看使用指南</button>
@@ -320,8 +329,8 @@ body.can-edit .edit-only { display: inline-flex !important; }
     <div class="hero-shade"></div>
     <div class="hero-in">
       <div class="eyebrow">STUDENT-BUILT INNOVATION</div>
-      <h1 class="hero-title">用专业所长，做有温度的数字化工具</h1>
-      <p class="hero-desc">由学生团队结合大数据管理与应用专业实践自主设计、开发与持续运维，把课堂知识转化为服务集体的真实能力。</p>
+      <h1 class="hero-title" id="ht-hero_3">用专业所长，做有温度的数字化工具</h1>
+      <p class="hero-desc" id="hd-hero_3">由学生团队结合大数据管理与应用专业实践自主设计、开发与持续运维，把课堂知识转化为服务集体的真实能力。</p>
       <div class="hero-cta">
         <button class="btn-hero-p" onclick="goSpace()">进入个人空间 →</button>
         <button class="btn-hero-s" onclick="location.href='#about'">了解平台</button>
@@ -494,6 +503,24 @@ body.can-edit .edit-only { display: inline-flex !important; }
     </div>
     <div class="modal-body">
       <div class="edit-preview" id="editPreview"></div>
+      <div class="txt-box" id="heroTextBox" style="display:none;">
+        <h4>横幅文字内容（只改文字也可以，不用重新传图）</h4>
+        <div class="fld">
+          <label>主标题（建议 8～18 个字，最长 50 字）</label>
+          <input id="slotTitleInput" maxlength="50" placeholder="请输入横幅主标题">
+        </div>
+        <div class="fld">
+          <label>介绍文案（显示在标题下方，最长 200 字）</label>
+          <textarea id="slotDescInput" rows="3" maxlength="200" placeholder="请输入标题下方的介绍文字"></textarea>
+        </div>
+        <div class="txt-actions">
+          <span class="txt-hint">点「保存标题与介绍」后立即对所有人可见</span>
+          <div style="display:flex;gap:10px;">
+            <button class="btn g" type="button" onclick="fillDefaultHeroText()">填入默认文案</button>
+            <button class="btn p" type="button" onclick="saveHeroText()">保存标题与介绍</button>
+          </div>
+        </div>
+      </div>
       <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
         <div class="dz-title">点击选择图片或视频（选好后自动上传替换）</div>
         <div class="dz-sub">图片支持 JPG / PNG / WebP（自动压缩至最长边 1920px，通常仅 200KB 左右）<br>视频支持 MP4（推荐 H.264 编码）/ WebM，单个最大 <span id="vidLimitText">40</span>MB</div>
@@ -615,6 +642,17 @@ function renderHeroMedia(slot) {
   el.onclick = function() {
     if (S.canEdit) openEditModal(slot);
   };
+  renderHeroText(slot);
+}
+
+function renderHeroText(slot) {
+  const it = S.slots[slot] || {};
+  const te = document.getElementById('ht-' + slot);
+  const de = document.getElementById('hd-' + slot);
+  if (!te || !it.title) return;
+  te.textContent = it.title;
+  te.style.whiteSpace = (it.title.length <= 14) ? 'nowrap' : 'normal';
+  if (de) de.textContent = it.desc || '';
 }
 
 function renderCardMedia(slot) {
@@ -722,7 +760,16 @@ function openEditModal(slot) {
   if (!S.canEdit) { toast('请先以管理员账号登录后再维护宣传素材'); window.location.href = '/login?next=/'; return; }
   S.editSlot = slot;
   const it = S.slots[slot] || {};
-  document.getElementById('editTitle').textContent = '替换素材 · ' + (it.label || slot);
+  const isHero = slot.indexOf('hero_') === 0;
+  document.getElementById('editTitle').textContent = (isHero ? '横幅替换与文字修改 · ' : '替换素材 · ') + (it.label || slot);
+  const tb = document.getElementById('heroTextBox');
+  if (tb) {
+    tb.style.display = isHero ? 'block' : 'none';
+    if (isHero) {
+      document.getElementById('slotTitleInput').value = it.title || '';
+      document.getElementById('slotDescInput').value = it.desc || '';
+    }
+  }
   const pv = document.getElementById('editPreview');
   if (it.kind === 'video') pv.innerHTML = '<video src="' + it.url + '" controls playsinline></video>';
   else if (it.url) pv.innerHTML = '<img src="' + it.url + '" alt="">';
@@ -734,6 +781,43 @@ function openEditModal(slot) {
   document.getElementById('fileInput').value = '';
   document.getElementById('editModal').style.display = 'flex';
 }
+async function putSlotText(slot, title, desc) {
+  const headers = { 'Content-Type': 'application/json' };
+  const tok = localStorage.getItem('token');
+  if (tok) headers['Authorization'] = 'Bearer ' + tok;
+  const r = await fetch('/api/portal/slot/' + encodeURIComponent(slot), {
+    method: 'PUT', headers: headers, body: JSON.stringify({ title: title, desc: desc })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.success) throw new Error(d.detail || ('保存失败（HTTP ' + r.status + '）'));
+  return d;
+}
+
+async function saveHeroText() {
+  const slot = S.editSlot;
+  if (!slot) return;
+  const title = (document.getElementById('slotTitleInput').value || '').trim();
+  const desc = (document.getElementById('slotDescInput').value || '').trim();
+  if (!title) { toast('主标题不能为空哦'); return; }
+  try {
+    const d = await putSlotText(slot, title, desc);
+    S.slots = d.slots || S.slots;
+    renderHeroText(slot);
+    document.getElementById('upStatus').style.color = '#15803d';
+    document.getElementById('upStatus').textContent = '✓ ' + (d.message || '横幅文字已保存');
+    toast('标题与介绍已保存');
+  } catch (e) {
+    toast(e.message || '文字保存失败');
+  }
+}
+
+function fillDefaultHeroText() {
+  const it = S.slots[S.editSlot] || {};
+  document.getElementById('slotTitleInput').value = it.default_title || '';
+  document.getElementById('slotDescInput').value = it.default_desc || '';
+  toast('已填入默认文案，点「保存标题与介绍」后生效');
+}
+
 function closeEditModal() {
   if (S.uploading) { toast('正在上传中，请稍候片刻再关闭'); return; }
   document.getElementById('editPreview').innerHTML = '';
@@ -788,6 +872,27 @@ function startUpload(file) {
       if (xhr.status >= 200 && xhr.status < 300 && d.success) {
         S.slots = d.slots || S.slots;
         renderAllSlots();
+        const tBox = document.getElementById('heroTextBox');
+        if (slot.indexOf('hero_') === 0 && tBox && tBox.style.display !== 'none') {
+          const curIt = S.slots[slot] || {};
+          const inT = (document.getElementById('slotTitleInput').value || '').trim();
+          const inD = (document.getElementById('slotDescInput').value || '').trim();
+          if (inT && (inT !== (curIt.title || '') || inD !== (curIt.desc || ''))) {
+            st.style.color = '#1d4ed8';
+            st.textContent = '背景已替换，正在同步保存横幅文字…';
+            putSlotText(slot, inT, inD).then(function(d2) {
+              S.slots = d2.slots || S.slots;
+              renderHeroText(slot);
+              st.style.color = '#15803d';
+              st.textContent = '✓ 横幅图片与上方标题、介绍文案已全部同步更新！';
+            }).catch(function(err) {
+              st.style.color = '#dc2626';
+              st.textContent = '图片已替换成功，但文字保存失败：' + (err.message || '');
+            });
+            document.getElementById('fileInput').value = '';
+            return;
+          }
+        }
         if (d.slots && d.slots[slot]) {
           const it = d.slots[slot];
           document.getElementById('editPreview').innerHTML = it.kind === 'video'

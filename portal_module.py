@@ -13,9 +13,12 @@ from datetime import datetime
 
 from fastapi import Depends, Header, Query, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 MEDIA_DIR_NAME = 'portal_media'
 CFG_KEY = 'portal_media_overrides'
+TEXT_CFG_KEY = 'portal_text_overrides'
+TEXT_SLOTS = ('hero_1', 'hero_2', 'hero_3')
 IMG_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
 VID_EXTS = {'.mp4', '.webm'}
 ALL_SLOT_EXTS = ('.jpg', '.mp4', '.webm')
@@ -40,6 +43,22 @@ def _atomic_move(src, dst):
         except PermissionError:
             time.sleep(0.2)
 
+DEFAULT_HERO_TEXTS = {
+    'hero_1': {
+        'title': '从一本台账，走向数字协同',
+        'desc': '城治数字空间汇聚物资管理、考勤早自习、就业材料归档与移动审核工具，让学生会的每一项日常事务清晰、规范、可追溯。',
+    },
+    'hero_2': {
+        'title': '让数据多跑路，让同学少跑腿',
+        'desc': '电脑网页深度处理，微信小程序「志记助手」随身协同。物资借用归还、考勤记录查询与活动信息审核，一部手机随时掌握。',
+    },
+    'hero_3': {
+        'title': '用专业所长，做有温度的数字化工具',
+        'desc': '由学生团队结合大数据管理与应用专业实践自主设计、开发与持续运维，把课堂知识转化为服务集体的真实能力。',
+    },
+}
+TEXT_LIMITS = {'title_max': 50, 'desc_max': 200}
+
 DEFAULT_SLOTS = {
     'hero_1': {'kind': 'image', 'url': '/static/portal_assets/hero_1.jpg', 'label': '首屏主横幅 1'},
     'hero_2': {'kind': 'image', 'url': '/static/portal_assets/hero_2.jpg', 'label': '首屏主横幅 2'},
@@ -50,6 +69,11 @@ DEFAULT_SLOTS = {
     'video_main': {'kind': 'placeholder', 'url': '/static/portal_assets/video_poster.jpg', 'label': '平台宣传视频'},
 }
 SLOT_LABELS = {k: v['label'] for k, v in DEFAULT_SLOTS.items()}
+
+
+class PortalTextIn(BaseModel):
+    title: str = ''
+    desc: str = ''
 
 
 def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner_username='zhouxinyue', static_cls=None):
@@ -87,6 +111,12 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
 
     def _payload(conn, can_edit=False):
         ov = _overrides(conn)
+        try:
+            text_ov = json.loads(_cfg_get(conn, TEXT_CFG_KEY, '{}'))
+            if not isinstance(text_ov, dict):
+                text_ov = {}
+        except Exception:
+            text_ov = {}
         slots = {}
         for k, d in DEFAULT_SLOTS.items():
             item = dict(d)
@@ -104,6 +134,14 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
                         'orig_name': o.get('orig_name') or '',
                         'updated_at': o.get('updated_at') or '',
                     }
+            if k in DEFAULT_HERO_TEXTS:
+                t_ov = text_ov.get(k) or {}
+                def_t = DEFAULT_HERO_TEXTS[k]
+                item['title'] = t_ov.get('title') or def_t['title']
+                item['desc'] = t_ov.get('desc') if t_ov.get('desc') is not None else def_t['desc']
+                item['default_title'] = def_t['title']
+                item['default_desc'] = def_t['desc']
+                item['has_custom_text'] = bool(isinstance(t_ov, dict) and ('title' in t_ov or 'desc' in t_ov))
             slots[k] = item
         return {
             'success': True,
@@ -111,6 +149,7 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
             'slots': slots,
             'can_edit': can_edit,
             'limits': {'video_mb': max_video_mb, 'img_max_px': 1920},
+            'text_limits': TEXT_LIMITS,
         }
 
     @app.get('/api/portal/media')
@@ -122,6 +161,35 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
             except Exception:
                 user = None
         return JSONResponse(_payload(conn, _can_manage(user)), headers={'Cache-Control': 'no-cache'})
+
+    @app.put('/api/portal/slot/{slot}')
+    def portal_slot_text_update(slot: str, body: PortalTextIn, conn=Depends(get_db), user=Depends(get_current_user)):
+        if not _can_manage(user):
+            raise HTTPException(status_code=403, detail='仅管理员或周新越本人账号可修改横幅文字')
+        if slot not in TEXT_SLOTS:
+            raise HTTPException(status_code=400, detail='仅首屏三张横幅支持修改标题与介绍文案')
+        title = (body.title or '').strip()
+        desc = (body.desc or '').strip()
+        if not title or len(title) > TEXT_LIMITS['title_max']:
+            raise HTTPException(status_code=400, detail='主标题需填写且不超过 %d 个字' % TEXT_LIMITS['title_max'])
+        if len(desc) > TEXT_LIMITS['desc_max']:
+            raise HTTPException(status_code=400, detail='介绍文案不超过 %d 个字' % TEXT_LIMITS['desc_max'])
+
+        try:
+            t_ov = json.loads(_cfg_get(conn, TEXT_CFG_KEY, '{}'))
+            if not isinstance(t_ov, dict):
+                t_ov = {}
+        except Exception:
+            t_ov = {}
+        def_t = DEFAULT_HERO_TEXTS[slot]
+        if title == def_t['title'] and desc == def_t['desc']:
+            t_ov.pop(slot, None)
+        else:
+            t_ov[slot] = {'title': title, 'desc': desc}
+        _cfg_set(conn, TEXT_CFG_KEY, json.dumps(t_ov, ensure_ascii=False))
+        out = _payload(conn, True)
+        out['message'] = '横幅标题与介绍已保存，所有访客刷新即可看到'
+        return out
 
     @app.post('/api/portal/media/{slot}')
     def portal_media_upload(slot: str, file: UploadFile = File(...), conn=Depends(get_db), user=Depends(get_current_user)):
