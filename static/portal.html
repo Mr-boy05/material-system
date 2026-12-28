@@ -20,7 +20,7 @@
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 92px; }
-body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; color: var(--ink); background: linear-gradient(120deg, #f6f9fe 0%, #eef4fc 30%, #f7faff 60%, #edf4fd 100%); background-size: 260% 260%; animation: bodyBgFlow 32s ease-in-out infinite; }
 a { text-decoration: none; color: inherit; }
 button { font-family: inherit; cursor: pointer; }
 
@@ -48,6 +48,10 @@ body.can-edit .edit-only { display: inline-flex !important; }
 
 /* 首屏大横幅轮播 */
 .hero { position: relative; height: clamp(420px, 44vw, 600px); background: #0a2561; overflow: hidden; }
+#heroFxCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; mix-blend-mode: screen; }
+.hero-slide.active .hs-media img { animation: heroSlowZoom 9.5s ease-out forwards; }
+@keyframes heroSlowZoom { from { transform: scale(1.065); } to { transform: scale(1); } }
+@keyframes bodyBgFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 .hero-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
 .hero-slide.active { opacity: 1; pointer-events: auto; }
 .hs-media { position: absolute; inset: 0; cursor: pointer; }
@@ -212,6 +216,18 @@ body.can-edit .m-edit-btn { display: inline-block; }
 .footer-bottom { border-top: 1px solid rgba(255,255,255,.09); padding: 18px 24px; text-align: center; font-size: 12px; color: #7d91b0; line-height: 1.7; }
 
 /* 弹窗（编辑素材 / 大图与视频预览 / 新闻详情） */
+/* 彩票摇号式数字滚轮 */
+.odo-wrap { display: inline-flex; align-items: baseline; vertical-align: baseline; font-variant-numeric: tabular-nums; }
+.odo-digit { display: inline-block; position: relative; height: 1.24em; width: 0.66em; overflow: hidden; vertical-align: baseline; }
+.odo-reel { display: block; will-change: transform; }
+.odo-reel > i { display: flex; align-items: center; justify-content: center; height: 1.24em; line-height: 1; }
+.stat-num { display: flex; align-items: baseline; }
+.step-n .odo-digit { width: 0.78em; }
+.feat-no .odo-wrap { letter-spacing: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide.active .hs-media img { animation: none; }
+  body { animation: none; }
+}
 .modal-mask { position: fixed; inset: 0; z-index: 999; background: rgba(8,20,48,.62); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 20px; }
 .modal-card { background: #fff; border-radius: 16px; width: min(680px, 96vw); max-height: 92vh; overflow-y: auto; box-shadow: 0 24px 70px rgba(0,0,0,.3); }
 .modal-head { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -501,6 +517,7 @@ body.can-edit .m-edit-btn { display: inline-block; }
     <button class="hdot" onclick="setHero(8)" aria-label="第9张" title="第9张"></button>
     <button class="hdot" onclick="setHero(9)" aria-label="第10张" title="第10张"></button>
   </div>
+  <canvas id="heroFxCanvas" aria-hidden="true"></canvas>
 </section>
 
 <div class="quick-wrap">
@@ -1471,7 +1488,223 @@ dzEl.addEventListener('drop', function(e) {
   if (e.dataTransfer.files && e.dataTransfer.files[0]) onFilePicked({ files: e.dataTransfer.files, value: '' });
 });
 
+// ===== 彩票摇号式数字滚动（上滑/下滑每次进入可视区均触发） =====
+const ODO_REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let odoObserver = null;
+
+function odoCellH(reel) {
+  const first = reel.querySelector('i');
+  return (first && first.getBoundingClientRect().height) || reel.parentElement.clientHeight || 24;
+}
+
+function buildOdoElement(el) {
+  if (!el || el.dataset.odoInit === '1') return;
+  const textNode = Array.from(el.childNodes).find(function(n) { return n.nodeType === 3 && /\d/.test(n.textContent); });
+  if (!textNode) return;
+  const m = textNode.textContent.match(/\d+/);
+  if (!m) return;
+  const ds = m[0];
+  const wrap = document.createElement('span');
+  wrap.className = 'odo-wrap';
+  for (let k = 0; k < ds.length; k++) {
+    const d = Number(ds.charAt(k));
+    const dg = document.createElement('span');
+    dg.className = 'odo-digit';
+    const reel = document.createElement('span');
+    reel.className = 'odo-reel';
+    reel.dataset.digit = String(d);
+    let cells = '';
+    for (let r = 0; r < 5; r++) {
+      for (let n = 0; n < 10; n++) cells += '<i>' + n + '</i>';
+    }
+    reel.innerHTML = cells;
+    dg.appendChild(reel);
+    wrap.appendChild(dg);
+  }
+  const before = textNode.textContent.slice(0, m.index);
+  const after = textNode.textContent.slice(m.index + ds.length);
+  textNode.textContent = before;
+  textNode.parentNode.insertBefore(wrap, textNode.nextSibling);
+  const tail = document.createTextNode(after);
+  textNode.parentNode.insertBefore(tail, wrap.nextSibling);
+  // feat-no 是 flex space-between，清掉中间多余纯空白文本节点保证图标依旧靠右
+  if (el.classList.contains('feat-no')) {
+    Array.from(el.childNodes).forEach(function(n) {
+      if (n.nodeType === 3 && !n.textContent.trim()) n.parentNode.removeChild(n);
+    });
+  }
+  el.dataset.odoInit = '1';
+  el._rollCount = 0;
+  el._odoInView = false;
+  el._odoLastRoll = 0;
+  // 初始静止在正确数字（首格周期），不出现未加载前跳 0 的问题
+  Array.from(wrap.querySelectorAll('.odo-digit')).forEach(function(dg) {
+    const reel = dg.querySelector('.odo-reel');
+    const cellH = odoCellH(reel);
+    reel.style.transition = 'none';
+    reel.style.transform = 'translate3d(0,' + (-Number(reel.dataset.digit) * cellH) + 'px,0)';
+  });
+  if (!odoObserver) {
+    odoObserver = new IntersectionObserver(function(entries) {
+      entries.forEach(function(en) {
+        const node = en.target;
+        if (en.isIntersecting) {
+          if (!node._odoInView) {
+            node._odoInView = true;
+            rollOdoElement(node);
+          }
+        } else {
+          node._odoInView = false;
+        }
+      });
+    }, { threshold: 0.3 });
+  }
+  odoObserver.observe(el);
+}
+
+function rollOdoElement(el) {
+  if (ODO_REDUCED || !el) return;
+  const now = Date.now();
+  if (now - (el._odoLastRoll || 0) < 900) return;
+  el._odoLastRoll = now;
+  el._rollCount = (el._rollCount || 0) + 1;
+  const reels = Array.from(el.querySelectorAll('.odo-reel'));
+  reels.forEach(function(reel, k) {
+    const cellH = odoCellH(reel);
+    const d = Number(reel.dataset.digit) || 0;
+    // 先无过渡跳到第 2 个周期中相同的字形位置（视觉完全不动），再向前多滚 2~3 整圈落到目标数字
+    reel.style.transition = 'none';
+    reel.style.transform = 'translate3d(0,' + (-(10 + d) * cellH) + 'px,0)';
+  });
+  void el.offsetHeight;
+  requestAnimationFrame(function() {
+    reels.forEach(function(reel, k) {
+      const cellH = odoCellH(reel);
+      const d = Number(reel.dataset.digit) || 0;
+      const targetIdx = (3 + (k % 3)) * 10 + d; // 第 3~5 圈目标位置（最大 49 在 50 格轨道内）
+      reel.style.transition = 'transform ' + (1.05 + k * 0.12) + 's cubic-bezier(.14,.82,.18,1) ' + (k * 85) + 'ms';
+      reel.style.transform = 'translate3d(0,' + (-targetIdx * cellH) + 'px,0)';
+    });
+  });
+}
+
+function initOdometers() {
+  document.querySelectorAll('.stat-num, .feat-no, .step-n, .nr-day').forEach(buildOdoElement);
+}
+
+// 点一下数据卡片也可手动再摇一次
+document.querySelectorAll('.stats-card').forEach(function(card) {
+  card.style.cursor = 'pointer';
+  card.title = '点击可重新滚动数字';
+  card.addEventListener('click', function() {
+    card.querySelectorAll('.stat-num').forEach(function(n) { n._odoLastRoll = 0; rollOdoElement(n); });
+  });
+});
+
+// ===== 首屏高级流动光影背景画布 =====
+(function initHeroFx() {
+  const cv = document.getElementById('heroFxCanvas');
+  const hero = document.getElementById('heroBox');
+  if (!cv || !hero) return;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  let W = 0, H = 0, dpr = 1, running = true, rafId = 0, t0 = performance.now();
+  let mx = 0, my = 0, tx = 0, ty = 0;
+
+  const parts = [];
+  for (let i = 0; i < 42; i++) {
+    parts.push({
+      x: Math.random(), y: Math.random(),
+      r: 1 + Math.random() * 2.4,
+      sp: 0.00028 + Math.random() * 0.00045,
+      ph: Math.random() * Math.PI * 2,
+      a: 0.14 + Math.random() * 0.28
+    });
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = hero.clientWidth || 1200;
+    H = hero.clientHeight || 500;
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  hero.addEventListener('pointermove', function(e) {
+    const b = hero.getBoundingClientRect();
+    tx = ((e.clientX - b.left) / (b.width || 1) - 0.5) * 26;
+    ty = ((e.clientY - b.top) / (b.height || 1) - 0.5) * 16;
+  });
+
+  function drawBeam(t, baseY, amp, tilt, rgb, alpha, widthFactor) {
+    ctx.save();
+    const cx = W * (0.5 + 0.14 * Math.sin(t * 0.00021 + baseY));
+    const cy = H * baseY + H * amp * Math.sin(t * 0.00033 + baseY * 5);
+    ctx.translate(cx + mx * 1.4, cy + my);
+    ctx.rotate(tilt);
+    const bw = W * widthFactor;
+    const bh = H * 0.24;
+    const g = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+    g.addColorStop(0, 'rgba(' + rgb + ',0)');
+    g.addColorStop(0.35, 'rgba(' + rgb + ',' + (alpha * 0.55) + ')');
+    g.addColorStop(0.5, 'rgba(' + rgb + ',' + alpha + ')');
+    g.addColorStop(0.65, 'rgba(' + rgb + ',' + (alpha * 0.55) + ')');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    ctx.fillStyle = g;
+    // 用椭圆柔化光带上下边缘
+    ctx.beginPath();
+    ctx.ellipse(0, 0, bw / 2, bh, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function frame(now) {
+    rafId = requestAnimationFrame(frame);
+    if (!running || document.hidden) return;
+    const t = now - t0;
+    mx += (tx - mx) * 0.04;
+    my += (ty - my) * 0.04;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'screen';
+    // 三道缓慢流动的极光色温光束（蓝/青/暖金）
+    drawBeam(t, 0.28, 0.12, -0.22, '56,132,248', 0.16, 0.95);
+    drawBeam(t, 0.68, 0.10, -0.16, '56,189,248', 0.13, 1.1);
+    drawBeam(t + 4200, 0.5, 0.15, -0.28, '250,204,21', 0.065, 0.85);
+
+    // 微光粒子缓慢上浮与左右呼吸
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      p.y -= p.sp * (ODO_REDUCED ? 0 : 1);
+      if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
+      const px = p.x * W + Math.sin(t * 0.0007 + p.ph) * 18 + mx * (0.6 + (i % 3) * 0.35);
+      const py = p.y * H + my * (0.6 + (i % 2) * 0.4);
+      const alpha = p.a * (0.65 + 0.35 * Math.sin(t * 0.0014 + p.ph));
+      const g = ctx.createRadialGradient(px, py, 0, px, py, p.r * 4);
+      g.addColorStop(0, 'rgba(219,234,254,' + alpha + ')');
+      g.addColorStop(1, 'rgba(147,197,253,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(px, py, p.r * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  if (ODO_REDUCED) {
+    // 减少动态偏好：只画一帧静态微光
+    running = true; frame(performance.now()); cancelAnimationFrame(rafId); running = false;
+  } else {
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function(en) { running = en[0].isIntersecting; }, { threshold: 0.02 }).observe(hero);
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+})();
+
 renderNews();
+initOdometers();
 loadMedia();
 </script>
 </body>
