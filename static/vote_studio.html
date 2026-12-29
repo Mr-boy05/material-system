@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投票活动模板中心 · 城治数字空间</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#F6F3EC;color:#3B2F20}
+.top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid #EAE2D3;padding:12px 22px;display:flex;align-items:center;gap:14px}
+.top .logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#E4BE72,#B8842B);color:#fff;display:grid;place-items:center;font-size:19px;font-weight:800}
+.top h1{font-size:17px;margin:0;color:#3D2E18}
+.top .sub{font-size:11.5px;color:#948165;margin-top:2px}
+.top .sp{flex:1}
+a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #E2D5BD;background:#fff;color:#5C4626;border-radius:9px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;transition:.16s}
+button.btn:hover,a.btn:hover{border-color:#C89B42;background:#FFF9EE}
+.btn.pri{background:linear-gradient(135deg,#D7AC55,#B5842C);color:#fff;border-color:transparent}
+.btn.pri:hover{filter:brightness(1.05);background:linear-gradient(135deg,#D7AC55,#B5842C)}
+.btn.danger{color:#B84B38;border-color:#EFC8C0;background:#FFF7F5}
+.btn.mini{padding:5px 9px;font-size:11.5px;border-radius:7px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 62px)}
+.side{border-right:1px solid #E7DECF;background:#FBF9F4;padding:16px 14px;position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto}
+.side-actions{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.ev-card{background:#fff;border:1px solid #EAE1D1;border-radius:12px;padding:11px 12px;margin-bottom:9px;cursor:pointer;transition:.16s;position:relative}
+.ev-card:hover{border-color:#D5B472;box-shadow:0 4px 14px rgba(170,130,60,.1)}
+.ev-card.on{border-color:#C89638;background:#FFFBF2;box-shadow:0 0 0 2px rgba(200,150,56,.14)}
+.ev-card .t{font-size:14px;font-weight:700;color:#3D2E18;padding-right:60px;line-height:1.4}
+.ev-card .m{font-size:11px;color:#998663;margin-top:6px;display:flex;justify-content:space-between}
+.pill{position:absolute;top:11px;right:10px;font-size:10px;padding:2px 7px;border-radius:99px;background:#F2EDE2;color:#8A7756}
+.pill.open{background:#E8F5EA;color:#3D7C48}
+.main{padding:20px 24px 60px;min-width:0;max-width:1220px}
+.card{background:#fff;border:1px solid #EAE1D1;border-radius:15px;padding:18px 20px;margin-bottom:15px;box-shadow:0 4px 16px rgba(150,115,50,.04)}
+.card h3{margin:0 0 5px;font-size:15px;color:#4A371D;display:flex;align-items:center;gap:8px}
+.card .desc{font-size:12px;color:#98815F;line-height:1.65;margin:0 0 13px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tab{padding:9px 15px;border-radius:10px;font-size:13px;font-weight:700;color:#7A6546;cursor:pointer;background:#EFEAE0;border:1px solid transparent}
+.tab.on{background:#3E2F1B;color:#F7DFA6}
+.ev-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ev-head h2{margin:0;font-size:20px;color:#3B2C17}
+.ev-head .links{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:12.5px;font-weight:700;color:#6B5536;margin-bottom:5px}
+.f .hint{font-size:11px;color:#A38E6C;font-weight:400;margin-left:5px}
+input[type=text],input[type=number],input[type=password],select,textarea{width:100%;border:1px solid #DED1BA;border-radius:9px;padding:9px 11px;font-size:13.5px;font-family:inherit;color:#3B2F20;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#C89638;box-shadow:0 0 0 3px rgba(200,150,56,.12)}
+textarea{resize:vertical;line-height:1.6}
+.sw-row{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:13px;color:#4A371D}
+.sw-row input[type=checkbox]{width:17px;height:17px;accent-color:#C89638}
+.themes{display:flex;gap:10px;flex-wrap:wrap}
+.th-opt{flex:1;min-width:90px;border:2px solid transparent;border-radius:11px;padding:9px 10px;cursor:pointer;text-align:center;font-size:12.5px;font-weight:700;background:#F7F4EE;color:#5A4730}
+.th-opt.on{border-color:#C89638;box-shadow:0 0 0 2px rgba(200,150,56,.18)}
+.th-dot{width:24px;height:14px;border-radius:99px;margin:0 auto 5px}
+.bg-prev{width:100%;height:190px;border-radius:12px;background:linear-gradient(135deg,#FBF1DC,#F3DDB0);position:relative;overflow:hidden;border:1px solid #E4D7BF}
+.bg-prev img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bg-prev .veil{position:absolute;inset:0}
+.bg-prev .mock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;color:#4A3720}
+.bg-prev .mock b{font-size:18px;margin:4px 0}
+.bg-prev .mock span{font-size:11px;opacity:.8}
+.slide-row{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#6B5536;margin-top:8px}
+.slide-row input[type=range]{flex:1;accent-color:#C89638}
+.save-bar{position:sticky;bottom:14px;z-index:15;display:flex;align-items:center;gap:10px;background:rgba(62,47,27,.93);color:#F9E8C4;border-radius:14px;padding:11px 16px;backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.18);margin-top:16px}
+.save-bar .tip{flex:1;font-size:12px;color:#E8D2A6}
+.round-card{border:1px solid #E8DEC9;border-radius:13px;margin-bottom:13px;background:#FCFBF8;overflow:hidden}
+.round-hd{background:#F7F2E7;padding:11px 13px;display:grid;grid-template-columns:1.1fr 1.2fr .8fr 84px auto;gap:8px;align-items:end}
+.round-hd label{font-size:11px;color:#8A7451;display:block;margin-bottom:3px}
+.round-hd input{padding:7px 9px;font-size:12.5px}
+.round-btns{display:flex;gap:4px}
+.opt-wrap{padding:10px 12px}
+.opt-tbl{width:100%;border-collapse:collapse}
+.opt-tbl th{font-size:11.5px;color:#8C7754;text-align:left;padding:5px 4px;font-weight:600}
+.opt-tbl td{padding:4px}
+.opt-tbl input{padding:7px 9px;font-size:12.5px}
+.opt-num{text-align:center;font-weight:700;color:#A58B5B;font-size:12px;width:34px}
+.opt-v{text-align:center;font-size:11px;color:#8C9B63;width:62px;white-space:nowrap}
+.opt-del{width:34px;text-align:center}
+.sec-item{border:1px solid #E8DEC9;border-radius:12px;padding:14px;margin-bottom:12px;background:#FCFBF8}
+.sec-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+.badge{font-size:11px;padding:3px 9px;border-radius:7px;background:#F3E7CE;color:#8A6422;font-weight:700}
+.rd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11px;margin-bottom:14px}
+.rd-sw{border:1.5px solid #E5D9C3;border-radius:12px;padding:14px;cursor:pointer;background:#FAF7F1;text-align:center;transition:.16s}
+.rd-sw.on{border-color:#8BAE62;background:#F2F9EB}
+.rd-sw .rn{font-size:15px;font-weight:800;color:#4A371D}
+.rd-sw .st{font-size:12px;margin-top:6px;font-weight:700;color:#A08A66}
+.rd-sw.on .st{color:#5E8B3E}
+.rd-sw .ct{font-size:11px;color:#9B8665;margin-top:5px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#F7F2E7;border:1px solid #E8DEC9;border-radius:99px;padding:4px 10px;font-size:12px;margin:3px}
+.chip b{color:#B84B38;cursor:pointer}
+.modal-mask{position:fixed;inset:0;background:rgba(30,22,10,.48);z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-mask.on{display:flex}
+.modal{background:#fff;border-radius:18px;max-width:820px;width:100%;max-height:90vh;overflow-y:auto;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.modal-hd h3{margin:0;font-size:18px;color:#3B2C17}
+.x-btn{border:none;background:#F3EFE7;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;color:#7A6546}
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.tpl-card{border:1.5px solid #E8DEC9;border-radius:13px;padding:15px;background:#FCFBF8;display:flex;flex-direction:column}
+.tpl-card h4{margin:0 0 6px;font-size:14.5px;color:#3D2E18}
+.tpl-card p{font-size:12px;color:#8C7754;line-height:1.6;margin:0 0 12px;flex:1}
+.toast{position:fixed;left:50%;top:22px;transform:translateX(-50%) translateY(-80px);background:rgba(50,38,20,.95);color:#fff;padding:11px 20px;border-radius:11px;font-size:13.5px;z-index:120;transition:.25s;max-width:86vw;text-align:center;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.toast.err{background:rgba(176,63,44,.96)}
+.login-gate{max-width:520px;margin:70px auto;background:#fff;border-radius:20px;padding:34px;text-align:center;border:1px solid #EAE1D1}
+.login-gate h2{margin:0 0 10px;color:#3B2C17}
+.login-gate p{font-size:13.5px;color:#8C7754;line-height:1.8}
+.gate-box{display:flex;gap:8px;margin-top:16px}
+table.rec{width:100%;border-collapse:collapse;font-size:12.5px}
+.rec-card{border:1px solid #EAE1D1;border-radius:11px;padding:12px 14px;margin-bottom:9px}
+.rec-card .hd{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.rec-card .nm{font-weight:700;font-size:14px}
+.rec-card .tm{font-size:11.5px;color:#A08D6D}
+.pg-chip{display:inline-block;background:#F7F2E7;border:1px solid #E8DEC9;border-radius:7px;padding:4px 9px;font-size:12px;margin:3px 4px 0 0;color:#6B522B}
+.empty{text-align:center;padding:70px 20px;color:#9B8765}
+.empty h2{color:#5B4628;margin-bottom:8px}
+@media(max-width:960px){.layout{grid-template-columns:1fr}.side{position:static;height:auto;border-right:none;border-bottom:1px solid #E7DECF}.grid2,.tpl-grid{grid-template-columns:1fr}.round-hd{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo">票</div>
+  <div>
+    <h1>投票活动模板中心</h1>
+    <div class="sub">一键套用模板 · 上传活动背景 · 自定义板块 · 多活动数据完全隔离</div>
+  </div>
+  <div class="sp"></div>
+  <a class="btn" href="/vote-board" target="_blank">旧歌舞秀大屏</a>
+  <a class="btn" href="/vote-admin" target="_blank">旧歌舞秀后台</a>
+  <a class="btn" href="/app">返回系统首页</a>
+</div>
+
+<div id="gateView" class="login-gate" style="display:none">
+  <h2 id="gateTitle">请先登录管理员账号</h2>
+  <p id="gateDesc">投票模板的新建、背景图与内容配置需要管理员权限。<br>如果你只是现场工作人员，可以输入「活动编号 + 本活动管理口令」直接进行开关投票、导入名单和查票。</p>
+  <a class="btn pri" id="goLoginBtn" href="/login?next=/vote-studio" style="padding:11px 26px;font-size:14px">去登录 / 切换账号</a>
+  <div style="margin:22px 0 8px;border-top:1px dashed #E8DEC9;padding-top:18px;font-size:13px;font-weight:700;color:#6B5536">工作人员口令直达</div>
+  <div class="gate-box">
+    <input type="number" id="gateEid" placeholder="活动编号" style="width:110px">
+    <input type="password" id="gateKey" placeholder="活动管理口令">
+    <button class="btn pri" id="gateGo">进入</button>
+  </div>
+</div>
+
+<div class="layout" id="layoutView" style="display:none">
+  <aside class="side">
+    <div class="side-actions">
+      <button class="btn pri" id="btnNew">＋ 新建投票活动</button>
+      <button class="btn" id="btnTplLib">📄 模板文件库 / 导入 JSON 模板</button>
+    </div>
+    <div id="evList"></div>
+  </aside>
+  <main class="main" id="mainBox"></main>
+</div>
+
+<div class="modal-mask" id="newModal">
+  <div class="modal">
+    <div class="modal-hd"><h3>新建投票活动 · 选择模板</h3><button class="x-btn" data-close="newModal">×</button></div>
+    <div class="card" style="background:linear-gradient(135deg,#FFFBF0,#F9EBD0);border-color:#E6CE9B">
+      <h3>⚡ 一键复制现有「青春歌舞秀」投票</h3>
+      <p class="desc" style="color:#7C5C2B">直接继承现有歌舞秀的标题艺术字、3 个篇章、18 个节目单和投票规则，生成一场全新的独立投票（默认 0 票重新开始，不影响原投票数据）。</p>
+      <div class="sw-row" style="padding:0 0 10px"><input type="checkbox" id="legRosterChk" checked><label for="legRosterChk" style="margin:0">同时复制当前投票核对名单</label></div>
+      <button class="btn pri" id="btnCopyLegacy">一键复制生成新活动</button>
+    </div>
+    <div style="font-size:13px;font-weight:700;color:#6B5536;margin:16px 0 10px">从内置 / 我的模板创建</div>
+    <div class="tpl-grid" id="tplGrid"></div>
+    <div class="card" style="margin-top:15px;background:#F8FAFD;border-color:#DCE6F2">
+      <h3>📥 上传本地 JSON 模板文件</h3>
+      <p class="desc">如果你用记事本修改过下载的模板文件（改标题、改选项、改自定义板块），直接选择这个 `.json` 文件即可创建活动。</p>
+      <input type="file" id="jsonFileInput" accept=".json,application/json">
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="textModal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-hd"><h3 id="tmTitle">批量导入</h3><button class="x-btn" data-close="textModal">×</button></div>
+    <div class="desc" id="tmDesc" style="font-size:12.5px;color:#8C7754;margin-bottom:10px;line-height:1.7"></div>
+    <textarea id="tmText" rows="12" placeholder=""></textarea>
+    <div id="tmExtra" style="margin-top:10px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn" data-close="textModal">取消</button>
+      <button class="btn pri" id="tmOk">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOKEN = localStorage.getItem('token') || '';
+let IS_ADMIN = false, EVENTS = [], EV = null, TAB = 'basic', TEMPLATES = [];
+let OPS_OK = false, OPS_KEY = '', OPS_STATE = null, CD_TICK = null, SHOW_ROSTER = false, ROSTER_CACHE = [];
+let SELECTED_ID = 0;
+
+const THEME_META = [
+  {k:'gold', n:'暖金舞台', g:'linear-gradient(135deg,#E4BE72,#C9962F)'},
+  {k:'red', n:'中国红', g:'linear-gradient(135deg,#E78A6E,#C8463B)'},
+  {k:'blue', n:'学院蓝', g:'linear-gradient(135deg,#6FA8E8,#2F6DB5)'},
+  {k:'teal', n:'青碧', g:'linear-gradient(135deg,#64C7AE,#25997F)'},
+  {k:'purple', n:'绛紫', g:'linear-gradient(135deg,#B58BE0,#8456B5)'}
+];
+const SEC_NAMES = {text:'图文说明', image:'海报图片', link:'链接按钮'};
+
+let toastTimer = null;
+function toast(msg, err){ const t = $('toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : ''); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.className='', 2800); }
+
+async function api(path, opts = {}){
+  const headers = Object.assign({}, opts.headers || {});
+  if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+  if (opts.body && typeof opts.body !== 'string') { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.body); }
+  opts.headers = headers;
+  const res = await fetch(path, opts);
+  const d = await res.json().catch(()=>({}));
+  if (!res.ok) { const e = new Error(d.detail || ('请求失败 ' + res.status)); e.status = res.status; throw e; }
+  return d;
+}
+async function downloadFile(url, fallbackName){
+  const headers = {}; if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+  const sep = url.indexOf('?') >= 0 ? '&' : '?';
+  const full = (IS_ADMIN || !OPS_KEY) ? url : (url + sep + 'key=' + encodeURIComponent(OPS_KEY));
+  const res = await fetch(full, {headers});
+  if (!res.ok){ const d = await res.json().catch(()=>({})); throw new Error(d.detail || '下载失败'); }
+  const blob = await res.blob();
+  let name = fallbackName;
+  const cd = res.headers.get('Content-Disposition') || '';
+  const m = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+  if (m) name = decodeURIComponent(m[1]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function copyText(t){
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=>toast('已复制链接')).catch(()=>prompt('请手动复制：', t));
+  else prompt('请手动复制：', t);
+}
+function openModal(id){ $(id).classList.add('on'); }
+function closeModal(id){ $(id).classList.remove('on'); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.getAttribute('data-close')));
+
+/* ---------- 权限与启动 ---------- */
+async function boot(){
+  const q = new URLSearchParams(location.search);
+  if (q.get('event')) SELECTED_ID = parseInt(q.get('event'), 10) || 0;
+  if (q.get('tab')) TAB = q.get('tab');
+  if (TOKEN){
+    try {
+      const d = await api('/api/vs/events');
+      IS_ADMIN = true; EVENTS = d.events || [];
+    } catch(e){
+      if (e.status === 401){ TOKEN = ''; }
+      showGate(e.status === 403 ? '当前账号不是管理员' : '请先登录管理员账号');
+      return;
+    }
+  } else { showGate('请先登录管理员账号'); return; }
+
+  OPS_OK = true;
+  $('gateView').style.display = 'none'; $('layoutView').style.display = 'grid';
+  if (IS_ADMIN){ try { TEMPLATES = (await api('/api/vs/templates')).templates || []; } catch(e){} }
+  renderEvList();
+  if (SELECTED_ID && EVENTS.some(e => e.id === SELECTED_ID)){ await selectEvent(SELECTED_ID); }
+  else if (EVENTS.length){ await selectEvent(EVENTS[0].id); }
+  else renderEmptyMain();
+}
+
+function showGate(title){
+  $('layoutView').style.display = 'none'; $('gateView').style.display = 'block';
+  $('gateTitle').textContent = title || '请先登录';
+}
+$('gateGo').onclick = async () => {
+  const eid = parseInt($('gateEid').value || '0', 10), key = ($('gateKey').value || '').trim();
+  if (!eid || !key){ toast('请填写活动编号和管理口令', true); return; }
+  try {
+    const res = await fetch(`/api/vs/events/${eid}/ops/auth`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({key})});
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || '口令错误');
+    TOKEN = ''; IS_ADMIN = false; OPS_OK = true; OPS_KEY = key;
+    try { sessionStorage.setItem('vs_ops_' + eid, key); } catch(e){}
+    $('gateView').style.display = 'none'; $('layoutView').style.display = 'grid';
+    renderGateStaffMain(eid);
+  } catch(e){ toast(e.message, true); }
+};
+
+function renderGateStaffMain(eid){
+  $('evList').innerHTML = `<div class="ev-card on"><div class="t">活动 #${eid} · 现场控制台</div><div class="m">工作人员口令模式</div></div>`;
+  document.querySelector('#layoutView .side-actions').style.display = 'none';
+  EV = {id: eid, title: '现场控制台 #' + eid};
+  OPS_STATE = null;
+  renderMainShell(true);
+  TAB = 'live'; renderTabs(); renderLiveTab();
+  restoreOpsKey(eid);
+}
+
+function renderEmptyMain(){
+  $('mainBox').innerHTML = `<div class="empty card"><h2>还没有投票活动</h2><p>点击左侧「＋ 新建投票活动」，从歌舞秀多篇章模板、通用风采评选模板或现有歌舞秀一键创建。</p></div>`;
+}
+
+function renderEvList(){
+  if (!IS_ADMIN) return;
+  $('evList').innerHTML = EVENTS.map(e => `
+    <div class="ev-card${e.id === (EV && EV.id) ? ' on' : ''}" data-id="${e.id}">
+      <div class="t">${esc(e.title)}</div>
+      <span class="pill${e.open_rounds ? ' open' : ''}">${e.open_rounds ? '开放 ' + e.open_rounds + ' 组' : '未开放'}</span>
+      <div class="m"><span>共 ${e.vote_count} 人投票</span><span>#${e.id}</span></div>
+    </div>`).join('');
+  $('evList').querySelectorAll('.ev-card').forEach(el => { el.onclick = () => selectEvent(parseInt(el.dataset.id, 10)); });
+}
+
+async function selectEvent(id){
+  try {
+    EV = await api('/api/vs/events/' + id);
+    SELECTED_ID = id; OPS_KEY = ''; OPS_OK = true;
+    restoreOpsKey(id);
+    TAB = (TAB && IS_ADMIN) ? TAB : 'basic';
+    renderEvList(); renderMainShell(false); renderTabs(); renderTab();
+    history.replaceState(null, '', '/vote-studio?event=' + id + '&tab=' + TAB);
+  } catch(e){ toast(e.message, true); }
+}
+
+function restoreOpsKey(id){
+  try {
+    const k = sessionStorage.getItem('vs_ops_' + id) || '';
+    if (k){ OPS_KEY = k; verifyOpsSilent(id); }
+  } catch(e){}
+}
+async function verifyOpsSilent(id){
+  try {
+    const d = await api(`/api/vs/events/${id}/ops/auth`, {method:'POST', body:{key: OPS_KEY}});
+    if (EV && EV.id === id){ OPS_STATE = d.state; OPS_OK = true; if (TAB === 'live' || TAB === 'data') renderTab(); }
+  } catch(e){}
+}
+
+function renderMainShell(staffOnly){
+  if (!EV) return;
+  const links = staffOnly ? '' : `
+    <a class="btn mini" href="/vote/e/${EV.id}" target="_blank">📱 投票页</a>
+    <a class="btn mini" href="/vote/board/${EV.id}" target="_blank">📺 实时大屏</a>
+    <button class="btn mini" id="btnCopyVote">复制投票链接</button>`;
+  $('mainBox').innerHTML = `
+    <div class="ev-head">
+      <div><h2 id="evHeadTitle">${esc(EV.title)}</h2><div style="font-size:12px;color:#98815F;margin-top:4px">活动编号 #${EV.id}${staffOnly ? ' · 现场控制模式' : ''}</div></div>
+      <div class="links">${links}</div>
+    </div>
+    <div class="tabs" id="tabsBar"></div>
+    <div id="tabBody"></div>`;
+  const bc = $('btnCopyVote');
+  if (bc) bc.onclick = () => copyText(location.origin + '/vote/e/' + EV.id);
+}
+
+const ALL_TABS = [['basic','基本与背景'],['rounds','分组与选项'],['sections','自定义板块'],['live','现场控制'],['data','查票与数据'],['share','分享与模板']];
+function renderTabs(){
+  const list = IS_ADMIN ? ALL_TABS : [['live','现场控制'],['data','查票与数据']];
+  if (!list.some(t => t[0] === TAB)) TAB = list[0][0];
+  $('tabsBar').innerHTML = list.map(t => `<div class="tab${TAB === t[0] ? ' on' : ''}" data-t="${t[0]}">${t[1]}</div>`).join('');
+  $('tabsBar').querySelectorAll('.tab').forEach(el => el.onclick = () => { TAB = el.dataset.t; renderTabs(); renderTab(); history.replaceState(null, '', '/vote-studio?event=' + EV.id + '&tab=' + TAB); });
+}
+function renderTab(){
+  if (CD_TICK){ clearInterval(CD_TICK); CD_TICK = null; }
+  if (TAB === 'basic') renderBasic();
+  else if (TAB === 'rounds') renderRounds();
+  else if (TAB === 'sections') renderSections();
+  else if (TAB === 'live') renderLiveTab();
+  else if (TAB === 'data') renderDataTab();
+  else if (TAB === 'share') renderShareTab();
+}
+function saveBarHtml(tip){
+  return `<div class="save-bar"><span class="tip">${esc(tip || '修改后点击下方按钮保存，保存后立即对观众生效（不影响已投出的票）')}</span><button class="btn pri" id="btnSaveMain">💾 保存设置</button></div>`;
+}
+
+/* ==================== 1. 基本与背景 ==================== */
+function renderBasic(){
+  const b = $('tabBody');
+  b.innerHTML = `
+    <div class="card">
+      <h3>基本信息与标题</h3>
+      <p class="desc">所有文字都会同步显示在投票页顶部；「标题艺术字图片」留空时显示纯文字大标题。</p>
+      <div class="grid2">
+        <div class="f"><label>主标题</label><input type="text" data-f="title" value="${esc(EV.title)}"></div>
+        <div class="f"><label>副标题</label><input type="text" data-f="subtitle" value="${esc(EV.subtitle)}"></div>
+        <div class="f"><label>顶部单位/主办方名称</label><input type="text" data-f="brand" value="${esc(EV.brand)}"></div>
+        <div class="f"><label>选项称呼<span class="hint">如：节目 / 选手 / 作品</span></label><input type="text" data-f="item_label" value="${esc(EV.item_label)}"></div>
+        <div class="f"><label>时间文字</label><input type="text" data-f="date_text" value="${esc(EV.date_text)}" placeholder="2026年12月15日"></div>
+        <div class="f"><label>地点文字</label><input type="text" data-f="place_text" value="${esc(EV.place_text)}" placeholder="B校区1115"></div>
+      </div>
+      <div class="f"><label>标题艺术字图片 URL<span class="hint">可选，例如旧歌舞秀艺术字 /static/img/vote_title_cn_900.png</span></label><input type="text" data-f="title_img" value="${esc(EV.title_img)}" placeholder="留空使用上方主标题纯文字"></div>
+    </div>
+
+    <div class="card">
+      <h3>主题配色与活动背景图</h3>
+      <p class="desc">背景图上传后自动压缩（最长边 1920px、高质量 JPG），同名覆盖旧图绝不占用多余空间。右侧实时预览效果。</p>
+      <div class="f"><label>主题色</label>
+        <div class="themes" id="themeBox">${THEME_META.map(t => `<div class="th-opt${EV.theme===t.k?' on':''}" data-t="${t.k}"><div class="th-dot" style="background:${t.g}"></div>${t.n}</div>`).join('')}</div>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div>
+          <input type="file" id="bgFileInput" accept="image/*" style="margin-bottom:10px">
+          <div class="slide-row"><span>水平位置</span><input type="range" id="bgPx" min="0" max="100" value="${EV.bg_pos_x}"><span id="bgPxV">${Math.round(EV.bg_pos_x)}%</span></div>
+          <div class="slide-row"><span>垂直位置</span><input type="range" id="bgPy" min="0" max="100" value="${EV.bg_pos_y}"><span id="bgPyV">${Math.round(EV.bg_pos_y)}%</span></div>
+          <div class="slide-row"><span>遮罩浓度</span><input type="range" id="bgDim" min="0.1" max="0.95" step="0.05" value="${EV.bg_dim}"><span id="bgDimV">${Math.round(EV.bg_dim*100)}%</span></div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button class="btn mini" id="btnClearBg">移除背景图</button>
+            <span style="font-size:11px;color:#98815F" id="bgInfo">${EV.bg_image_url ? '已上传自定义背景图' : '当前使用默认纯色渐变'}</span>
+          </div>
+        </div>
+        <div class="bg-prev" id="bgPrevBox">
+          <img id="bgPrevImg" src="${esc(EV.bg_image_url || '')}" style="${EV.bg_image_url?'':'display:none'}">
+          <div class="veil" id="bgPrevVeil"></div>
+          <div class="mock"><span id="mockBrand">${esc(EV.brand)}</span><b id="mockTitle">${esc(EV.title)}</b><span id="mockSub">${esc(EV.subtitle)}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>投票规则与独立口令</h3>
+      <div class="grid2">
+        <div class="f"><label>每组最多可选几项<span class="hint">填 1 即单选，点新选项自动切换</span></label><input type="number" id="fMaxPick" min="1" max="50" value="${EV.max_pick}"></div>
+        <div class="f"><label>本活动独立管理口令<span class="hint">给现场工作人员开关投票用</span></label><input type="text" id="fAdminKey" value="${esc(EV.admin_key)}"></div>
+      </div>
+      <div class="sw-row"><input type="checkbox" id="fReqName" ${EV.require_name?'checked':''}><label for="fReqName" style="margin:0">投票时必须填写姓名核对</label></div>
+      <div class="sw-row"><input type="checkbox" id="fUseRoster" ${EV.use_roster?'checked':''}><label for="fUseRoster" style="margin:0">若已导入名单，仅允许名单内姓名投票（名单为空时开放）</label></div>
+      <div class="sw-row"><input type="checkbox" id="fShowRes" ${EV.show_result?'checked':''}><label for="fShowRes" style="margin:0">投票页右上角显示「实时榜单」查看按钮</label></div>
+      <div class="f" style="margin-top:8px"><label>投票页顶部提示条文字<span class="hint">留空则自动生成</span></label><textarea rows="2" id="fVoteTip">${esc(EV.vote_tip)}</textarea></div>
+    </div>
+    ${saveBarHtml('提示：调整背景图位置与遮罩浓度后，记得点击保存。')}
+  `;
+  b.querySelectorAll('[data-f]').forEach(inp => {
+    inp.oninput = () => { EV[inp.getAttribute('data-f')] = inp.value; updateBgPreview(); };
+  });
+  $('themeBox').querySelectorAll('.th-opt').forEach(el => el.onclick = () => {
+    EV.theme = el.dataset.t; $('themeBox').querySelectorAll('.th-opt').forEach(x=>x.classList.toggle('on', x===el)); updateBgPreview();
+  });
+  $('bgPx').oninput = () => { EV.bg_pos_x = +$('bgPx').value; $('bgPxV').textContent = $('bgPx').value + '%'; updateBgPreview(); };
+  $('bgPy').oninput = () => { EV.bg_pos_y = +$('bgPy').value; $('bgPyV').textContent = $('bgPy').value + '%'; updateBgPreview(); };
+  $('bgDim').oninput = () => { EV.bg_dim = +$('bgDim').value; $('bgDimV').textContent = Math.round(EV.bg_dim*100) + '%'; updateBgPreview(); };
+  $('fMaxPick').onchange = () => { EV.max_pick = Math.max(1, Math.min(50, +$('fMaxPick').value || 4)); $('fMaxPick').value = EV.max_pick; };
+  $('fAdminKey').onchange = () => { EV.admin_key = $('fAdminKey').value.trim() || 'czxy2026'; };
+  $('fReqName').onchange = () => { EV.require_name = $('fReqName').checked ? 1 : 0; };
+  $('fUseRoster').onchange = () => { EV.use_roster = $('fUseRoster').checked ? 1 : 0; };
+  $('fShowRes').onchange = () => { EV.show_result = $('fShowRes').checked ? 1 : 0; };
+  $('fVoteTip').oninput = () => { EV.vote_tip = $('fVoteTip').value; };
+
+  $('bgFileInput').onchange = async () => {
+    const f = $('bgFileInput').files[0]; if (!f) return;
+    const fd = new FormData(); fd.append('file', f);
+    toast('正在压缩并上传背景图…');
+    try {
+      const res = await fetch(`/api/vs/events/${EV.id}/bg`, {method:'POST', headers: TOKEN ? {'Authorization':'Bearer '+TOKEN} : {}, body: fd});
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.detail || '上传失败');
+      EV.bg_image_url = d.url;
+      $('bgPrevImg').src = d.url; $('bgPrevImg').style.display = '';
+      $('bgInfo').textContent = '已上传，压缩后约 ' + Math.round(d.bytes/1024) + ' KB（已自动替换旧图）';
+      updateBgPreview(); toast('背景图已上传并生效');
+      refreshListQuiet();
+    } catch(e){ toast(e.message, true); }
+  };
+  $('btnClearBg').onclick = async () => {
+    try { await api(`/api/vs/events/${EV.id}/bg`, {method:'DELETE'}); EV.bg_image_url = ''; $('bgPrevImg').style.display = 'none'; $('bgInfo').textContent = '已恢复默认纯色渐变背景'; updateBgPreview(); toast('已移除背景图'); }
+    catch(e){ toast(e.message, true); }
+  };
+  updateBgPreview();
+  $('btnSaveMain').onclick = saveEvent;
+}
+function updateBgPreview(){
+  const url = EV.bg_image_url || '';
+  $('bgPrevImg').style.objectPosition = EV.bg_pos_x + '% ' + EV.bg_pos_y + '%';
+  const rgbMap = {gold:'253,247,235', red:'251,241,238', blue:'238,244,251', teal:'237,248,245', purple:'244,240,250'};
+  const rgb = rgbMap[EV.theme] || rgbMap.gold;
+  $('bgPrevVeil').style.background = `linear-gradient(180deg, rgba(${rgb},${EV.bg_dim}) 0%, rgba(${rgb},${Math.min(0.95, EV.bg_dim+0.08)}) 100%)`;
+  $('bgPrevVeil').style.display = url ? 'block' : 'none';
+  $('mockBrand').textContent = EV.brand || ''; $('mockTitle').textContent = EV.title || ''; $('mockSub').textContent = EV.subtitle || '';
+}
+async function refreshListQuiet(){
+  try { EVENTS = (await api('/api/vs/events')).events || []; renderEvList(); } catch(e){}
+}
+async function saveEvent(silent){
+  try {
+    const payload = {data: {}};
+    const keys = ['title','subtitle','brand','date_text','place_text','title_img','item_label','theme','bg_pos_x','bg_pos_y','bg_dim','max_pick','require_name','use_roster','show_result','vote_tip','admin_key'];
+    keys.forEach(k => payload.data[k] = EV[k]);
+    if (TAB === 'rounds' || TAB === 'live') payload.data.rounds = EV.rounds.map(r => ({id:r.id, name:r.name, theme:r.theme, en:r.en, max_pick:r.max_pick||0, options:(r.options||[]).map((o,i)=>({id:o.id, seq:i+1, title:o.title, tag:o.tag, people:o.people, org:o.org}))}));
+    if (TAB === 'sections' || TAB === 'basic') payload.data.sections = EV.sections.map(s => ({id:s.id, type:s.type, title:s.title, body:s.body, link:s.link, btn_text:s.btn_text, place:s.place, enabled:s.enabled?1:0}));
+    EV = await api('/api/vs/events/' + EV.id, {method:'PUT', body: payload});
+    if ($('evHeadTitle')) $('evHeadTitle').textContent = EV.title;
+    refreshListQuiet();
+    if (!silent) toast('已保存，观众端已同步');
+    return true;
+  } catch(e){ toast(e.message, true); return false; }
+}
+
+/* ==================== 2. 分组与选项 ==================== */
+function renderRounds(){
+  const b = $('tabBody');
+  b.innerHTML = `
+    <div class="card">
+      <h3>投票分组 / 轮次与选项</h3>
+      <p class="desc">分组数量完全自由：可以是单组评选，也可以是多个篇章/类别。每个分组可单独设置「最多可选几项」（0 表示跟随全局 ${EV.max_pick} 项）。删除已投票的选项会同时扣减对应票数，请谨慎操作。</p>
+      <div style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap">
+        <button class="btn" id="btnAddRound">＋ 添加分组</button>
+        <button class="btn" id="btnImportAll">📥 批量导入文本到指定分组</button>
+      </div>
+      <div id="roundList"></div>
+    </div>
+    ${saveBarHtml('提示：在本页增删分组或选项后，请点击下方「保存设置」生效。')}
+  `;
+  $('btnAddRound').onclick = () => {
+    EV.rounds.push({id:0, name:'新分组 ' + (EV.rounds.length+1), theme:'', en:'', max_pick:0, options:[{id:0, title:'新选项 1', tag:'', people:'', org:''}]});
+    renderRoundList();
+  };
+  $('btnImportAll').onclick = () => openBatchImport(-1);
+  renderRoundList();
+  $('btnSaveMain').onclick = saveEvent;
+}
+
+function renderRoundList(){
+  const box = $('roundList');
+  box.innerHTML = EV.rounds.map((r, ri) => `
+    <div class="round-card" data-ri="${ri}">
+      <div class="round-hd">
+        <div><label>分组名称</label><input type="text" data-rf="name" data-ri="${ri}" value="${esc(r.name)}"></div>
+        <div><label>副标 / 主题说明</label><input type="text" data-rf="theme" data-ri="${ri}" value="${esc(r.theme)}"></div>
+        <div><label>英文小标(可空)</label><input type="text" data-rf="en" data-ri="${ri}" value="${esc(r.en)}"></div>
+        <div><label>上限(0=全局)</label><input type="number" data-rf="max_pick" data-ri="${ri}" min="0" max="50" value="${r.max_pick||0}"></div>
+        <div class="round-btns">
+          <button class="btn mini" data-act="up" data-ri="${ri}" title="上移">↑</button>
+          <button class="btn mini" data-act="down" data-ri="${ri}" title="下移">↓</button>
+          <button class="btn mini" data-act="del" data-ri="${ri}" title="删除分组">🗑</button>
+        </div>
+      </div>
+      <div class="opt-wrap">
+        <table class="opt-tbl">
+          <thead><tr><th>序号</th><th style="width:30%">名称（必填）</th><th>标签/类别</th><th style="width:20%">表演者/作者</th><th>班级/单位</th><th class="opt-v">得票</th><th></th></tr></thead>
+          <tbody id="obody_${ri}">${optRowsHtml(r.options, ri)}</tbody>
+        </table>
+        <div style="margin-top:9px;display:flex;gap:8px">
+          <button class="btn mini" data-addopt="${ri}">＋ 加一行</button>
+          <button class="btn mini" data-batch="${ri}">批量粘贴导入本组</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  box.querySelectorAll('[data-rf]').forEach(inp => inp.oninput = () => {
+    const r = EV.rounds[+inp.dataset.ri], k = inp.dataset.rf;
+    r[k] = k === 'max_pick' ? Math.max(0, Math.min(50, parseInt(inp.value||'0',10)||0)) : inp.value;
+  });
+  bindOptInputs(box);
+  box.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => {
+    const ri = +btn.dataset.ri, act = btn.dataset.act;
+    if (act === 'up' && ri > 0){ const t = EV.rounds[ri-1]; EV.rounds[ri-1] = EV.rounds[ri]; EV.rounds[ri] = t; }
+    if (act === 'down' && ri < EV.rounds.length-1){ const t = EV.rounds[ri+1]; EV.rounds[ri+1] = EV.rounds[ri]; EV.rounds[ri] = t; }
+    if (act === 'del'){
+      const hasVote = (EV.rounds[ri].options||[]).some(o => (o.votes||0) > 0);
+      if (!confirm(hasVote ? '该分组下已有选项产生票数！删除分组将同时删除该组所有投票记录，确定继续？' : '确定删除「' + EV.rounds[ri].name + '」分组及其选项？')) return;
+      EV.rounds.splice(ri, 1);
+    }
+    renderRoundList();
+  });
+  box.querySelectorAll('[data-addopt]').forEach(btn => btn.onclick = () => {
+    const ri = +btn.dataset.addopt;
+    EV.rounds[ri].options = EV.rounds[ri].options || [];
+    EV.rounds[ri].options.push({id:0, title:'', tag:'', people:'', org:''});
+    $('obody_' + ri).innerHTML = optRowsHtml(EV.rounds[ri].options, ri);
+    bindOptInputs($('obody_' + ri));
+  });
+  box.querySelectorAll('[data-batch]').forEach(btn => btn.onclick = () => openBatchImport(+btn.dataset.batch));
+}
+
+function optRowsHtml(opts, ri){
+  return (opts || []).map((o, oi) => `
+    <tr>
+      <td class="opt-num">${String(oi+1).padStart(2,'0')}</td>
+      <td><input type="text" data-oi="${oi}" data-of="title" value="${esc(o.title)}" placeholder="选项/节目名称"></td>
+      <td><input type="text" data-oi="${oi}" data-of="tag" value="${esc(o.tag)}" placeholder="如 舞蹈/类别"></td>
+      <td><input type="text" data-oi="${oi}" data-of="people" value="${esc(o.people)}" placeholder="选手/表演者"></td>
+      <td><input type="text" data-oi="${oi}" data-of="org" value="${esc(o.org)}" placeholder="班级"></td>
+      <td class="opt-v">${o.votes || 0} 票</td>
+      <td class="opt-del"><button class="btn mini danger" data-delopt="${oi}" data-ri="${ri}">×</button></td>
+    </tr>`).join('');
+}
+
+function bindOptInputs(scope){
+  scope.querySelectorAll('[data-of]').forEach(inp => inp.oninput = () => {
+    const tr = inp.closest('tr'), ri = +inp.dataset.ri || +(inp.closest('[id^="obody_"]').id.slice(6));
+    const oi = +inp.dataset.oi;
+    EV.rounds[ri].options[oi][inp.dataset.of] = inp.value;
+  });
+  scope.querySelectorAll('[data-delopt]').forEach(btn => btn.onclick = () => {
+    const ri = +btn.dataset.ri, oi = +btn.dataset.delopt, o = EV.rounds[ri].options[oi];
+    if ((o.votes||0) > 0 && !confirm(`选项「${o.title}」已有 ${o.votes} 票，删除后这些票也会被移除，确定？`)) return;
+    EV.rounds[ri].options.splice(oi, 1);
+    $('obody_' + ri).innerHTML = optRowsHtml(EV.rounds[ri].options, ri);
+    bindOptInputs($('obody_' + ri));
+  });
+}
+
+let tmCallback = null;
+function openTextModal(title, desc, placeholder, extraHtml, cb){
+  $('tmTitle').textContent = title; $('tmDesc').innerHTML = desc; $('tmText').value = ''; $('tmText').placeholder = placeholder || '';
+  $('tmExtra').innerHTML = extraHtml || ''; $('tmOk').onclick = () => { const ok = cb($('tmText').value); if (ok !== false) closeModal('textModal'); };
+  openModal('textModal');
+}
+
+function openBatchImport(targetRi){
+  const optsHtml = EV.rounds.map((r,i)=>`<option value="${i}" ${i===targetRi?'selected':''}>${esc(r.name || ('分组'+(i+1)))}</option>`).join('') + `<option value="-2">＋ 导入为全新分组（自动按空行分批）</option>`;
+  openTextModal('批量粘贴导入选项',
+    '支持从 Excel 直接复制粘贴（Tab 分隔）或手动用 <b>|</b> 分隔：<br><code>名称 | 类别 | 表演者/作者 | 班级</code>（后三列可省略，只写名称也可以）。',
+    '示例舞蹈 | 群舞 | 张三 李四 | 24级大数据1班\n青春之歌 | 独唱 | 王五 | 24级大数据2班',
+    `<div style="display:flex;gap:10px;align-items:center;font-size:12.5px;color:#6B5536"><span>导入到：</span><select id="batchTarget" style="flex:1">${optsHtml}</select>
+     <label style="white-space:nowrap"><input type="radio" name="bmode" value="replace" checked> 覆盖该组</label>
+     <label style="white-space:nowrap"><input type="radio" name="bmode" value="append"> 追加</label></div>`,
+    txt => {
+      const lines = (txt||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      if (!lines.length){ toast('请先粘贴内容', true); return false; }
+      const items = lines.map(line => {
+        const parts = line.includes('\t') ? line.split('\t') : (line.includes('|') ? line.split('|') : [line]);
+        return {id:0, title:(parts[0]||'').trim(), tag:(parts[1]||'').trim(), people:(parts[2]||'').trim(), org:(parts[3]||'').trim(), votes:0};
+      }).filter(x=>x.title);
+      const tv = $('batchTarget').value;
+      if (tv === '-2'){
+        const chunk = Math.max(1, parseInt(prompt('新分成几个组？（将按顺序平均分配）', '1') || '1', 10) || 1);
+        const per = Math.ceil(items.length / chunk);
+        for (let i=0;i<chunk;i++){
+          const slice = items.slice(i*per, (i+1)*per);
+          if (slice.length) EV.rounds.push({id:0, name:'新分组 ' + (EV.rounds.length+1), theme:'', en:'', max_pick:0, options:slice});
+        }
+      } else {
+        const ri = parseInt(tv, 10);
+        const mode = document.querySelector('input[name="bmode"]:checked').value;
+        EV.rounds[ri].options = mode === 'append' ? (EV.rounds[ri].options || []).concat(items) : items;
+      }
+      toast('已导入 ' + items.length + ' 个选项，请点下方「保存设置」');
+      renderRoundList();
+      return true;
+    });
+}
+
+/* ==================== 3. 自定义板块 ==================== */
+function renderSections(){
+  const b = $('tabBody');
+  b.innerHTML = `
+    <div class="card">
+      <h3>自定义板块</h3>
+      <p class="desc">在投票页自由增加「投票规则说明」「奖项设置」「活动海报大图」「报名/通知链接按钮」等内容板块，放在投票列表上方或下方，可随时关闭隐藏。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px">
+        <button class="btn" data-addsec="text">＋ 图文说明板块</button>
+        <button class="btn" data-addsec="image">＋ 海报图片板块</button>
+        <button class="btn" data-addsec="link">＋ 链接按钮板块</button>
+      </div>
+      <div id="secList"></div>
+    </div>
+    ${saveBarHtml('提示：板块文字、顺序、位置调整后点击保存；上传海报图片会自动先保存一次。')}
+  `;
+  b.querySelectorAll('[data-addsec]').forEach(btn => btn.onclick = () => {
+    const t = btn.dataset.addsec;
+    EV.sections.push({id:0, type:t, title: t==='text' ? '活动规则说明' : (t==='image' ? '活动海报' : '了解更多'), body:'在这里填写说明文字…', image:'', link:t==='link'?'https://':'', btn_text:t==='link'?'点击查看':'', place:'bottom', enabled:1});
+    renderSecList();
+  });
+  renderSecList();
+  $('btnSaveMain').onclick = saveEvent;
+}
+
+function secPreviewHtml(s){
+  if (s.type === 'image') return `<div style="border:1px solid #E8DEC9;border-radius:11px;padding:11px;background:#fff"><b style="font-size:13px">${esc(s.title)}</b>${s.image?`<img src="${esc(s.image)}" style="width:100%;border-radius:8px;margin:7px 0;display:block">`:''}<div style="font-size:12px;color:#8C7754;margin-top:5px;white-space:pre-wrap">${esc(s.body||'')}</div></div>`;
+  if (s.type === 'link') return `<div style="border:1px solid #E8DEC9;border-radius:11px;padding:11px;background:#fff"><b style="font-size:13px">${esc(s.title)}</b><div style="font-size:12px;color:#8C7754;margin-top:5px;white-space:pre-wrap">${esc(s.body||'')}</div><span class="btn mini pri" style="margin-top:7px">${esc(s.btn_text||'查看详情')} →</span></div>`;
+  return `<div style="border:1px solid #E8DEC9;border-radius:11px;padding:11px;background:#fff"><b style="font-size:13px">${esc(s.title)}</b><div style="font-size:12px;color:#8C7754;margin-top:5px;line-height:1.7;white-space:pre-wrap">${esc(s.body||'')}</div></div>`;
+}
+
+function renderSecList(){
+  const box = $('secList');
+  if (!EV.sections.length){ box.innerHTML = '<div style="text-align:center;color:#A08D6D;font-size:12.5px;padding:20px">暂未添加自定义板块，点击上方按钮即可添加。</div>'; return; }
+  box.innerHTML = EV.sections.map((s, i) => `
+    <div class="sec-item">
+      <div class="sec-hd">
+        <span class="badge">${SEC_NAMES[s.type] || '板块'}</span>
+        <label style="font-size:12px;color:#6B5536;display:flex;align-items:center;gap:4px"><input type="checkbox" data-sf="enabled" data-si="${i}" ${s.enabled?'checked':''} style="width:auto"> 显示</label>
+        <select data-sf="place" data-si="${i}" style="width:auto;padding:5px 9px;font-size:12px">
+          <option value="bottom" ${s.place!=='top'?'selected':''}>放在投票列表下方</option>
+          <option value="top" ${s.place==='top'?'selected':''}>放在投票列表上方</option>
+        </select>
+        <div style="margin-left:auto;display:flex;gap:5px">
+          <button class="btn mini" data-smv="-1" data-si="${i}">↑ 上移</button>
+          <button class="btn mini" data-smv="1" data-si="${i}">↓ 下移</button>
+          <button class="btn mini danger" data-sdel="${i}">删除</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <div class="f"><label>板块标题</label><input type="text" data-sf="title" data-si="${i}" value="${esc(s.title)}"></div>
+          ${s.type === 'image' ? `
+            <div class="f"><label>海报图片</label>
+              <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+                <input type="file" accept="image/*" data-simg="${i}" style="font-size:12px;flex:1;min-width:170px">
+                <button class="btn mini" data-simgdel="${i}">移除图片</button>
+              </div>
+              <div style="font-size:11px;color:#9B8665;margin-top:4px">建议上传竖版或方图，自动压缩至 1280px 省空间</div>
+            </div>` : ''}
+          ${s.type === 'link' ? `
+            <div class="f"><label>跳转链接（https:// 开头）</label><input type="text" data-sf="link" data-si="${i}" value="${esc(s.link)}"></div>
+            <div class="f"><label>按钮文字</label><input type="text" data-sf="btn_text" data-si="${i}" value="${esc(s.btn_text)}"></div>` : ''}
+          <div class="f"><label>正文说明（换行直接生效）</label><textarea rows="3" data-sf="body" data-si="${i}">${esc(s.body)}</textarea></div>
+        </div>
+        <div><label style="font-size:11.5px;color:#8C7754;display:block;margin-bottom:6px">实时预览</label><div id="sprev_${i}">${secPreviewHtml(s)}</div></div>
+      </div>
+    </div>`).join('');
+
+  box.querySelectorAll('[data-sf]').forEach(inp => inp.onchange = () => {
+    const si = +inp.dataset.si, k = inp.dataset.sf, s = EV.sections[si];
+    s[k] = k === 'enabled' ? (inp.checked ? 1 : 0) : inp.value;
+    $('sprev_' + si).innerHTML = secPreviewHtml(s);
+  });
+  box.querySelectorAll('[data-sf="title"],[data-sf="body"],[data-sf="link"],[data-sf="btn_text"]').forEach(inp => inp.oninput = () => {
+    const si = +inp.dataset.si, s = EV.sections[si]; s[inp.dataset.sf] = inp.value;
+    $('sprev_' + si).innerHTML = secPreviewHtml(s);
+  });
+  box.querySelectorAll('[data-smv]').forEach(btn => btn.onclick = () => {
+    const i = +btn.dataset.si, d = +btn.dataset.smv, j = i + d;
+    if (j < 0 || j >= EV.sections.length) return;
+    const t = EV.sections[i]; EV.sections[i] = EV.sections[j]; EV.sections[j] = t;
+    renderSecList();
+  });
+  box.querySelectorAll('[data-sdel]').forEach(btn => btn.onclick = () => {
+    if (!confirm('确定删除这个自定义板块？（图片文件也会一并清理）')) return;
+    EV.sections.splice(+btn.dataset.sdel, 1); renderSecList();
+  });
+  box.querySelectorAll('[data-simg]').forEach(inp => inp.onchange = async () => {
+    const si = +inp.dataset.simg, f = inp.files[0]; if (!f) return;
+    if (!EV.sections[si].id){
+      if (!(await saveEvent(true))) return;
+    }
+    const sid = EV.sections[si].id;
+    const fd = new FormData(); fd.append('file', f);
+    toast('正在压缩并上传海报…');
+    try {
+      const res = await fetch(`/api/vs/events/${EV.id}/sections/${sid}/image`, {method:'POST', headers: TOKEN?{'Authorization':'Bearer '+TOKEN}:{}, body: fd});
+      const d = await res.json(); if (!res.ok) throw new Error(d.detail || '上传失败');
+      EV.sections[si].image = d.url;
+      renderSecList(); toast('海报已上传');
+    } catch(e){ toast(e.message, true); }
+  });
+  box.querySelectorAll('[data-simgdel]').forEach(btn => btn.onclick = async () => {
+    const si = +btn.dataset.simgdel, sid = EV.sections[si].id;
+    if (!sid){ EV.sections[si].image = ''; renderSecList(); return; }
+    try { await api(`/api/vs/events/${EV.id}/sections/${sid}/image`, {method:'DELETE'}); EV.sections[si].image = ''; renderSecList(); toast('已移除海报图片'); }
+    catch(e){ toast(e.message, true); }
+  });
+}
+
+/* ==================== 现场控制通用（4 & 5） ==================== */
+function opsKeyParam(){ return OPS_KEY ? ('key=' + encodeURIComponent(OPS_KEY)) : ''; }
+async function ensureOps(){
+  if (!EV) return false;
+  try {
+    const d = await api(`/api/vs/events/${EV.id}/ops/auth`, {method:'POST', body:{key: OPS_KEY}});
+    OPS_OK = true; OPS_STATE = d.state; return true;
+  } catch(e){ OPS_OK = false; return false; }
+}
+function renderLockGateHtml(){
+  return `<div class="card"><h3>🔒 解锁本场活动管理权限</h3>
+    <p class="desc">输入本活动管理口令（默认 <b>czxy2026</b>，可在「基本与背景」中修改）。如果你是平台管理员，直接点击解锁即可自动识别登录状态。</p>
+    <div style="display:flex;gap:8px;max-width:440px"><input type="password" id="opKeyIn" placeholder="活动管理口令" value="${esc(OPS_KEY)}"><button class="btn pri" id="btnOpUnlock">解锁</button></div>
+  </div>`;
+}
+function bindLockGate(onDone){
+  $('btnOpUnlock').onclick = async () => {
+    OPS_KEY = $('opKeyIn').value.trim();
+    if (!OPS_KEY && !TOKEN){ toast('请输入管理口令', true); return; }
+    if (await ensureOps()){
+      try { sessionStorage.setItem('vs_ops_' + EV.id, OPS_KEY); } catch(e){}
+      toast('已解锁'); onDone();
+    } else toast('管理口令不正确', true);
+  };
+}
+
+async function renderLiveTab(){
+  const b = $('tabBody');
+  const ok = await ensureOps();
+  if (!ok){ b.innerHTML = renderLockGateHtml(); bindLockGate(renderLiveTab); return; }
+  b.innerHTML = `
+    <div class="card">
+      <h3>投票分组开关</h3>
+      <p class="desc">每个分组独立开关，互不影响。关闭后观众端 15 秒内自动同步，大屏对应分组定格为最终排名。</p>
+      <div class="rd-grid" id="rdGrid"></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:12.5px;color:#6B5536">当前状态：<b id="openSumTxt"></b></span>
+        <button class="btn mini" id="btnAllOpen">全部开启</button>
+        <button class="btn mini" id="btnAllClose">全部关闭</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>大屏投票倒计时</h3>
+      <p class="desc">只填分钟数，从当前时刻开始倒数。到点大屏显示「已截止」闪烁提醒（<b>不会自动关票</b>，关票请用上面的分组开关）。</p>
+      <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+        <input type="number" id="cdMinIn" min="1" max="180" placeholder="分钟" style="width:100px">
+        <span style="font-size:12.5px;color:#6B5536">分钟</span>
+        <input type="text" id="cdLabIn" placeholder="大屏文案，如：距离 pick 截止" style="flex:1;min-width:200px">
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:11px">
+        ${[1,2,3,5,10].map(m=>`<button class="btn mini" data-cd="${m}">${m} 分钟</button>`).join('')}
+      </div>
+      <div style="display:flex;gap:8px"><button class="btn pri" id="btnCdStart">开始倒计时</button><button class="btn" id="btnCdStop">停止 / 清除</button></div>
+      <div id="cdInfo" style="margin-top:10px;font-size:12.5px;color:#8C7754"></div>
+    </div>
+
+    <div class="card">
+      <h3>投票核对名单（独立于其他活动）</h3>
+      <p class="desc">每行一个「姓名」或「姓名,班级」，也可直接从 Excel 粘贴一列。名单为空时不校验名单范围；同名按一个算。</p>
+      <div style="margin-bottom:10px;font-size:13px;color:#6B5536">已导入 <b id="roN">${OPS_STATE.roster || 0}</b> 人
+        <button class="btn mini" id="btnViewRo" style="margin-left:8px">${SHOW_ROSTER?'收起名单':'查看名单'}</button>
+        <button class="btn mini danger" id="btnClearRo" style="margin-left:4px">清空名单</button>
+      </div>
+      <textarea id="roText" rows="5" placeholder="张三&#10;李四,24级大数据1班"></textarea>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn" id="btnRoDry">检查重复（不写入）</button>
+        <button class="btn" id="btnRoDedupe">文本一键去重</button>
+        <button class="btn pri" id="btnRoImport">导入名单</button>
+      </div>
+      <div id="roMsg" style="font-size:12px;color:#6B5536;margin-top:10px;line-height:1.7"></div>
+      <div id="roListBox" style="margin-top:10px"></div>
+    </div>`;
+
+  renderRdGrid();
+  $('btnAllOpen').onclick = () => postRoundOp({all_open: true});
+  $('btnAllClose').onclick = () => postRoundOp({all_close: true});
+
+  const applyCd = d => { OPS_STATE.countdown = d.countdown; paintCd(); };
+  const startCd = async m => {
+    if (!m || m < 1){ toast('请填写 1~180 分钟', true); return; }
+    if (m > 180){ toast('最长 180 分钟', true); return; }
+    try {
+      const d = await api(`/api/vs/events/${EV.id}/ops/countdown`, {method:'POST', body:{key:OPS_KEY, minutes:m, label:$('cdLabIn').value.trim()}});
+      applyCd(d); toast('倒计时已开始');
+    } catch(e){ toast(e.message, true); }
+  };
+  $('btnCdStart').onclick = () => startCd(parseInt($('cdMinIn').value||'0',10));
+  $('btnCdStop').onclick = async () => {
+    try { const d = await api(`/api/vs/events/${EV.id}/ops/countdown`, {method:'POST', body:{key:OPS_KEY, clear:true, label:$('cdLabIn').value.trim()}}); applyCd(d); toast('已停止倒计时'); }
+    catch(e){ toast(e.message, true); }
+  };
+  b.querySelectorAll('[data-cd]').forEach(btn => btn.onclick = () => { $('cdMinIn').value = btn.dataset.cd; startCd(parseInt(btn.dataset.cd,10)); });
+  if (OPS_STATE.countdown){ if (OPS_STATE.countdown.label) $('cdLabIn').value = OPS_STATE.countdown.label; }
+  paintCd(); CD_TICK = setInterval(paintCd, 1000);
+
+  $('btnRoDry').onclick = () => importRo(true, 'skip');
+  $('btnRoImport').onclick = () => importRo(false, 'skip');
+  $('btnRoDedupe').onclick = () => {
+    const seen = new Set(), out = []; let dup = 0;
+    ($('roText').value||'').split(/\r?\n/).forEach(line => {
+      line = line.trim(); if (!line) return;
+      const nm = line.split(/[\t,，\s、]/)[0].replace(/\s/g,'');
+      if (seen.has(nm)){ dup++; return; } seen.add(nm); out.push(line);
+    });
+    $('roText').value = out.join('\n'); toast(dup ? '已去掉 ' + dup + ' 行重复' : '文本内没有重复');
+  };
+  $('btnViewRo').onclick = () => { SHOW_ROSTER = !SHOW_ROSTER; renderLiveTab(); };
+  if (SHOW_ROSTER) loadRoList();
+  $('btnClearRo').onclick = async () => {
+    if (!confirm('确定清空本场活动的核对名单？清空后不再限制名单范围。')) return;
+    try { await api(`/api/vs/events/${EV.id}/ops/roster/clear`, {method:'POST', body:{key:OPS_KEY}}); toast('名单已清空'); renderLiveTab(); }
+    catch(e){ toast(e.message, true); }
+  };
+}
+function paintCd(){
+  const el = $('cdInfo'); if (!el || !OPS_STATE) return;
+  const cd = OPS_STATE.countdown || {};
+  if (!cd.end){ el.textContent = '当前没有倒计时，大屏显示「实时进行」。'; return; }
+  const left = Math.floor((new Date(cd.end.replace(' ','T')).getTime() - Date.now())/1000);
+  if (left <= 0){ el.textContent = '倒计时已结束（投票仍需手动关闭）。'; return; }
+  const p = n => String(n).padStart(2,'0');
+  el.textContent = '倒计时进行中：剩余 ' + p(Math.floor(left/3600)) + ':' + p(Math.floor((left%3600)/60)) + ':' + p(left%60) + '，截止于 ' + cd.end.slice(11);
+}
+function renderRdGrid(){
+  const box = $('rdGrid'); if (!box || !OPS_STATE) return;
+  const opens = OPS_STATE.open_rounds || [];
+  box.innerHTML = (OPS_STATE.rounds || []).map(r => {
+    const on = opens.indexOf(r.id) >= 0;
+    return `<div class="rd-sw${on?' on':''}" data-rid="${r.id}"><div class="rn">${esc(r.name)}</div><div class="st">${on?'● 开放中 · 点击关闭':'○ 已关闭 · 点击开启'}</div><div class="ct">${r.voters} 人已投</div></div>`;
+  }).join('');
+  box.querySelectorAll('.rd-sw').forEach(el => el.onclick = async () => {
+    const rid = parseInt(el.dataset.rid, 10), on = opens.indexOf(rid) < 0;
+    await postRoundOp({round_id: rid, on});
+  });
+  const st = !opens.length ? '全部关闭' : ('开放 ' + opens.length + ' 个分组');
+  if ($('openSumTxt')) $('openSumTxt').textContent = st;
+}
+async function postRoundOp(extra){
+  try {
+    const d = await api(`/api/vs/events/${EV.id}/ops/round`, {method:'POST', body: Object.assign({key:OPS_KEY}, extra)});
+    OPS_STATE.open_rounds = d.open_rounds || [];
+    renderRdGrid();
+    setTimeout(async ()=>{ try { OPS_STATE = (await api(`/api/vs/events/${EV.id}/ops/state?${opsKeyParam()}`)); renderRdGrid(); } catch(e){} }, 400);
+  } catch(e){ toast(e.message, true); }
+}
+async function importRo(dry, mode){
+  const text = $('roText').value || '';
+  if (!text.trim()){ toast('请先粘贴名单', true); return; }
+  try {
+    const d = await api(`/api/vs/events/${EV.id}/ops/roster/import`, {method:'POST', body:{key:OPS_KEY, text, mode, dry_run:dry}});
+    $('roMsg').innerHTML = `<b>${dry?'预检结果':'导入结果'}</b>：新增 ${d.added} 人，跳过 ${d.skipped} 行，当前共 <b>${d.total}</b> 人。` +
+      (d.dup_same && d.dup_same.length ? `<br>同名跳过：${d.dup_same.map(esc).join('、')}` : '');
+    if (!dry){ $('roText').value = ''; toast('名单导入完成'); renderLiveTab(); }
+    else toast('预检完成');
+  } catch(e){ toast(e.message, true); }
+}
+async function loadRoList(){
+  try {
+    const d = await api(`/api/vs/events/${EV.id}/ops/roster?${opsKeyParam()}`);
+    ROSTER_CACHE = d.items || [];
+    $('roListBox').innerHTML = ROSTER_CACHE.slice(0, 400).map(x => `<span class="chip">${esc(x.name)}${x.cls?' · '+esc(x.cls):''}<b data-rn="${esc(x.name)}">×</b></span>`).join('') + (d.count > 400 ? `<div style="font-size:11px;color:#9B8665">仅显示前 400 人，共 ${d.count} 人</div>` : '');
+    $('roListBox').querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
+      try { await api(`/api/vs/events/${EV.id}/ops/roster/delete`, {method:'POST', body:{key:OPS_KEY, names:[b.dataset.rn]}}); loadRoList(); }
+      catch(e){ toast(e.message, true); }
+    });
+  } catch(e){}
+}
+
+/* ==================== 5. 查票与数据 ==================== */
+function renderDataTab(){
+  const b = $('tabBody');
+  b.innerHTML = `
+    <div class="card">
+      <h3>按姓名查票 / 删除单条记录</h3>
+      <p class="desc">用于现场核查：查看某人投了哪一组、哪几个选项。删除记录后该手机和该姓名即可重新投票（需已解锁口令或管理员登录）。</p>
+      <div style="display:flex;gap:8px;max-width:440px"><input type="text" id="lkName" placeholder="输入投票人姓名"><button class="btn pri" id="btnLk">查询</button></div>
+      <div id="lkRes" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card">
+      <h3>数据导出与清空</h3>
+      <p class="desc">导出 Excel 可直接打开的 CSV 结果表，包含每个分组的每个选项得票数。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="btn pri" id="btnCsv">📊 导出投票结果 CSV</button>
+        <select id="resetScope" style="width:auto"></select>
+        <button class="btn danger" id="btnResetVotes">清空投票数据</button>
+      </div>
+    </div>
+    ${IS_ADMIN ? `<div class="card" style="border-color:#F2D3CC;background:#FFFBFA"><h3 style="color:#A63B2A">危险操作</h3><p class="desc">删除本场投票活动及其所有投票记录、名单和已上传的背景图/海报（不影响其他活动与旧歌舞秀）。</p><button class="btn danger" id="btnDelEvent">删除本场活动</button></div>` : ''}
+  `;
+  const fillScope = async () => {
+    let rlist = (OPS_STATE && OPS_STATE.rounds) || (EV.rounds || []);
+    $('resetScope').innerHTML = `<option value="0">清空全部投票</option>` + rlist.map(r=>`<option value="${r.id}">清空「${esc(r.name)}」</option>`).join('');
+  };
+  fillScope();
+  $('btnCsv').onclick = () => downloadFile(`/api/vs/events/${EV.id}/export-csv`, `投票结果-${EV.id}.csv`).then(()=>toast('已导出 CSV')).catch(e=>toast(e.message, true));
+  $('btnResetVotes').onclick = async () => {
+    const rid = parseInt($('resetScope').value, 10);
+    if (!confirm('确定' + $('resetScope').options[$('resetScope').selectedIndex].text + '？此操作不可恢复，建议先导出 CSV 留档。')) return;
+    if (!await ensureOps()){ toast('请先输入管理口令解锁', true); return; }
+    try { await api(`/api/vs/events/${EV.id}/ops/reset`, {method:'POST', body:{key:OPS_KEY, round_id:rid}}); toast('已清空'); }
+    catch(e){ toast(e.message, true); }
+  };
+  $('btnLk').onclick = async () => {
+    const nm = ($('lkName').value || '').trim();
+    if (nm.length < 2){ toast('请填写完整姓名', true); return; }
+    try {
+      const res = await fetch(`/api/vs/events/${EV.id}/ops/lookup?name=` + encodeURIComponent(nm) + '&key=' + encodeURIComponent(OPS_KEY), {headers: TOKEN ? {'Authorization':'Bearer '+TOKEN} : {}});
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.detail || '查询失败');
+      renderLookup(d);
+    } catch(e){ toast(e.message, true); }
+  };
+  $('lkName').onkeydown = e => { if (e.key === 'Enter') $('btnLk').click(); };
+  if (IS_ADMIN){
+    $('btnDelEvent').onclick = async () => {
+      if (!confirm(`确定永久删除「${EV.title}」这场投票活动吗？\n所有票数、名单和背景图都会被删除且不可恢复。`)) return;
+      try { await api('/api/vs/events/' + EV.id, {method:'DELETE'}); toast('活动已删除'); EV = null; boot(); }
+      catch(e){ toast(e.message, true); }
+    };
+  }
+}
+function renderLookup(d){
+  const box = $('lkRes');
+  if (!d.count){ box.innerHTML = `<div style="color:#8C7754;font-size:13px">没有找到「${esc(d.name)}」的投票记录</div>`; return; }
+  box.innerHTML = `<div style="font-size:12.5px;color:#8C7754;margin-bottom:8px">共查到 ${d.count} 条记录</div>` + d.records.map(r => `
+    <div class="rec-card">
+      <div class="hd"><span class="badge">${esc(r.round_name)}</span><span class="nm">${esc(r.voter_name)}</span><span class="tm">${esc(r.created_at)}</span><button class="btn mini danger" style="margin-left:auto" data-rid="${esc(r.id)}">删除记录</button></div>
+      <div>${(r.programs||[]).map(p=>`<span class="pg-chip">${p.seq}. ${esc(p.title)}</span>`).join('')}</div>
+      <div class="tm" style="margin-top:6px">设备尾号 ${esc(r.device_short)} · IP ${esc(r.ip||'-')}</div>
+    </div>`).join('');
+  box.querySelectorAll('[data-rid]').forEach(btn => btn.onclick = async () => {
+    if (!confirm('确定删除这条投票记录，允许其重新投票？')) return;
+    try {
+      await api(`/api/vs/events/${EV.id}/ops/delete`, {method:'POST', body:{key:OPS_KEY, record_id:btn.dataset.rid}});
+      toast('已删除'); $('btnLk').click();
+    } catch(e){ toast(e.message, true); }
+  });
+}
+
+/* ==================== 6. 分享与模板 ==================== */
+function renderShareTab(){
+  const b = $('tabBody');
+  const voteUrl = location.origin + '/vote/e/' + EV.id;
+  const boardUrl = location.origin + '/vote/board/' + EV.id;
+  const liveUrl = location.origin + '/vote-studio?event=' + EV.id + '&tab=live';
+  b.innerHTML = `
+    <div class="card">
+      <h3>分享与入口链接</h3>
+      <p class="desc">把「观众投票」发微信群或生成二维码；把「实时大屏」投到现场投影；把「现场控制」发给工作人员（配合管理口令使用）。</p>
+      ${[['观众投票页（手机扫码/群分享）', voteUrl], ['实时投票大屏（投影仪全屏）', boardUrl], ['现场控制直达链接（工作人员）', liveUrl]].map((x,i)=>`
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:9px;flex-wrap:wrap">
+          <span style="width:215px;font-size:12.5px;font-weight:700;color:#6B5536">${x[0]}</span>
+          <input type="text" readonly value="${esc(x[1])}" style="flex:1;min-width:220px;font-size:12.5px;background:#FAF8F3">
+          <button class="btn mini" data-copy="${esc(x[1])}">复制</button>
+          <a class="btn mini" href="${esc(x[1])}" target="_blank">打开</a>
+        </div>`).join('')}
+      <div style="display:flex;gap:20px;align-items:center;margin-top:16px;flex-wrap:wrap">
+        <img src="/api/vs/public/${EV.id}/qr.png" style="width:150px;height:150px;border:1px solid #E8DEC9;border-radius:12px;padding:6px;background:#fff">
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#4A371D;margin-bottom:6px">观众投票二维码</div>
+          <div style="font-size:12px;color:#8C7754;margin-bottom:10px">可直接插入 PPT 或打印张贴，扫码直达本场投票页</div>
+          <a class="btn pri" href="/api/vs/public/${EV.id}/qr.png" download="vote-qr-${EV.id}.png">下载二维码 PNG</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>模板文件 · 导出 / 复用</h3>
+      <p class="desc">把当前活动的全部设置、分组、选项、自定义板块导出为一个 <b>.json 模板文件</b>。下次举办其他活动时，在左侧「模板文件库 / 导入 JSON 模板」上传这个文件即可一键复用（若原背景图还在，会自动复制一份给新活动）。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn pri" id="btnExportJson">⬇ 下载本活动的 JSON 模板文件</button>
+        <button class="btn" id="btnSaveMyTpl">★ 另存为「我的模板」</button>
+        <a class="btn" href="/static/vote_templates/vote_activity_template.json" download>下载空白说明版模板文件</a>
+      </div>
+    </div>`;
+  b.querySelectorAll('[data-copy]').forEach(btn => btn.onclick = () => copyText(btn.dataset.copy));
+  $('btnExportJson').onclick = () => downloadFile(`/api/vs/events/${EV.id}/export`, `投票模板-${EV.title}.json`).then(()=>toast('模板文件已下载')).catch(e=>toast(e.message, true));
+  $('btnSaveMyTpl').onclick = async () => {
+    const name = prompt('给这个模板起个名字：', EV.title + ' 通用模板');
+    if (!name) return;
+    try { await api('/api/vs/templates/save', {method:'POST', body:{name, desc:'自定义模板', event_id: EV.id}}); TEMPLATES = (await api('/api/vs/templates')).templates || []; toast('已保存到我的模板'); }
+    catch(e){ toast(e.message, true); }
+  };
+}
+
+/* ==================== 新建与模板库 ==================== */
+$('btnNew').onclick = openNewModal;
+$('btnTplLib').onclick = openNewModal;
+
+async function openNewModal(){
+  try { TEMPLATES = (await api('/api/vs/templates')).templates || []; } catch(e){}
+  const grid = $('tplGrid');
+  grid.innerHTML = TEMPLATES.map(t => {
+    const nR = (t.rounds||[]).length, nO = (t.rounds||[]).reduce((a,r)=>a+((r.options||[]).length),0);
+    return `<div class="tpl-card">
+      <h4>${esc(t.name)} ${t.builtin?'':'<span class="badge">我的</span>'}</h4>
+      <p>${esc(t.desc || '')}<br><span style="font-size:11px;color:#A89068">${nR} 个分组 · 约 ${nO} 个选项 · ${(t.sections||[]).length} 个自定义板块</span></p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn pri mini" data-usetpl="${esc(t.key)}">使用此模板创建</button>
+        <button class="btn mini" data-dltpl="${esc(t.key)}">下载 JSON</button>
+        ${t.builtin ? '' : `<button class="btn mini danger" data-rmtpl="${esc(t.key)}">删除</button>`}
+      </div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('[data-usetpl]').forEach(btn => btn.onclick = async () => {
+    try {
+      const d = await api('/api/vs/events', {method:'POST', body:{template_key: btn.dataset.usetpl}});
+      closeModal('newModal'); toast('已按模板创建活动'); IS_ADMIN = true;
+      await boot(); await selectEvent(d.id);
+    } catch(e){ toast(e.message, true); }
+  });
+  grid.querySelectorAll('[data-dltpl]').forEach(btn => btn.onclick = () => downloadFile('/api/vs/templates/' + encodeURIComponent(btn.dataset.dltpl) + '/download', 'vote-template.json').then(()=>toast('模板 JSON 已下载')).catch(e=>toast(e.message, true)));
+  grid.querySelectorAll('[data-rmtpl]').forEach(btn => btn.onclick = async () => {
+    if (!confirm('删除这个「我的模板」？（不影响已创建的活动）')) return;
+    try { await api('/api/vs/templates/' + encodeURIComponent(btn.dataset.rmtpl), {method:'DELETE'}); openNewModal(); toast('模板已删除'); }
+    catch(e){ toast(e.message, true); }
+  });
+  openModal('newModal');
+}
+
+$('btnCopyLegacy').onclick = async () => {
+  const inc = $('legRosterChk').checked;
+  if (!confirm('将当前「青春歌舞秀」的节目单复制为一个全新的投票活动（0 票重新开始），是否继续？')) return;
+  try {
+    const d = await api('/api/vs/events/import-legacy', {method:'POST', body:{include_roster: inc}});
+    closeModal('newModal'); toast('已复制歌舞秀生成新活动'); await boot(); await selectEvent(d.id);
+  } catch(e){ toast(e.message, true); }
+};
+
+$('jsonFileInput').onchange = async () => {
+  const f = $('jsonFileInput').files[0]; if (!f) return;
+  try {
+    const txt = await f.text();
+    const obj = JSON.parse(txt);
+    if (!obj || (!obj.rounds && !obj.config && !obj.event)) throw new Error('这不是有效的投票模板 JSON 文件（需包含 config 和 rounds 字段）');
+    const d = await api('/api/vs/events', {method:'POST', body:{template_json: obj}});
+    closeModal('newModal'); toast('已从 JSON 模板文件创建活动');
+    await boot(); await selectEvent(d.id);
+  } catch(e){ toast('导入失败：' + e.message, true); }
+  $('jsonFileInput').value = '';
+};
+
+boot();
+</script>
+</body>
+</html>

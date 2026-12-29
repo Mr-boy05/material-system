@@ -1,0 +1,57 @@
+{
+  "name": "通用投票活动模板",
+  "desc": "标准通用模板：可自由增删分组与选项、上传背景图、开启/关闭姓名核对，并带自定义说明板块。",
+  "_使用说明": {
+    "config": "活动外观与投票规则配置：title=投票页主标题，subtitle=副标题，brand=顶部单位名称，date_text/place_text=时间地点文字，item_label=选项称呼（如 节目/选手/作品/团队），theme=主题色（gold/red/blue/teal/purple），max_pick=每组最多可选几项（填 1 即单选），require_name=是否必须填姓名（1是0否），use_roster=是否按导入名单限制投票（1是0否），show_result=投票页是否显示实时榜单按钮（1是0否），vote_tip=投票页提示条文字（留空自动生成），admin_key=本活动独立管理口令，bg_image=背景图路径（可在后台网页上传自动填），bg_pos_x/bg_pos_y=背景图位置百分比0~100，bg_dim=背景遮罩深浅0~0.95。",
+    "rounds": "分组/轮次数组，可任意增删。name=分组名称，theme=副标/主题说明，en=英文小标（可留空），max_pick=单独指定本组最多选几项（0=跟随全活动 max_pick），options=该组投票选项列表（title 必填，tag 标签/类别，people 作者/选手/表演者，org 班级/单位）。",
+    "sections": "自定义板块数组，按顺序显示在投票页。type 可选 text（图文说明）/ image（海报图片，图片建议在后台网页上传）/ link（跳转按钮，填 link 链接和 btn_text 按钮文字）；title=板块标题，body=正文说明（\\n 换行），place=top（显示在投票列表上方）或 bottom（显示在投票列表下方），enabled=1 显示 / 0 隐藏。"
+  },
+  "config": {
+    "title": "青春风采 · 人气评选",
+    "subtitle": "2026 年度风采展示投票",
+    "brand": "重庆超大城市数字化治理学院",
+    "date_text": "2026年12月",
+    "place_text": "线上投票",
+    "title_img": "",
+    "item_label": "选手",
+    "theme": "gold",
+    "bg_image": "",
+    "bg_pos_x": 50,
+    "bg_pos_y": 50,
+    "bg_dim": 0.72,
+    "max_pick": 3,
+    "require_name": 0,
+    "use_roster": 1,
+    "show_result": 1,
+    "vote_tip": "每人限投一次，最多选择 3 项，投出即生效。",
+    "admin_key": "czxy2026",
+    "marquee": "✦ 青春风采 · 人气评选 · 投票结果实时更新 ✦ 感谢参与 ✦",
+    "qr_caption": "扫码投票 · 为 TA 助力",
+    "cd_label": "距离投票截止"
+  },
+  "rounds": [
+    {
+      "name": "人气评选组",
+      "theme": "pick 你最支持的 TA",
+      "en": "POPULARITY AWARD",
+      "max_pick": 0,
+      "options": [
+        {"title": "候选人 A", "tag": "声乐", "people": "表演者：候选人 A", "org": "24级大数据1班"},
+        {"title": "候选人 B", "tag": "舞蹈", "people": "表演者：候选人 B", "org": "24级大数据2班"},
+        {"title": "候选人 C", "tag": "朗诵", "people": "表演者：候选人 C", "org": "25级大数据1班"},
+        {"title": "候选人 D", "tag": "器乐", "people": "表演者：候选人 D", "org": "25级大数据2班"}
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "type": "text",
+      "title": "活动规则",
+      "body": "1. 本次投票每人限投一次，投出后无法修改。\n2. 严禁刷票，后台保留异常记录核查权利。\n3. 最终结果以主办方公示为准。",
+      "link": "",
+      "btn_text": "",
+      "place": "bottom",
+      "enabled": 1
+    }
+  ]
+}

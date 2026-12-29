@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FCF3E1">
+<title>投票</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  --bg:#FCF5E8; --bg2:#FDF3DE; --bg3:#F8E4C0; --ink:#4A3720; --muted:#8C7350; --soft:#B39A74;
+  --accent:#C9962F; --accent2:#E4BE72; --accent-deep:#A8761C; --line:rgba(214,186,132,.42);
+  --pill:rgba(255,255,255,.64); --card:rgba(255,255,255,.88);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:var(--bg); min-height:100vh;
+  background-image:radial-gradient(circle at 12% 6%, rgba(255,255,255,.65), transparent 42%),
+                   radial-gradient(circle at 88% 18%, rgba(255,255,255,.5), transparent 46%),
+                   linear-gradient(178deg,var(--bg) 0%,var(--bg2) 46%,var(--bg3) 100%);
+  background-attachment:fixed; padding-bottom:calc(112px + env(safe-area-inset-bottom));
+}
+body[data-theme="red"]{--bg:#FBF1EE;--bg2:#F9E6E0;--bg3:#F3D4C9;--ink:#4E211A;--muted:#8E5549;--soft:#B98A7E;--accent:#C8463B;--accent2:#E78A6E;--accent-deep:#9E2F26;--line:rgba(200,70,59,.25)}
+body[data-theme="blue"]{--bg:#EEF4FB;--bg2:#E2EDF9;--bg3:#D4E5F6;--ink:#1C3554;--muted:#4B6B92;--soft:#85A0BF;--accent:#2F6DB5;--accent2:#6FA8E8;--accent-deep:#1E4E8C;--line:rgba(47,109,181,.24)}
+body[data-theme="teal"]{--bg:#EDF8F5;--bg2:#DFF2EC;--bg3:#CDEBE1;--ink:#163D35;--muted:#3D776B;--soft:#7AA99E;--accent:#25997F;--accent2:#64C7AE;--accent-deep:#17735D;--line:rgba(37,153,127,.24)}
+body[data-theme="purple"]{--bg:#F4F0FA;--bg2:#ECE4F7;--bg3:#E2D5F3;--ink:#352348;--muted:#6C5488;--soft:#9B87B5;--accent:#8456B5;--accent2:#B58BE0;--accent-deep:#5F3891;--line:rgba(132,86,181,.24)}
+
+.bg-layer{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.bg-layer img{width:100%;height:100%;object-fit:cover;display:none}
+.bg-veil{position:fixed;inset:0;z-index:-1;pointer-events:none;display:none}
+.wrap{max-width:540px;margin:0 auto;padding:0 16px}
+
+.topbar{display:flex;justify-content:flex-end;padding-top:10px;min-height:34px}
+.res-btn{
+  display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--accent-deep);
+  background:rgba(255,255,255,.78);border:1px solid var(--line);border-radius:999px;padding:5px 12px;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.05);
+}
+.hero{position:relative;padding:8px 0 18px;text-align:center}
+.brand{font-size:11px;letter-spacing:2px;color:var(--accent-deep);font-weight:600;margin-bottom:12px;display:inline-flex;align-items:center;gap:6px;opacity:.85}
+.brand::before,.brand::after{content:"";width:16px;height:1px;background:var(--accent2)}
+h1{font-size:28px;margin:0;line-height:1.25;font-weight:800;letter-spacing:1.5px;color:var(--accent-deep);text-shadow:0 2px 12px rgba(255,255,255,.35)}
+.title-img{display:block;width:100%;max-width:372px;height:auto;margin:0 auto;filter:saturate(1.1)}
+.en{font-family:Georgia,serif;font-style:italic;font-size:12px;letter-spacing:1.2px;color:var(--accent);margin-top:9px}
+.sub{margin:11px 0 0;font-size:13px;color:var(--muted);letter-spacing:.5px;line-height:1.6}
+.meta{margin-top:5px;font-size:11.5px;color:var(--soft);letter-spacing:.5px}
+
+.rounds{display:flex;gap:8px;margin:4px 0 14px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none}
+.rounds::-webkit-scrollbar{display:none}
+.rpill{flex:1 1 0;min-width:104px;border:1px solid var(--line);border-radius:14px;background:var(--pill);padding:9px 8px;text-align:center;cursor:pointer;position:relative;transition:all .22s;backdrop-filter:blur(8px)}
+.rpill .rn{display:block;font-size:14.5px;font-weight:800;color:var(--ink);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpill .rk{display:block;font-size:10px;color:var(--soft);margin-top:3px;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpill.on{background:linear-gradient(150deg,var(--accent2),var(--accent));border-color:var(--accent);box-shadow:0 6px 16px rgba(0,0,0,.14);transform:translateY(-1px)}
+.rpill.on .rn,.rpill.on .rk{color:#fff}
+.rpill.lock{opacity:.7}
+.rpill.lock::after{content:"未开放";position:absolute;top:-6px;right:-2px;font-size:9px;padding:2px 5px;border-radius:8px;background:#B9AC93;color:#fff}
+.rpill.over::after{content:"已结束";position:absolute;top:-6px;right:-2px;font-size:9px;padding:2px 5px;border-radius:8px;background:#A79A82;color:#fff}
+.rpill.done .badge-d{position:absolute;top:-6px;left:-2px;font-size:9px;padding:2px 5px;border-radius:8px;background:#6E9350;color:#fff}
+
+.namebox{display:flex;align-items:center;gap:10px;margin:2px 0 10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px}
+.namebox label{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.namebox input{flex:1;min-width:0;border:none;background:transparent;outline:none;font-size:15px;color:var(--ink);font-family:inherit}
+.namebox input::placeholder{color:var(--soft);font-size:12.5px}
+.namebox.err{border-color:#D9704F}
+.namebox.good{border-color:#7A9C5C}
+.namechk{font-size:11.5px;margin:-4px 2px 10px;color:var(--soft);display:none}
+.namechk.show{display:block}
+.namechk.ok{color:#5F8544}
+.namechk.bad{color:#C0543C}
+
+.tip{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 13px;margin-bottom:12px;line-height:1.55}
+.tip b{color:var(--accent-deep)}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{display:flex;align-items:flex-start;gap:11px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;cursor:pointer;transition:all .2s;box-shadow:0 2px 10px rgba(0,0,0,.04);backdrop-filter:blur(10px)}
+.card:active{transform:scale(.986)}
+.card.readonly{cursor:default}
+.num{flex-shrink:0;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;color:var(--accent-deep);background:rgba(255,255,255,.7);border:1px solid var(--line)}
+.card .body{flex:1;min-width:0}
+.t-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.t{font-size:15.5px;font-weight:700;color:var(--ink)}
+.tag{font-size:10px;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.05);color:var(--accent-deep);border:1px solid var(--line)}
+.perf{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.cls{font-size:11.5px;color:var(--soft);margin-top:3px;line-height:1.5}
+.chk{flex-shrink:0;width:22px;height:22px;border-radius:50%;margin-top:2px;border:1.6px solid var(--soft);background:rgba(255,255,255,.6);position:relative;transition:all .2s}
+.chk::after{content:"";position:absolute;left:6px;top:6px;width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) scale(0);transition:transform .2s}
+.card.on{border-color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,.09);transform:translateY(-1px)}
+.card.on .num{background:var(--accent);color:#fff;border-color:var(--accent)}
+.card.on .chk{background:var(--accent);border-color:var(--accent)}
+.card.on .chk::after{transform:rotate(-45deg) scale(1)}
+.card.mine{border-color:#8FA96B;background:rgba(244,250,236,.94)}
+.card.mine .num{background:#8FA96B;color:#fff;border-color:#8FA96B}
+.card.mine .chk{background:#8FA96B;border-color:#8FA96B}
+.card.mine .chk::after{transform:rotate(-45deg) scale(1)}
+
+.locked{text-align:center;padding:36px 24px;background:var(--card);border:1px dashed var(--line);border-radius:18px;color:var(--muted)}
+.locked .ic{font-size:30px;display:block;margin-bottom:12px;opacity:.65}
+.locked h3{font-size:16px;color:var(--ink);margin:0 0 8px}
+.locked p{font-size:12.5px;line-height:1.8;margin:0;color:var(--soft)}
+
+.done-box{text-align:center;padding:30px 20px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.done-box .ok{width:58px;height:58px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(140deg,#A9C183,#7E9A57);display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px}
+.done-box h3{margin:0 0 8px;font-size:16.5px;color:var(--ink)}
+.done-box p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.7}
+.picked{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
+.picked span{font-size:11.5px;padding:4px 10px;border-radius:999px;background:rgba(143,169,107,.14);color:#5E7A3C;border:1px solid rgba(143,169,107,.34)}
+
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0),var(--bg) 32%)}
+.bar-in{max-width:540px;margin:0 auto;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:999px;padding:8px 8px 8px 18px;box-shadow:0 8px 26px rgba(0,0,0,.1)}
+.cnt{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.cnt b{font-size:17px;color:var(--accent-deep);margin:0 1px}
+.btn{flex:1;border:none;border-radius:999px;padding:13px 18px;cursor:pointer;font-size:14.5px;font-weight:700;letter-spacing:1px;color:#fff;background:linear-gradient(140deg,var(--accent2),var(--accent) 62%,var(--accent-deep));box-shadow:0 6px 16px rgba(0,0,0,.14);font-family:inherit}
+.btn:disabled{background:#DDD5C6;color:#9E9584;box-shadow:none;cursor:not-allowed}
+
+/* 自定义板块 */
+.sec{margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;box-shadow:0 4px 14px rgba(0,0,0,.04);backdrop-filter:blur(10px)}
+.sec h4{margin:0 0 8px;font-size:14.5px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:7px;letter-spacing:.3px}
+.sec h4::before{content:"";width:4px;height:14px;border-radius:3px;background:linear-gradient(180deg,var(--accent2),var(--accent))}
+.sec .body{font-size:12.8px;line-height:1.8;color:var(--muted);word-break:break-word}
+.sec img.poster{width:100%;height:auto;border-radius:11px;display:block;margin:4px 0 8px;cursor:zoom-in}
+.sec-link-btn{display:inline-block;margin-top:10px;padding:9px 20px;border-radius:999px;text-decoration:none;color:#fff;font-size:13px;font-weight:700;background:linear-gradient(135deg,var(--accent2),var(--accent));box-shadow:0 4px 12px rgba(0,0,0,.1)}
+#secBottom{margin-top:16px}
+.loading{text-align:center;padding:44px 0;color:var(--soft);font-size:13px}
+.toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);background:rgba(40,32,22,.92);color:#fff;font-size:13.5px;padding:12px 20px;border-radius:12px;opacity:0;pointer-events:none;transition:all .22s;z-index:90;max-width:80vw;text-align:center;line-height:1.5}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:7px;height:7px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(102vh) rotate(540deg);opacity:0}}
+#emojiLayer{position:fixed;inset:0;pointer-events:none;z-index:75;overflow:hidden}
+.emo{position:absolute;width:74px;height:auto;transform:translate(-50%,-50%) scale(.25);animation:emoPop 1s ease-out forwards;filter:drop-shadow(0 6px 14px rgba(0,0,0,.2))}
+@keyframes emoPop{0%{transform:translate(-50%,-46%) scale(.22);opacity:0}35%{transform:translate(-50%,-52%) scale(1.12);opacity:1}100%{transform:translate(-50%,-120%) scale(.85);opacity:0}}
+
+.sheet-mask{position:fixed;inset:0;background:rgba(20,15,8,.45);z-index:60;display:none;align-items:flex-end;justify-content:center}
+.sheet-mask.on{display:flex}
+.sheet{width:100%;max-width:560px;max-height:80vh;background:#fff;border-radius:22px 22px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
+.sheet-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheet-hd b{font-size:16px;color:#3D2E1A}
+.sheet-close{border:none;background:#F3EFE8;color:#7A6547;border-radius:50%;width:28px;height:28px;font-size:16px;cursor:pointer}
+.sr-row{padding:9px 0;border-bottom:1px solid #F2ECE1}
+.sr-top{display:flex;justify-content:space-between;font-size:13px;color:#4A3720;font-weight:600;margin-bottom:5px}
+.sr-bar{height:6px;background:#F2ECE1;border-radius:99px;overflow:hidden}
+.sr-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:92vh;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="bg-layer" id="bgLayer"><img id="bgImg" alt=""></div>
+<div class="bg-veil" id="bgVeil"></div>
+
+<div class="wrap">
+  <div class="topbar"><button class="res-btn" id="btnResult" style="display:none">📊 实时榜单</button></div>
+  <header class="hero">
+    <div class="brand" id="brand">投票活动</div>
+    <h1 id="title">投票活动</h1>
+    <img class="title-img" id="titleImg" style="display:none" alt="">
+    <div class="en" id="enLine" style="display:none"></div>
+    <p class="sub" id="subtitle"></p>
+    <div class="meta" id="metaLine"></div>
+  </header>
+
+  <div id="secTop"></div>
+  <nav class="rounds" id="rounds"></nav>
+
+  <div id="voteArea">
+    <div class="namebox" id="namebox">
+      <label for="nameInput">你的姓名</label>
+      <input id="nameInput" type="text" maxlength="20" autocomplete="off" placeholder="填写姓名用于核对">
+    </div>
+    <div class="namechk" id="namechk"></div>
+    <div class="tip" id="tip"></div>
+    <main class="list" id="list"><div class="loading">正在载入投票选项…</div></main>
+  </div>
+
+  <div id="secBottom"></div>
+</div>
+
+<div class="bar" id="bar" style="display:none">
+  <div class="bar-in">
+    <div class="cnt">已选 <b id="pickN">0</b>/<span id="pickMax">4</span></div>
+    <button class="btn" id="btnSubmit" disabled>投出这一票</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="confetti" id="confetti"></div>
+<div id="emojiLayer"></div>
+
+<div class="sheet-mask" id="sheetMask">
+  <div class="sheet">
+    <div class="sheet-hd"><b id="sheetTitle">实时票数排行</b><button class="sheet-close" id="sheetClose">×</button></div>
+    <div class="rounds" id="sheetRounds"></div>
+    <div id="sheetList"></div>
+  </div>
+</div>
+<div class="lightbox" id="lightbox"><img id="lightboxImg" alt=""></div>
+
+<script>
+const EID = (location.pathname.match(/\/vote\/e\/(\d+)/) || [])[1] || '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nl2br = s => esc(s).replace(/\n/g, '<br>');
+let META = null, OPENS = [], ROUNDS = [], CUR = 0, PICK = new Set(), STATUS = {}, NAME_OK = null, NAME_TAKEN = false;
+let SHEET_OPEN = false, SHEET_RID = 0, SEC_SIG = '';
+let DEVICE = '', VOTER = '';
+
+try {
+  DEVICE = localStorage.getItem('vs_device') || '';
+  if (!DEVICE) { DEVICE = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('vs_device', DEVICE); }
+  VOTER = localStorage.getItem('vs_name') || '';
+} catch(e) { DEVICE = 'v-' + Math.random().toString(36).slice(2, 14); }
+
+let toastTimer = null;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('on'), 2100); }
+
+function popEmoji(x, y){
+  const img = document.createElement('img');
+  img.className = 'emo'; img.src = '/static/img/vote_ico_ok.png';
+  img.style.left = x + 'px'; img.style.top = (y - 20) + 'px';
+  $('emojiLayer').appendChild(img);
+  setTimeout(()=>img.remove(), 1100);
+}
+
+function curRoundObj(){ return ROUNDS.find(r => r.id === CUR) || ROUNDS[0] || {id:0, max_pick:0}; }
+function maxPickOf(rid){ const r = ROUNDS.find(x=>x.id===rid); return (r && r.max_pick) ? r.max_pick : ((META && META.event.max_pick) || 4); }
+
+function roundState(rid){
+  if (OPENS.indexOf(rid) >= 0) return 'open';
+  if (!OPENS.length) return 'none';
+  const idx = ROUNDS.findIndex(r => r.id === rid);
+  let minIdx = ROUNDS.length;
+  OPENS.forEach(k => { const i = ROUNDS.findIndex(r => r.id === k); if (i >= 0 && i < minIdx) minIdx = i; });
+  return idx < minIdx ? 'over' : 'lock';
+}
+
+function renderBg(){
+  const ev = META.event;
+  document.body.setAttribute('data-theme', ev.theme || 'gold');
+  if (ev.bg_image){
+    $('bgImg').src = ev.bg_image; $('bgImg').style.display = 'block';
+    $('bgImg').style.objectPosition = (ev.bg_pos_x ?? 50) + '% ' + (ev.bg_pos_y ?? 50) + '%';
+    const dim = Math.max(0.1, Math.min(0.94, ev.bg_dim ?? 0.72));
+    const bgMap = {gold:'253,247,235', red:'251,241,238', blue:'238,244,251', teal:'237,248,245', purple:'244,240,250'};
+    const rgb = bgMap[ev.theme] || bgMap.gold;
+    $('bgVeil').style.display = 'block';
+    $('bgVeil').style.background = 'linear-gradient(180deg, rgba(' + rgb + ',' + dim + ') 0%, rgba(' + rgb + ',' + Math.min(0.95, dim + 0.08) + ') 100%)';
+  } else {
+    $('bgImg').style.display = 'none'; $('bgVeil').style.display = 'none';
+  }
+}
+
+function renderHeader(){
+  const ev = META.event;
+  document.title = ev.title + ' · 投票';
+  $('brand').textContent = ev.brand || '投票活动';
+  if (ev.title_img){
+    $('titleImg').src = ev.title_img; $('titleImg').style.display = 'block'; $('title').style.display = 'none';
+  } else {
+    $('title').textContent = ev.title; $('title').style.display = 'block'; $('titleImg').style.display = 'none';
+  }
+  $('subtitle').textContent = ev.subtitle || '';
+  $('subtitle').style.display = ev.subtitle ? '' : 'none';
+  const m = [ev.date_text, ev.place_text].filter(Boolean).join(' · ');
+  $('metaLine').textContent = m; $('metaLine').style.display = m ? '' : 'none';
+  $('btnResult').style.display = ev.show_result ? 'inline-flex' : 'none';
+}
+
+function renderSections(){
+  const sig = JSON.stringify(META.sections || []);
+  if (sig === SEC_SIG) return;
+  SEC_SIG = sig;
+  const top = (META.sections || []).filter(s => s.place === 'top').map(renderSec).join('');
+  const bot = (META.sections || []).filter(s => s.place !== 'top').map(renderSec).join('');
+  $('secTop').innerHTML = top; $('secBottom').innerHTML = bot;
+  document.querySelectorAll('[data-poster]').forEach(el => {
+    el.onclick = () => { $('lightboxImg').src = el.getAttribute('data-poster'); $('lightbox').classList.add('on'); };
+  });
+}
+function renderSec(s){
+  if (s.type === 'image'){
+    return `<div class="sec">${s.title ? `<h4>${esc(s.title)}</h4>` : ''}
+      ${s.image ? `<img class="poster" src="${esc(s.image)}" data-poster="${esc(s.image)}" alt="海报">` : ''}
+      ${s.body ? `<div class="body">${nl2br(s.body)}</div>` : ''}</div>`;
+  }
+  if (s.type === 'link'){
+    return `<div class="sec">${s.title ? `<h4>${esc(s.title)}</h4>` : ''}
+      ${s.body ? `<div class="body">${nl2br(s.body)}</div>` : ''}
+      ${s.link ? `<a class="sec-link-btn" href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.btn_text || '查看详情')} →</a>` : ''}</div>`;
+  }
+  return `<div class="sec">${s.title ? `<h4>${esc(s.title)}</h4>` : ''}<div class="body">${nl2br(s.body)}</div></div>`;
+}
+
+function renderRounds(){
+  $('rounds').innerHTML = ROUNDS.map(r => {
+    const st = roundState(r.id);
+    const done = !!(STATUS[r.id] && STATUS[r.id].length);
+    const cls = (r.id === CUR ? ' on' : '') + (st !== 'open' ? (st === 'over' ? ' over' : (st === 'lock' ? ' lock' : '')) : '');
+    return `<div class="rpill${cls}" data-r="${r.id}"><span class="rn">${esc(r.name)}</span><span class="rk">${esc(r.theme || r.en || '')}</span>${done ? '<i class="badge-d">已投</i>' : ''}</div>`;
+  }).join('');
+  $('rounds').querySelectorAll('.rpill').forEach(el => {
+    el.onclick = () => { CUR = parseInt(el.dataset.r, 10); PICK = new Set(); renderRounds(); renderVoteArea(); checkName(true); };
+  });
+}
+
+let chkTimer = null;
+function checkName(force){
+  if (!META || !META.event.require_name) return;
+  const nm = ($('nameInput').value || '').replace(/\s+/g, '');
+  const box = $('namebox'), tip = $('namechk');
+  NAME_OK = null; NAME_TAKEN = false;
+  if (nm.length < 2){ box.classList.remove('good','err'); tip.classList.remove('show'); return; }
+  clearTimeout(chkTimer);
+  const run = async () => {
+    try {
+      const d = await fetch(`/api/vs/public/${EID}/check_name?name=` + encodeURIComponent(nm) + '&round_id=' + CUR + '&device_id=' + encodeURIComponent(DEVICE)).then(r=>r.json());
+      if (($('nameInput').value || '').replace(/\s+/g,'') !== nm) return;
+      NAME_TAKEN = !!d.voted;
+      NAME_OK = !!d.ok && !NAME_TAKEN;
+      box.classList.toggle('good', NAME_OK); box.classList.toggle('err', !NAME_OK);
+      tip.textContent = (NAME_OK ? '✓ ' : '✗ ') + d.msg;
+      tip.className = 'namechk show ' + (NAME_OK ? 'ok' : 'bad');
+    } catch(e){}
+  };
+  if (force) run(); else chkTimer = setTimeout(run, 450);
+}
+
+function renderVoteArea(){
+  const r = curRoundObj();
+  const mp = maxPickOf(CUR);
+  const st = roundState(CUR);
+  const my = STATUS[CUR];
+  $('tip').innerHTML = '<span>✦</span><div>' + (META.event.vote_tip ? esc(META.event.vote_tip) : ('本组最多可选 <b>' + mp + '</b> 项，每人每组限投一次，投出即生效。')) + '</div>';
+
+  if (st !== 'open'){
+    $('namebox').style.display = 'none'; $('tip').style.display = 'none'; $('namechk').classList.remove('show'); $('bar').style.display = 'none';
+    const msg = st === 'over' ? ['✦', '本组投票已结束', '结果已实时同步至现场大屏<br>感谢你的参与'] : ['◷', '本组投票暂未开放', OPENS.length ? '当前开放其他组别，请切换上方胶囊投票' : '请等待现场主持人宣布开始<br>页面会自动同步开放状态'];
+    $('list').innerHTML = `<div class="locked"><span class="ic">${msg[0]}</span><h3>${msg[1]}</h3><p>${msg[2]}</p></div>`;
+    return;
+  }
+  if (my && my.length){
+    $('bar').style.display = 'none'; $('namebox').style.display = 'none'; $('tip').style.display = 'none';
+    fetch(`/api/vs/public/${EID}/options?round_id=` + CUR).then(r=>r.json()).then(opts => {
+      const map = {}; opts.forEach(o => map[o.id] = o);
+      const tags = my.map(id => map[id] ? `<span>${esc(map[id].title)}</span>` : '').join('');
+      $('list').innerHTML = `<div class="done-box"><div class="ok">✓</div><h3>本组的票已经投出啦</h3><p>感谢你的支持，点击上方其他分组可继续投票</p><div class="picked">${tags}</div></div>`;
+    });
+    return;
+  }
+  if (META.event.require_name){
+    $('namebox').style.display = 'flex'; $('nameInput').value = VOTER || '';
+  } else {
+    $('namebox').style.display = 'none';
+  }
+  $('tip').style.display = 'flex';
+  $('bar').style.display = 'block';
+  $('pickMax').textContent = mp;
+  $('list').innerHTML = '<div class="loading">正在载入选项…</div>';
+  fetch(`/api/vs/public/${EID}/options?round_id=` + CUR).then(r=>r.json()).then(list => {
+    if (CUR !== r.id) return;
+    if (!list.length){ $('list').innerHTML = '<div class="locked"><p>本组暂未添加投票选项，请联系工作人员</p></div>'; $('bar').style.display = 'none'; return; }
+    $('list').innerHTML = list.map(p => `
+      <div class="card" data-id="${p.id}">
+        <div class="num">${String(p.seq).padStart(2,'0')}</div>
+        <div class="body">
+          <div class="t-row"><span class="t">${esc(p.title)}</span>${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}</div>
+          ${p.people ? `<div class="perf">${esc(p.people)}</div>` : ''}
+          ${p.org ? `<div class="cls">${esc(p.org)}</div>` : ''}
+        </div>
+        <div class="chk"></div>
+      </div>`).join('');
+    $('list').querySelectorAll('.card').forEach(el => {
+      const id = parseInt(el.dataset.id, 10);
+      if (PICK.has(id)) el.classList.add('on');
+      el.onclick = ev => {
+        if (PICK.has(id)) { PICK.delete(id); el.classList.remove('on'); }
+        else {
+          if (mp === 1){ PICK.clear(); $('list').querySelectorAll('.card').forEach(x=>x.classList.remove('on')); }
+          else if (PICK.size >= mp){ toast('本轮最多选择 ' + mp + ' 项'); return; }
+          PICK.add(id);
+        }
+        el.classList.toggle('on', PICK.has(id));
+        const rc = el.getBoundingClientRect();
+        popEmoji(ev.clientX || (rc.left + rc.width * 0.8), ev.clientY || rc.top + 20);
+        updateBar();
+      };
+    });
+    updateBar();
+  }).catch(()=>{ $('list').innerHTML = '<div class="loading">加载失败，请刷新重试</div>'; });
+}
+
+function updateBar(){
+  $('pickN').textContent = PICK.size;
+  const b = $('btnSubmit');
+  b.disabled = PICK.size === 0;
+  b.textContent = PICK.size ? '投出这一票（' + PICK.size + '）' : '投出这一票';
+}
+
+function confetti(){
+  const box = $('confetti');
+  const colors = ['#E4BE72','#C9962F','#F2D9A0','#8FA96B','#D9B45E'];
+  for (let i=0;i<34;i++){
+    const s = document.createElement('i');
+    s.style.left = Math.random()*100 + '%'; s.style.background = colors[i % colors.length];
+    s.style.animationDuration = (1.4 + Math.random()) + 's'; s.style.animationDelay = (Math.random()*0.3) + 's';
+    s.style.width = s.style.height = (5 + Math.random()*5) + 'px';
+    box.appendChild(s); setTimeout(()=>s.remove(), 3000);
+  }
+}
+
+async function submit(){
+  if (!PICK.size) return;
+  const nm = ($('nameInput').value || '').replace(/\s+/g, '');
+  if (META.event.require_name){
+    if (nm.length < 2){ $('namebox').classList.add('err'); $('nameInput').focus(); toast('请先填写你的姓名（至少 2 个字）'); return; }
+    if (NAME_OK === false){ toast('姓名核对未通过，请检查输入'); $('nameInput').focus(); return; }
+    if (NAME_TAKEN){ toast('该姓名本轮已经投过票了'); return; }
+    if (NAME_OK === null){ checkName(true); toast('正在核对姓名，请稍候再点'); return; }
+  }
+  const btn = $('btnSubmit'); btn.disabled = true; btn.textContent = '提交中…';
+  try {
+    const res = await fetch(`/api/vs/public/${EID}/submit`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({round_id: CUR, option_ids: [...PICK], device_id: DEVICE, voter_name: nm})
+    });
+    const d = await res.json().catch(()=>({}));
+    if (!res.ok) throw new Error(d.detail || '提交失败');
+    VOTER = nm;
+    try { localStorage.setItem('vs_name', nm); } catch(e){}
+    STATUS[CUR] = d.option_ids || [...PICK];
+    PICK = new Set(); NAME_OK = true;
+    renderRounds(); renderVoteArea(); confetti();
+    toast('投票成功，谢谢你的支持！');
+  } catch(e){
+    toast(e.message || '提交失败，请重试');
+    btn.disabled = false; updateBar();
+  }
+}
+$('btnSubmit').onclick = submit;
+$('nameInput').addEventListener('input', ()=>checkName(false));
+$('nameInput').addEventListener('blur', ()=>checkName(true));
+
+/* 实时榜单弹窗 */
+function renderSheet(){
+  if (!SHEET_OPEN) return;
+  if (!SHEET_RID) SHEET_RID = CUR;
+  $('sheetRounds').innerHTML = ROUNDS.map(r => `<div class="rpill${r.id===SHEET_RID?' on':''}" data-r="${r.id}"><span class="rn" style="font-size:12px">${esc(r.name)}</span></div>`).join('');
+  $('sheetRounds').querySelectorAll('.rpill').forEach(el => { el.onclick = ()=>{ SHEET_RID = parseInt(el.dataset.r,10); loadSheet(); }; });
+}
+async function loadSheet(){
+  try {
+    const d = await fetch(`/api/vs/public/${EID}/stats`, {cache:'no-store'}).then(r=>r.json());
+    const r = (d.rounds || []).find(x=>x.id===SHEET_RID) || (d.rounds || [])[0];
+    if (!r){ $('sheetList').innerHTML = '<div class="loading">暂无数据</div>'; return; }
+    const items = r.items.slice().sort((a,b)=>b.votes-a.votes || a.seq-b.seq);
+    const maxV = Math.max(1, ...items.map(i=>i.votes));
+    $('sheetTitle').textContent = r.name + ' · 实时票数（' + r.voters + ' 人已投）';
+    $('sheetList').innerHTML = items.map((it, i) => `<div class="sr-row">
+      <div class="sr-top"><span>${i+1}. ${esc(it.title)}${it.people ? ' <small style="color:#9A8466;font-weight:400">' + esc(it.people) + '</small>' : ''}</span><span>${it.votes} 票</span></div>
+      <div class="sr-bar"><i style="width:${Math.max(2, Math.round(it.votes/maxV*100))}%"></i></div>
+    </div>`).join('');
+  } catch(e){}
+}
+$('btnResult').onclick = () => { SHEET_OPEN = true; SHEET_RID = CUR; $('sheetMask').classList.add('on'); renderSheet(); loadSheet(); };
+$('sheetClose').onclick = () => { SHEET_OPEN = false; $('sheetMask').classList.remove('on'); };
+$('sheetMask').onclick = e => { if (e.target === $('sheetMask')) $('sheetClose').click(); };
+$('lightbox').onclick = () => $('lightbox').classList.remove('on');
+setInterval(loadSheet, 4000);
+
+async function boot(){
+  try {
+    const [m, s] = await Promise.all([
+      fetch(`/api/vs/public/${EID}/meta`, {cache:'no-store'}).then(r=>r.json()),
+      fetch(`/api/vs/public/${EID}/status?device_id=` + encodeURIComponent(DEVICE)).then(r=>r.json()).catch(()=>({rounds:{}}))
+    ]);
+    if (!m.event) throw new Error('活动不存在');
+    META = m; OPENS = m.open_rounds || []; ROUNDS = m.rounds || []; STATUS = s.rounds || {};
+    const q = parseInt(new URLSearchParams(location.search).get('r') || '0', 10);
+    const def = (q && ROUNDS.some(r=>r.id===q)) ? q : (OPENS.find(k=>!STATUS[k]) || OPENS[0] || (ROUNDS[0] && ROUNDS[0].id) || 0);
+    if (!CUR || !ROUNDS.some(r=>r.id===CUR)) CUR = def;
+    renderBg(); renderHeader(); renderSections(); renderRounds(); renderVoteArea();
+    if (VOTER && META.event.require_name){ $('nameInput').value = VOTER; checkName(); }
+  } catch(e){
+    $('list').innerHTML = '<div class="locked"><h3>投票活动无法打开</h3><p>活动可能已被删除，请联系主办方获取最新链接</p></div>';
+  }
+}
+boot();
+
+setInterval(async ()=>{
+  try {
+    const m = await fetch(`/api/vs/public/${EID}/meta`, {cache:'no-store'}).then(r=>r.json());
+    if (!m.event) return;
+    const prevOpen = OPENS.join(',');
+    META = m; OPENS = m.open_rounds || []; ROUNDS = m.rounds || [];
+    if (!ROUNDS.some(r=>r.id===CUR)) CUR = OPENS[0] || (ROUNDS[0] && ROUNDS[0].id) || 0;
+    renderHeader(); renderSections(); renderRounds();
+    if (prevOpen !== OPENS.join(',')) renderVoteArea();
+  } catch(e){}
+}, 15000);
+</script>
+</body>
+</html>

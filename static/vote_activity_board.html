@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>实时投票大屏</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:1.48vh}
+body{
+  height:100vh;overflow:hidden;color:#F6E8CD;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:
+    radial-gradient(ellipse at 50% -14%, rgba(214,166,74,.30), transparent 58%),
+    radial-gradient(ellipse at 8% 108%, rgba(168,120,40,.22), transparent 52%),
+    radial-gradient(ellipse at 96% 104%, rgba(168,120,40,.20), transparent 52%),
+    linear-gradient(168deg,#1A1410 0%,#241A11 46%,#2E2114 100%);
+}
+.bgimg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.bgimg img{width:100%;height:100%;object-fit:cover;opacity:.16;filter:saturate(.85)}
+.bgimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(26,20,16,.45),rgba(26,20,16,.75))}
+.app{height:100vh;display:flex;flex-direction:column;padding:2rem 2.8rem 1.3rem;position:relative;z-index:2}
+
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:2rem;align-items:start;flex-shrink:0}
+.hd-left{grid-column:1;grid-row:1;min-width:0}
+.hd-left .sch{font-size:1.2rem;letter-spacing:.28rem;color:#C9A55E;font-weight:600;margin-bottom:.55rem;display:flex;align-items:center;gap:.8rem}
+.hd-left .sch::before{content:"";width:2.2rem;height:2px;background:linear-gradient(90deg,#D8B778,transparent)}
+.hd-left h1{line-height:1.14;font-weight:800;font-size:3.4rem;letter-spacing:.08rem;color:#F3DFAC;text-shadow:0 .2rem .8rem rgba(0,0,0,.52);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd-left h1 em{font-style:normal;color:#E0B76C;font-size:2.2rem;margin-left:1rem}
+.hd-logo{display:block;height:4.4rem;width:auto;max-width:38rem;object-fit:contain;object-position:left center;filter:drop-shadow(0 .2rem .7rem rgba(0,0,0,.5))}
+.hd-right{grid-column:2;grid-row:1 / span 2;display:flex;align-items:flex-start;flex-shrink:0}
+.hd-sub{grid-column:1;grid-row:2;display:flex;align-items:center;gap:1.5rem;margin-top:.65rem}
+.live{display:inline-flex;align-items:center;gap:.55rem;font-size:1.12rem;letter-spacing:.18rem;color:#8FA96B;border:1px solid rgba(143,169,107,.4);border-radius:999px;padding:.36rem 1rem;background:rgba(143,169,107,.1)}
+.live i{width:.58rem;height:.58rem;border-radius:50%;background:#9EC077;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.hd-sub .clock{font-size:1.85rem;font-weight:700;color:#EBD6A9;font-variant-numeric:tabular-nums}
+.hd-sub .where{font-size:1.05rem;color:#A58B60;letter-spacing:.12rem}
+.admin-link{font-size:.9rem;color:rgba(201,165,94,.45);text-decoration:none;border:1px solid rgba(201,165,94,.18);border-radius:999px;padding:.22rem .8rem}
+.admin-link:hover{color:#E8CE97;border-color:rgba(201,165,94,.55)}
+
+.qrside{width:14.8rem;padding:.75rem .8rem .85rem;border-radius:1rem;text-align:center;border:1px solid rgba(206,172,108,.5);background:linear-gradient(160deg,rgba(255,246,225,.16),rgba(255,246,225,.05));box-shadow:0 0 2.6rem rgba(214,166,74,.18)}
+.qrside .cap{font-size:.84rem;letter-spacing:.34rem;color:#C9A55E;margin-bottom:.45rem}
+.qrside img{width:8.8rem;height:8.8rem;display:block;margin:0 auto;border-radius:.45rem;background:#fff;padding:.25rem}
+.qrside .l2{font-size:.86rem;font-weight:700;color:#E9D3A4;margin-top:.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrside .l3{font-size:.8rem;color:#A58B60;margin-top:.28rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.overview{display:flex;gap:1.5rem;margin:1rem 0 1.1rem;flex-shrink:0}
+.ov{flex:1;border:1px solid rgba(206,172,108,.28);border-radius:.9rem;background:linear-gradient(160deg,rgba(255,240,205,.06),rgba(255,240,205,.015));padding:.58rem 1.4rem;display:flex;align-items:baseline;gap:.85rem}
+.ov .k{font-size:1.1rem;color:#A8895A;letter-spacing:.14rem;white-space:nowrap}
+.ov .v{font-size:2.25rem;font-weight:800;color:#F0D79B;font-variant-numeric:tabular-nums}
+.ov .u{font-size:.95rem;color:#8C7350}
+.ov.ovcd .v{font-size:2rem;white-space:nowrap}
+.ovcd.over .v{color:#E2865F;animation:cdblink 1.4s ease-in-out infinite}
+@keyframes cdblink{50%{opacity:.38}}
+
+.cols{flex:1;display:flex;gap:1.4rem;min-height:0;align-items:stretch}
+.cols.many{overflow-x:auto;padding-bottom:.2rem}
+.col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;min-height:0;border:1px solid rgba(206,172,108,.24);border-radius:1rem;background:linear-gradient(175deg,rgba(255,240,205,.055),rgba(255,240,205,.012));padding:1.05rem 1.2rem .9rem;position:relative;overflow:hidden;transition:flex-grow .75s cubic-bezier(.2,.9,.24,1),flex-basis .75s cubic-bezier(.2,.9,.24,1)}
+.cols.many .col{min-width:19rem}
+.col.focus{flex-grow:1.9}
+.cols.many .col.focus{flex-grow:1.3}
+.col.folded{flex:0 0 4.8rem !important;padding:.95rem .3rem;border-style:dashed;border-color:rgba(206,172,108,.32)}
+.col.folded .col-hd,.col.folded .rows{display:none}
+.foldbox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7rem}
+.foldbox .fn{font-size:.9rem;color:#C9A55E;writing-mode:vertical-rl;letter-spacing:.25rem;max-height:12rem;overflow:hidden}
+.foldbox .fh{font-size:.82rem;color:#7E6642;writing-mode:vertical-rl;letter-spacing:.2rem}
+.col::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,rgba(214,166,74,.75),transparent)}
+.col-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.55rem;flex-shrink:0;gap:.6rem}
+.col-hd .nm{font-size:1.7rem;font-weight:800;color:#F2DDAE;letter-spacing:.12rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col-hd .th{font-size:1.05rem;font-weight:400;color:#C0A170;margin-left:.65rem;letter-spacing:.08rem}
+.col-hd .en{font-size:.85rem;font-family:Georgia,serif;font-style:italic;color:#96794B;margin-top:.15rem}
+.col-hd .cnt{font-size:.95rem;color:#9C835C;white-space:nowrap;flex-shrink:0}
+.col-hd .cnt b{color:#E4BE72;font-size:1.22rem}
+.col.voting .col-hd .cnt::before{content:'';display:inline-block;width:.44rem;height:.44rem;border-radius:50%;background:#6FD08A;box-shadow:0 0 9px rgba(111,208,138,.85);margin-right:.42rem;animation:beat 1.9s ease-in-out infinite}
+@keyframes beat{0%,100%{opacity:.24;transform:scale(.78)}50%{opacity:1;transform:scale(1.16)}}
+.rank-tag{display:inline-block;margin-right:.45rem;padding:.08rem .44rem;border-radius:.28rem;font-size:.78rem;color:#3A2A12;background:linear-gradient(135deg,#F0D08A,#C9962F)}
+
+.rows{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:.18rem;min-height:0;overflow-y:auto;scrollbar-width:none}
+.rows::-webkit-scrollbar{display:none}
+.rows.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.35rem 2.4rem;align-content:space-between}
+.rows.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.35rem 1.8rem;align-content:space-between}
+.row{display:grid;grid-template-columns:2.05rem 1fr auto;gap:.7rem;align-items:center;padding:.26rem .55rem;border-radius:.55rem;position:relative;transition:background .5s, box-shadow .5s}
+.rows.dense .row{padding:.14rem .45rem}
+.rows.dense .row .tt{font-size:1.05rem}
+.rows.dense .row .pf{display:none}
+.rows.dense .row .vv{font-size:1.3rem}
+.rows.dense .row .barwrap{height:.4rem;margin-top:.14rem}
+.row .rk{font-size:1.12rem;font-weight:800;color:#7E6640;text-align:center;font-variant-numeric:tabular-nums}
+.row .mid{min-width:0}
+.row .tt{font-size:1.2rem;font-weight:700;color:#EBDCB9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tt em{font-style:normal;color:#9C835C;font-size:.92rem;font-weight:400;margin-left:.45rem}
+.row .pf{margin-top:.05rem;font-size:.84rem;color:#9E8560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .barwrap{margin-top:.2rem;height:.5rem;border-radius:999px;background:rgba(255,255,255,.055);overflow:hidden}
+.row .bar{height:100%;border-radius:999px;width:0;background:linear-gradient(90deg,#8A6A2C,#C9962F 55%,#E9C478);transition:width .7s cubic-bezier(.22,1,.36,1)}
+.row .vv{font-size:1.5rem;font-weight:800;color:#E4BE72;font-variant-numeric:tabular-nums;text-align:right;min-width:3rem}
+.row.champ{background:linear-gradient(90deg,rgba(232,186,96,.26),rgba(232,186,96,.04));box-shadow:inset 0 0 0 1px rgba(240,208,138,.6)}
+.row.champ .rk,.row.champ .tt{color:#FFE9B0}
+.row.champ .bar{background:linear-gradient(90deg,#C9962F,#F0D08A 52%,#FFF3D0)}
+.row.flash{animation:flash .9s ease-out}
+@keyframes flash{0%{background:rgba(240,208,138,.42)}100%{background:transparent}}
+.col.done{border-color:rgba(214,166,74,.42)}
+
+.ft{display:flex;justify-content:space-between;align-items:center;gap:1.4rem;margin-top:.65rem;flex-shrink:0;font-size:1rem;color:#B49A6E;letter-spacing:.12rem}
+.ft b{color:#E9C478}
+.upd2{font-size:.82rem;color:#6E5A3C}
+.marquee{margin-top:.45rem;flex-shrink:0;overflow:hidden;border-top:1px solid rgba(206,172,108,.16);padding-top:.4rem}
+.marquee div{display:inline-block;white-space:nowrap;font-size:.95rem;color:#8C7350;letter-spacing:.2rem;animation:mv 34s linear infinite}
+@keyframes mv{0%{transform:translateX(70%)}100%{transform:translateX(-100%)}}
+</style>
+</head>
+<body>
+<div class="bgimg" id="bgBox" style="display:none"><img id="bgImgEl" alt=""></div>
+<div class="app">
+  <div class="hd">
+    <div class="hd-left">
+      <div class="sch" id="sch">投票活动</div>
+      <h1 id="evTitle">实时投票</h1>
+      <img class="hd-logo" id="titleImg" style="display:none" alt="">
+    </div>
+    <div class="hd-right">
+      <div class="qrside">
+        <div class="cap">扫码投票</div>
+        <img id="qrImg" alt="扫码进入投票页">
+        <div class="l2" id="qrCap">扫码为 TA 助力</div>
+        <div class="l3" id="qrNow">正在连接…</div>
+      </div>
+    </div>
+    <div class="hd-sub">
+      <div class="live"><i></i>LIVE 实时投票</div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="where" id="where"></div>
+      <a class="admin-link" id="adminLink" href="/vote-studio" target="_blank">⚙ 管理后台</a>
+    </div>
+  </div>
+
+  <div class="overview">
+    <div class="ov"><span class="k">累计投票</span><span class="v" id="ovTotal">0</span><span class="u">票</span></div>
+    <div class="ov"><span class="k">参与人次</span><span class="v" id="ovVoters">0</span><span class="u">人次</span></div>
+    <div class="ov"><span class="k">进行组别</span><span class="v" id="ovRound" style="font-size:1.7rem">--</span></div>
+    <div class="ov ovcd" id="cdBox"><span class="k" id="cdLabel">投票状态</span><span class="v" id="cdVal">实时进行</span></div>
+  </div>
+
+  <div class="cols" id="cols"></div>
+
+  <div class="ft">
+    <span id="hintLine">每组限投一次 · 投票结果实时更新</span>
+    <span class="upd2" id="upd"></span>
+  </div>
+  <div class="marquee"><div id="mq">✦ 投票结果实时更新 ✦ 感谢参与 ✦</div></div>
+</div>
+
+<script>
+const EID = (location.pathname.match(/\/vote\/board\/(\d+)/) || [])[1] || '';
+let CD = {end:'', label:''}, LASTSIG = '', first = true;
+const PREV = {}, OLDPCT = {}, OLDTOP = {};
+
+function cdParse(str){
+  if (!str) return 0;
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(str);
+  if (!m) return 0;
+  return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], 0).getTime();
+}
+function cdRender(){
+  const l = document.getElementById('cdLabel'), v = document.getElementById('cdVal'), b = document.getElementById('cdBox');
+  if (!CD.end){ l.textContent = '投票状态'; v.textContent = '实时进行'; v.style.fontSize = '1.7rem'; b.classList.remove('over'); return; }
+  const left = cdParse(CD.end) - Date.now();
+  if (!isFinite(left) || left <= 0){ l.textContent = CD.label || '距离截止'; v.textContent = '已截止'; v.style.fontSize = '1.7rem'; b.classList.add('over'); return; }
+  b.classList.remove('over');
+  const t = Math.floor(left/1000), d = Math.floor(t/86400), h = Math.floor((t%86400)/3600), mi = Math.floor((t%3600)/60), se = t%60;
+  const p = n => String(n).padStart(2,'0');
+  l.textContent = CD.label || '距离截止';
+  v.style.fontSize = d > 0 ? '1.5rem' : '1.95rem';
+  v.textContent = (d > 0 ? d + '天 ' : '') + p(h) + ':' + p(mi) + ':' + p(se);
+}
+setInterval(cdRender, 1000);
+function clock(){ const d = new Date(); document.getElementById('clock').textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+setInterval(clock, 1000); clock();
+const fmt = n => (n||0).toLocaleString('zh-CN');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function build(data){
+  const ev = data.event || {};
+  document.title = ev.title + ' — 实时投票大屏';
+  document.getElementById('sch').textContent = ev.brand || '';
+  if (ev.title_img){
+    document.getElementById('titleImg').src = ev.title_img; document.getElementById('titleImg').style.display = 'block';
+    document.getElementById('evTitle').style.display = 'none';
+  } else {
+    document.getElementById('titleImg').style.display = 'none';
+    const h1 = document.getElementById('evTitle'); h1.style.display = '';
+    h1.innerHTML = esc(ev.title) + (ev.subtitle ? `<em>${esc(ev.subtitle.slice(0,16))}</em>` : '');
+  }
+  document.getElementById('where').textContent = [ev.date_text, ev.place_text].filter(Boolean).join('  ·  ');
+  document.getElementById('qrCap').textContent = ev.qr_caption || '扫码投票';
+  document.getElementById('adminLink').href = '/vote-studio?event=' + EID + '&tab=live';
+  if (ev.bg_image){ document.getElementById('bgBox').style.display = 'block'; const im = document.getElementById('bgImgEl'); if (im.getAttribute('src') !== ev.bg_image) im.src = ev.bg_image; }
+  document.getElementById('hintLine').innerHTML = ev.vote_tip ? esc(ev.vote_tip) : `每个组别限投一次 &nbsp;·&nbsp; 每组最多选 <b>${ev.max_pick || 4}</b> 项 &nbsp;·&nbsp; 结果实时更新`;
+  const mqTxt = ev.marquee || ('✦ ' + ev.title + ' · 投票结果实时更新 ✦ 感谢每一位观众的热情参与 ✦');
+  if (document.getElementById('mq').dataset.t !== mqTxt){ document.getElementById('mq').dataset.t = mqTxt; document.getElementById('mq').textContent = mqTxt; }
+
+  const ops = Array.isArray(data.open_rounds) ? data.open_rounds.slice() : [];
+  const rounds = data.rounds || [];
+  const anyVotes = rounds.some(r => r.total_votes > 0);
+  let revealIdx = 0;
+  if (ops.length){
+    rounds.forEach((r, i) => { if (ops.indexOf(r.id) >= 0) revealIdx = Math.max(revealIdx, i); });
+  } else if (anyVotes){ revealIdx = rounds.length - 1; }
+  CD = data.countdown || {end:'', label:''};
+  cdRender();
+
+  const SIG = ops.join(',') + '|' + (CD.end || '') + '|' + rounds.map(r => r.id + ':' + r.total_votes + ':' + r.voters + ':' + r.items.map(i => i.id + '.' + i.votes).join(',')).join(';');
+  document.getElementById('upd').textContent = '更新于 ' + (data.updated_at || '').slice(11);
+  if (SIG === LASTSIG) return;
+  LASTSIG = SIG;
+
+  const cols = document.getElementById('cols');
+  cols.classList.toggle('many', rounds.length > 4);
+  cols.querySelectorAll('.row').forEach(row => { OLDTOP[row.dataset.pid] = row.getBoundingClientRect().top; });
+
+  const single = rounds.length === 1;
+  cols.innerHTML = rounds.map((r, idx) => {
+    const isFolded = idx > revealIdx;
+    if (isFolded){
+      return `<div class="col folded" data-key="${r.id}"><div class="foldbox"><div class="fn">${esc(r.name)}</div><div class="fh">敬请期待</div></div></div>`;
+    }
+    const isFocus = idx === revealIdx && rounds.length > 1;
+    const maxV = Math.max(1, ...r.items.map(x => x.votes));
+    const done = ops.indexOf(r.id) < 0 && r.total_votes > 0;
+    const list = r.items.slice().sort((a,b)=>(b.votes-a.votes)||(a.seq-b.seq));
+    const isLive = ops.indexOf(r.id) >= 0;
+    const n = list.length;
+    const gcls = single ? (n > 22 ? ' grid3 dense' : (n > 6 ? ' grid2' + (n > 14 ? ' dense' : '') : '')) : (n > 10 ? ' dense' : '');
+    const rows = list.map((it, i) => {
+      const pct = it.votes > 0 ? Math.max(3, Math.round(it.votes / maxV * 100)) : 0;
+      return `<div class="${'row' + (!done && it.votes > 0 && i === 0 ? ' champ' : '')}" data-pid="${it.id}">
+        <div class="rk">${i+1}</div>
+        <div class="mid">
+          <div class="tt">${esc(it.title)}${it.tag ? `<em>${esc(it.tag)}</em>` : ''}</div>
+          ${it.people ? `<div class="pf">${esc(it.people)}</div>` : ''}
+          <div class="barwrap"><div class="bar" style="width:${OLDPCT[it.id] !== undefined ? OLDPCT[it.id] : 0}%" data-pct="${pct}"></div></div>
+        </div>
+        <div class="vv" data-v="${it.votes}">${fmt(it.votes)}</div>
+      </div>`;
+    }).join('');
+    const head = `<div class="cnt">${done ? '<span class="rank-tag">排名已定</span>' : ''}<b>${fmt(r.voters)}</b> 人已投</div>`;
+    return `<div class="col${done ? ' done' : ''}${isFocus ? ' focus' : ''}${isLive ? ' voting' : ''}" data-key="${r.id}">
+      <div class="col-hd"><div><div class="nm">${esc(r.name)}${r.theme ? `<span class="th">${esc(r.theme)}</span>` : ''}</div>${r.en ? `<div class="en">${esc(r.en)}</div>` : ''}</div>${head}</div>
+      <div class="rows${gcls}">${rows}</div>
+    </div>`;
+  }).join('');
+
+  requestAnimationFrame(() => {
+    cols.querySelectorAll('.bar').forEach(b => {
+      OLDPCT[b.closest('.row').dataset.pid] = parseInt(b.dataset.pct || '0', 10);
+      b.style.width = b.dataset.pct + '%';
+    });
+  });
+  if (!first){
+    const MOVES = [];
+    cols.querySelectorAll('.row').forEach(row => {
+      const old = OLDTOP[row.dataset.pid];
+      if (old === undefined) return;
+      const dy = Math.round((old - row.getBoundingClientRect().top) * 10) / 10;
+      if (Math.abs(dy) > 2) MOVES.push([row, dy]);
+    });
+    MOVES.forEach(([row, dy]) => { row.style.transition = 'none'; row.style.transform = 'translateY(' + dy + 'px)'; });
+    if (MOVES.length) setTimeout(() => MOVES.forEach(([row]) => { row.style.transition = 'transform .6s cubic-bezier(.22,.9,.24,1)'; row.style.transform = ''; }), 30);
+  }
+  cols.querySelectorAll('.row').forEach(row => {
+    const pid = row.dataset.pid, v = parseInt(row.querySelector('.vv').dataset.v, 10) || 0, prev = PREV[pid];
+    const el = row.querySelector('.vv');
+    if (!first && prev !== undefined && v !== prev){ animateNum(el, prev, v, 850); if (v > prev){ setTimeout(()=>{ row.classList.add('flash'); setTimeout(()=>row.classList.remove('flash'), 850); }, 80); } }
+    else el.textContent = fmt(v);
+    PREV[pid] = v;
+  });
+
+  const totalVotes = rounds.reduce((a,r)=>a+r.total_votes,0), totalVoters = rounds.reduce((a,r)=>a+r.voters,0);
+  const elT = document.getElementById('ovTotal'), elV = document.getElementById('ovVoters');
+  if (!first){ animateNum(elT, parseInt(elT.dataset.p||'0',10), totalVotes, 850); animateNum(elV, parseInt(elV.dataset.p||'0',10), totalVoters, 850); }
+  else { elT.textContent = fmt(totalVotes); elV.textContent = fmt(totalVoters); }
+  elT.dataset.p = totalVotes; elV.dataset.p = totalVoters;
+
+  const names = id => (rounds.find(r=>r.id===id)||{}).name || '';
+  document.getElementById('ovRound').textContent = ops.length ? (ops.length > 2 ? ops.length + ' 组开放中' : ops.map(names).join(' · ')) : (anyVotes ? '已结束' : '未开始');
+  document.getElementById('qrNow').textContent = ops.length ? ('当前开放 ' + (ops.length > 2 ? ops.length + ' 个组别' : ops.map(names).join('、'))) : (anyVotes ? '投票已结束 · 感谢参与' : '投票暂未开放');
+  first = false;
+}
+
+function animateNum(el, from, to, dur){
+  let t0 = null, done = false;
+  function step(t){
+    if (t0 === null) t0 = t;
+    let k = (t - t0) / dur; if (!isFinite(k) || k < 0) k = 0;
+    if (k >= 1){ k = 1; done = true; }
+    el.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+    if (!done) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+  setTimeout(() => { if (!done){ done = true; el.textContent = fmt(to); } }, dur + 200);
+}
+
+document.getElementById('qrImg').src = '/api/vs/public/' + EID + '/qr.png';
+async function load(){
+  try {
+    const res = await fetch('/api/vs/public/' + EID + '/stats', {cache:'no-store'});
+    if (!res.ok) throw new Error();
+    build(await res.json());
+  } catch(e){}
+}
+load(); setInterval(load, 3000);
+</script>
+</body>
+</html>

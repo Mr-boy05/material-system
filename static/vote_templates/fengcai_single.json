@@ -1,0 +1,63 @@
+{
+  "name": "通用风采评选·单组模板",
+  "desc": "适合运动会方阵、最美宿舍、摄影书画、十佳歌手等单轮人气评选：1 个评选组、默认单选/可多选切换、免填姓名直接投、带规则与链接按钮自定义板块。",
+  "config": {
+    "title": "高光时刻 · 最佳风采奖",
+    "subtitle": "线上人气投票评选",
+    "brand": "重庆超大城市数字化治理学院",
+    "date_text": "投票火热进行中",
+    "place_text": "城治数字空间",
+    "title_img": "",
+    "item_label": "作品",
+    "theme": "blue",
+    "bg_image": "",
+    "bg_pos_x": 50,
+    "bg_pos_y": 50,
+    "bg_dim": 0.7,
+    "max_pick": 1,
+    "require_name": 0,
+    "use_roster": 1,
+    "show_result": 1,
+    "vote_tip": "每人限投 1 次，选择你最喜欢的一项，点击底部按钮提交即可。",
+    "admin_key": "czxy2026",
+    "marquee": "✦ 最佳风采奖线上评选 · 每人一票 · 公平公正 ✦ 投票结果实时更新 ✦",
+    "qr_caption": "扫码为喜欢的作品投一票",
+    "cd_label": "距离投票结束"
+  },
+  "rounds": [
+    {
+      "name": "人气评选",
+      "theme": "每人限投一次",
+      "en": "ONLINE VOTING",
+      "max_pick": 0,
+      "options": [
+        {"title": "作品 01", "tag": "候选", "people": "创作人：张三", "org": "24级大数据1班"},
+        {"title": "作品 02", "tag": "候选", "people": "创作人：李四", "org": "24级大数据2班"},
+        {"title": "作品 03", "tag": "候选", "people": "创作人：王五", "org": "25级大数据1班"},
+        {"title": "作品 04", "tag": "候选", "people": "创作人：赵六", "org": "25级数字媒体1班"},
+        {"title": "作品 05", "tag": "候选", "people": "创作人：钱七", "org": "24级大数据3班"},
+        {"title": "作品 06", "tag": "候选", "people": "创作人：孙八", "org": "25级大数据2班"}
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "type": "text",
+      "title": "评选规则",
+      "body": "本次评选面向全院师生公开投票，每人限投一次。\n票数最高者荣获「最佳人气奖」，结果将于活动结束后在公众号公示。",
+      "link": "",
+      "btn_text": "",
+      "place": "top",
+      "enabled": 1
+    },
+    {
+      "type": "link",
+      "title": "想了解活动详情？",
+      "body": "点击查看活动完整通知与往届风采回顾。",
+      "link": "https://firsturl.top/",
+      "btn_text": "查看活动详情",
+      "place": "bottom",
+      "enabled": 1
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "name": "青春歌舞秀·多篇章模板",
+  "desc": "与「新星闪耀·城治有戏」同款多篇章玩法：默认 3 个篇章、每篇章限投一次、最多选 4 个节目、姓名核对防重投，大屏自动折叠揭晓。",
+  "config": {
+    "title": "新星闪耀 · 城治有戏",
+    "subtitle": "青春歌舞秀 · 观众投票",
+    "brand": "重庆超大城市数字化治理学院",
+    "date_text": "2026年12月",
+    "place_text": "B校区1115",
+    "title_img": "/static/img/vote_title_cn_900.png",
+    "item_label": "节目",
+    "theme": "gold",
+    "bg_image": "",
+    "bg_pos_x": 50,
+    "bg_pos_y": 50,
+    "bg_dim": 0.72,
+    "max_pick": 4,
+    "require_name": 1,
+    "use_roster": 1,
+    "show_result": 1,
+    "vote_tip": "三个篇章各投一次，一个名字每轮只能投一次，每轮最多选 4 个节目，投出即生效。",
+    "admin_key": "czxy2026",
+    "marquee": "✦ 每个篇章均可投一次 · 每轮最多选 4 个节目 · 投票结果实时更新 ✦ 新星闪耀 · 城治有戏 ✦",
+    "qr_caption": "扫码投票 · 为TA助力",
+    "cd_label": "距离 pick 截止"
+  },
+  "rounds": [
+    {
+      "name": "第一篇章",
+      "theme": "星启·初登场",
+      "en": "Stars Arise",
+      "max_pick": 0,
+      "options": [
+        {"title": "示例节目1", "tag": "舞蹈", "people": "表演者：张三 李四", "org": "24级大数据1班"},
+        {"title": "示例节目2", "tag": "歌曲", "people": "表演者：王五", "org": "24级大数据2班"},
+        {"title": "示例节目3", "tag": "器乐", "people": "表演者：赵六", "org": "25级大数据1班"},
+        {"title": "示例节目4", "tag": "朗诵", "people": "表演者：钱七", "org": "25级大数据2班"}
+      ]
+    },
+    {
+      "name": "第二篇章",
+      "theme": "星竞·正当时",
+      "en": "Stars Compete",
+      "max_pick": 0,
+      "options": [
+        {"title": "示例节目5", "tag": "街舞", "people": "表演者：候选人", "org": "24级数字媒体1班"},
+        {"title": "示例节目6", "tag": "合唱", "people": "表演者：合唱团", "org": "25级大数据1班"},
+        {"title": "示例节目7", "tag": "独唱", "people": "表演者：候选人", "org": "24级大数据1班"},
+        {"title": "示例节目8", "tag": "民乐", "people": "表演者：民乐社", "org": "校民乐社"}
+      ]
+    },
+    {
+      "name": "第三篇章",
+      "theme": "星合·满堂彩",
+      "en": "Stars Unite",
+      "max_pick": 0,
+      "options": [
+        {"title": "示例节目9", "tag": "群舞", "people": "表演者：舞蹈队", "org": "院舞蹈队"},
+        {"title": "示例节目10", "tag": "说唱", "people": "表演者：候选人", "org": "25级大数据3班"},
+        {"title": "示例节目11", "tag": "乐队", "people": "表演者：乐队", "org": "校园乐队"},
+        {"title": "示例节目12", "tag": "大合唱", "people": "表演者：全体师生", "org": "城治学院"}
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "type": "text",
+      "title": "投票须知",
+      "body": "1. 三个篇章分别开启投票，请留意现场主持人口令。\n2. 请填写本人真实姓名，核对通过后方可投票，一个姓名每轮限投一次。\n3. 每轮最多选择 4 个节目，选满后继续点击会有提示哦。",
+      "link": "",
+      "btn_text": "",
+      "place": "bottom",
+      "enabled": 1
+    }
+  ]
+}

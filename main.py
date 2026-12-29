@@ -153,7 +153,7 @@ def unique_username(cur, base: str) -> str:
 
 
 # ==================== 版本信息 ====================
-VERSION = "3.49.1"
+VERSION = "3.50.0"
 TEACHER_DEPARTMENT = "教师"
 TEACHER_LEGACY_DEPARTMENT = "老师"
 TEACHER_COLLEGE = "重庆超大城市数字化治理学院"
@@ -9710,6 +9710,14 @@ _ek_module.register_ek_routes(app, get_db, get_current_user, SECRET_KEY, DATABAS
 # 公开宣传门户（城治数字空间）媒体槽位与素材覆盖管理
 import portal_module as _portal_module
 _portal_module.register_portal_routes(app, get_db, get_current_user, UPLOAD_DIR, DATA_OWNER_USERNAME, static_cls=CachedStaticFiles)
+
+# 通用投票活动模板中心（多活动隔离、JSON 模板导入导出、自定义板块）
+import vote_studio_module as _vote_studio_module
+_vote_studio_module.register_vote_studio_routes(
+    app, get_db, get_current_user, UPLOAD_DIR, DATA_OWNER_USERNAME,
+    static_cls=CachedStaticFiles,
+    legacy_info={'event': VOTE_EVENT, 'rounds': VOTE_ROUNDS, 'max_pick': VOTE_MAX_PICK},
+)
 
 if __name__ == "__main__":
     import uvicorn
