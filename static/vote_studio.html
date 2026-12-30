@@ -112,6 +112,59 @@ table.rec{width:100%;border-collapse:collapse;font-size:12.5px}
 .pg-chip{display:inline-block;background:#F7F2E7;border:1px solid #E8DEC9;border-radius:7px;padding:4px 9px;font-size:12px;margin:3px 4px 0 0;color:#6B522B}
 .empty{text-align:center;padding:70px 20px;color:#9B8765}
 .empty h2{color:#5B4628;margin-bottom:8px}
+
+.with-pv{display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:16px;align-items:start}
+.pv-sticky{position:sticky;top:78px}
+.modal.wide{max-width:1160px}
+.new-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.tpl-card{cursor:pointer;transition:.15s}
+.tpl-card:hover{border-color:#CFA759}
+.tpl-card.sel{border-color:#C89638;background:#FFFBF0;box-shadow:0 0 0 2px rgba(200,150,56,.16)}
+.pv-view-btn.on{background:#3E2F1B!important;color:#F7DFA6!important;border-color:#3E2F1B!important}
+.mp-phone{width:100%;max-width:346px;margin:0 auto;border:6px solid #2E261B;border-radius:26px;overflow:hidden;background:#FBF6EC;box-shadow:0 10px 26px rgba(70,50,20,.14);position:relative}
+.mp-topline{display:flex;justify-content:flex-end;padding:7px 11px 0}
+.mp-rbtn{font-size:10px;background:rgba(255,255,255,.85);border:1px solid rgba(0,0,0,.06);border-radius:99px;padding:3px 9px;font-weight:700}
+.mp-scroll{max-height:560px;overflow-y:auto;scrollbar-width:none;padding:6px 12px 70px;position:relative}
+.mp-hero{text-align:center;padding:8px 4px 10px}
+.mp-brand{font-size:10px;letter-spacing:1.5px;font-weight:700;opacity:.8}
+.mp-title{font-size:19px;font-weight:800;line-height:1.25;margin:5px 0 3px;letter-spacing:.8px}
+.mp-timg{max-width:88%;max-height:56px;object-fit:contain;margin:3px auto;display:block}
+.mp-sub{font-size:11px;opacity:.78;margin-top:4px}
+.mp-meta{font-size:10px;opacity:.6;margin-top:4px}
+.mp-sec{background:rgba(255,255,255,.88);border:1px solid rgba(0,0,0,.06);border-radius:11px;padding:9px 11px;margin-bottom:9px;backdrop-filter:blur(4px)}
+.mp-sec-t{font-size:12px;font-weight:800;margin-bottom:4px}
+.mp-sec-b{font-size:10.5px;opacity:.78;line-height:1.6;white-space:pre-wrap}
+.mp-sec-img{width:100%;border-radius:8px;margin:5px 0 3px;display:block}
+.mp-sec-btn{display:inline-block;margin-top:6px;font-size:10.5px;color:#fff;padding:4px 11px;border-radius:99px;font-weight:700;cursor:pointer}
+.mp-rounds{display:flex;gap:5px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.mp-chip{flex:1;min-width:74px;background:rgba(255,255,255,.85);border:1px solid rgba(0,0,0,.07);border-radius:10px;padding:6px 6px;text-align:center;font-size:11px;font-weight:700;cursor:pointer}
+.mp-chip small{display:block;font-size:9px;font-weight:400;opacity:.7;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-name b{white-space:nowrap;flex:none}
+.mp-name{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.9);border-radius:10px;padding:8px 10px;font-size:11px;margin-bottom:8px;border:1px solid rgba(0,0,0,.05)}
+.mp-name input{border:none;background:transparent;outline:none;font-size:11px;width:100%;color:#5A4730}
+.mp-tip{font-size:10px;background:rgba(255,255,255,.7);border:1px dashed rgba(0,0,0,.12);border-radius:9px;padding:6px 9px;margin-bottom:8px;line-height:1.5;opacity:.85}
+.mp-card{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid rgba(0,0,0,.06);border-radius:11px;padding:9px 10px;margin-bottom:7px;cursor:pointer;transition:.14s}
+.mp-card.on{border-color:currentColor;box-shadow:0 0 0 2px rgba(0,0,0,.05)}
+.mp-num{font-size:11px;font-weight:800;opacity:.55}
+.mp-ct{font-size:12px;font-weight:700}
+.mp-tag{font-size:9px;padding:1px 5px;border-radius:5px;margin-left:4px;background:rgba(0,0,0,.06)}
+.mp-cp{font-size:10px;opacity:.65;margin-top:2px}
+.mp-ck{margin-left:auto;width:15px;height:15px;border-radius:50%;border:1.5px solid rgba(0,0,0,.2);flex:none}
+.mp-bar{position:absolute;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid rgba(0,0,0,.06);padding:9px 12px;display:flex;align-items:center;justify-content:space-between;font-size:11px}
+.mp-bar button{border:none;border-radius:99px;padding:7px 16px;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
+.mb-board{background:radial-gradient(circle at 20% 10%,#3C3124,#1C1610 75%);color:#F6E4BC;border-radius:16px;padding:12px;overflow-x:auto;border:1px solid #4D3D29}
+.mb-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.mb-title{font-size:14px;font-weight:800;color:#F3D495}
+.mb-qr{font-size:9px;background:#fff;color:#3B2A14;padding:5px 6px;border-radius:6px;text-align:center;font-weight:700}
+.mb-cols{display:flex;gap:7px;min-width:100%}
+.mb-col{flex:1;min-width:118px;background:rgba(255,255,255,.05);border:1px solid rgba(240,210,150,.2);border-radius:10px;padding:7px}
+.mb-cn{font-size:11px;font-weight:800;color:#F6DDA7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-rw{margin-top:6px;background:rgba(255,255,255,.05);border-radius:6px;padding:4px 5px;font-size:9.5px}
+.mb-rw span{float:right;font-weight:800;color:#F5D690}
+.mb-bbar{height:3px;background:#E5BE62;border-radius:99px;margin-top:3px}
+@media(max-width:1240px){.with-pv{grid-template-columns:1fr}.pv-sticky{position:static}}
+@media(max-width:980px){.new-layout{grid-template-columns:1fr}}
+
 @media(max-width:960px){.layout{grid-template-columns:1fr}.side{position:static;height:auto;border-right:none;border-bottom:1px solid #E7DECF}.grid2,.tpl-grid{grid-template-columns:1fr}.round-hd{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -152,20 +205,40 @@ table.rec{width:100%;border-collapse:collapse;font-size:12.5px}
 </div>
 
 <div class="modal-mask" id="newModal">
-  <div class="modal">
-    <div class="modal-hd"><h3>新建投票活动 · 选择模板</h3><button class="x-btn" data-close="newModal">×</button></div>
-    <div class="card" style="background:linear-gradient(135deg,#FFFBF0,#F9EBD0);border-color:#E6CE9B">
-      <h3>⚡ 一键复制现有「青春歌舞秀」投票</h3>
-      <p class="desc" style="color:#7C5C2B">直接继承现有歌舞秀的标题艺术字、3 个篇章、18 个节目单和投票规则，生成一场全新的独立投票（默认 0 票重新开始，不影响原投票数据）。</p>
-      <div class="sw-row" style="padding:0 0 10px"><input type="checkbox" id="legRosterChk" checked><label for="legRosterChk" style="margin:0">同时复制当前投票核对名单</label></div>
-      <button class="btn pri" id="btnCopyLegacy">一键复制生成新活动</button>
-    </div>
-    <div style="font-size:13px;font-weight:700;color:#6B5536;margin:16px 0 10px">从内置 / 我的模板创建</div>
-    <div class="tpl-grid" id="tplGrid"></div>
-    <div class="card" style="margin-top:15px;background:#F8FAFD;border-color:#DCE6F2">
-      <h3>📥 上传本地 JSON 模板文件</h3>
-      <p class="desc">如果你用记事本修改过下载的模板文件（改标题、改选项、改自定义板块），直接选择这个 `.json` 文件即可创建活动。</p>
-      <input type="file" id="jsonFileInput" accept=".json,application/json">
+  <div class="modal wide">
+    <div class="modal-hd"><h3>新建投票活动 · 选模板先看预览效果</h3><button class="x-btn" data-close="newModal">×</button></div>
+    <div class="new-layout">
+      <div>
+        <div class="card" style="background:linear-gradient(135deg,#FFFBF0,#F9EBD0);border-color:#E6CE9B;padding:14px 16px">
+          <h3 style="font-size:14.5px">⚡ 一键复制现有「青春歌舞秀」投票</h3>
+          <p class="desc" style="color:#7C5C2B;margin-bottom:8px">直接继承现有歌舞秀的标题艺术字、3 个篇章、18 个节目单和规则，生成一场全新的独立投票（默认 0 票重新开始，不影响原投票数据）。</p>
+          <div class="sw-row" style="padding:0 0 8px"><input type="checkbox" id="legRosterChk" checked><label for="legRosterChk" style="margin:0">同时复制当前投票核对名单</label></div>
+          <div style="display:flex;gap:7px">
+            <button class="btn" id="btnPreviewLegacy">👁 预览歌舞秀效果</button>
+            <button class="btn pri" id="btnCopyLegacy">一键复制生成新活动</button>
+          </div>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:#6B5536;margin:12px 0 8px">从内置 / 我的模板创建（点卡片即可在右边预览）</div>
+        <div id="tplGrid" style="display:flex;flex-direction:column;gap:9px"></div>
+        <div class="card" style="margin-top:13px;background:#F8FAFD;border-color:#DCE6F2;padding:14px 16px">
+          <h3 style="font-size:14px">📥 上传本地 JSON 模板文件</h3>
+          <p class="desc" style="margin-bottom:8px">如果你用记事本改过下载的模板文件，先选文件，右侧会立即显示它的预览效果，确认后再创建。</p>
+          <input type="file" id="jsonFileInput" accept=".json,application/json">
+          <div id="jsonPvStatus" style="font-size:12px;color:#2E6B4C;margin-top:7px;font-weight:600"></div>
+          <button class="btn pri mini" id="jsonCreateNow" style="display:none;margin-top:8px">确认创建此 JSON 模板活动</button>
+        </div>
+      </div>
+      <div style="position:sticky;top:10px;background:#F7F3EA;border:1px solid #E5D9C2;border-radius:15px;padding:14px">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
+          <b style="font-size:14px;color:#4A371D;margin-right:auto">实时效果预览</b>
+          <button class="btn mini pv-view-btn on" id="newPvVote">投票页</button>
+          <button class="btn mini pv-view-btn" id="newPvBoard">大屏效果</button>
+        </div>
+        <div id="newMockBox"></div>
+        <div id="newPvCap" style="font-size:12px;color:#6B5536;text-align:center;margin-top:10px;font-weight:600"></div>
+        <button class="btn pri" id="btnNewPreviewCreate" style="width:100%;margin-top:10px;padding:11px;font-size:13.5px">使用当前预览的模板创建活动</button>
+        <div style="font-size:11px;color:#9B8665;text-align:center;margin-top:7px">右侧预览可直接点击分组或选项体验，数据仅为演示</div>
+      </div>
     </div>
   </div>
 </div>
@@ -179,6 +252,23 @@ table.rec{width:100%;border-collapse:collapse;font-size:12.5px}
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="btn" data-close="textModal">取消</button>
       <button class="btn pri" id="tmOk">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="pvModal">
+  <div class="modal" style="max-width:1220px">
+    <div class="modal-hd"><h3>正式页面预览（真实页面效果）</h3><button class="x-btn" data-close="pvModal" id="pvCloseBtn">×</button></div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn mini pv-mode on" data-m="m">📱 手机投票页</button>
+      <button class="btn mini pv-mode" data-m="pc">💻 电脑投票页</button>
+      <button class="btn mini pv-mode" data-m="board">📺 实时大屏</button>
+      <span style="flex:1"></span>
+      <button class="btn mini pri" id="btnPvSaveReload">💾 保存当前修改并刷新预览</button>
+      <button class="btn mini" id="btnPvRefresh">刷新画面</button>
+    </div>
+    <div id="pvFrameWrap" style="background:#2E261B;border-radius:14px;padding:12px;display:flex;justify-content:center;overflow:auto;height:76vh">
+      <iframe id="pvFrame" style="border:none;background:#fff;border-radius:8px;width:390px;height:100%;flex:none" src="about:blank"></iframe>
     </div>
   </div>
 </div>
@@ -234,7 +324,7 @@ function copyText(t){
 }
 function openModal(id){ $(id).classList.add('on'); }
 function closeModal(id){ $(id).classList.remove('on'); }
-document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.getAttribute('data-close')));
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { const id = b.getAttribute('data-close'); closeModal(id); if (id === 'pvModal' && $('pvFrame')) $('pvFrame').src = 'about:blank'; });
 
 /* ---------- 权限与启动 ---------- */
 async function boot(){
@@ -333,6 +423,7 @@ function renderMainShell(staffOnly){
   const links = staffOnly ? '' : `
     <a class="btn mini" href="/vote/e/${EV.id}" target="_blank">📱 投票页</a>
     <a class="btn mini" href="/vote/board/${EV.id}" target="_blank">📺 实时大屏</a>
+    <button class="btn mini" id="btnHeadRealPv">👁 预览页面</button>
     <button class="btn mini" id="btnCopyVote">复制投票链接</button>`;
   $('mainBox').innerHTML = `
     <div class="ev-head">
@@ -343,6 +434,7 @@ function renderMainShell(staffOnly){
     <div id="tabBody"></div>`;
   const bc = $('btnCopyVote');
   if (bc) bc.onclick = () => copyText(location.origin + '/vote/e/' + EV.id);
+  if ($('btnHeadRealPv')) $('btnHeadRealPv').onclick = () => openRealPreview('m');
 }
 
 const ALL_TABS = [['basic','基本与背景'],['rounds','分组与选项'],['sections','自定义板块'],['live','现场控制'],['data','查票与数据'],['share','分享与模板']];
@@ -369,6 +461,7 @@ function saveBarHtml(tip){
 function renderBasic(){
   const b = $('tabBody');
   b.innerHTML = `
+    <div class="with-pv"><div>
     <div class="card">
       <h3>基本信息与标题</h3>
       <p class="desc">所有文字都会同步显示在投票页顶部；「标题艺术字图片」留空时显示纯文字大标题。</p>
@@ -389,7 +482,7 @@ function renderBasic(){
       <div class="f"><label>主题色</label>
         <div class="themes" id="themeBox">${THEME_META.map(t => `<div class="th-opt${EV.theme===t.k?' on':''}" data-t="${t.k}"><div class="th-dot" style="background:${t.g}"></div>${t.n}</div>`).join('')}</div>
       </div>
-      <div class="grid2" style="margin-top:14px">
+      <div style="margin-top:14px">
         <div>
           <input type="file" id="bgFileInput" accept="image/*" style="margin-bottom:10px">
           <div class="slide-row"><span>水平位置</span><input type="range" id="bgPx" min="0" max="100" value="${EV.bg_pos_x}"><span id="bgPxV">${Math.round(EV.bg_pos_x)}%</span></div>
@@ -399,11 +492,6 @@ function renderBasic(){
             <button class="btn mini" id="btnClearBg">移除背景图</button>
             <span style="font-size:11px;color:#98815F" id="bgInfo">${EV.bg_image_url ? '已上传自定义背景图' : '当前使用默认纯色渐变'}</span>
           </div>
-        </div>
-        <div class="bg-prev" id="bgPrevBox">
-          <img id="bgPrevImg" src="${esc(EV.bg_image_url || '')}" style="${EV.bg_image_url?'':'display:none'}">
-          <div class="veil" id="bgPrevVeil"></div>
-          <div class="mock"><span id="mockBrand">${esc(EV.brand)}</span><b id="mockTitle">${esc(EV.title)}</b><span id="mockSub">${esc(EV.subtitle)}</span></div>
         </div>
       </div>
     </div>
@@ -419,7 +507,8 @@ function renderBasic(){
       <div class="sw-row"><input type="checkbox" id="fShowRes" ${EV.show_result?'checked':''}><label for="fShowRes" style="margin:0">投票页右上角显示「实时榜单」查看按钮</label></div>
       <div class="f" style="margin-top:8px"><label>投票页顶部提示条文字<span class="hint">留空则自动生成</span></label><textarea rows="2" id="fVoteTip">${esc(EV.vote_tip)}</textarea></div>
     </div>
-    ${saveBarHtml('提示：调整背景图位置与遮罩浓度后，记得点击保存。')}
+    </div>${sidePreviewHtml()}
+    ${saveBarHtml('提示：左边修改实时同步到右侧预览窗口；确认满意后点击下方保存对观众生效。')}
   `;
   b.querySelectorAll('[data-f]').forEach(inp => {
     inp.oninput = () => { EV[inp.getAttribute('data-f')] = inp.value; updateBgPreview(); };
@@ -430,12 +519,13 @@ function renderBasic(){
   $('bgPx').oninput = () => { EV.bg_pos_x = +$('bgPx').value; $('bgPxV').textContent = $('bgPx').value + '%'; updateBgPreview(); };
   $('bgPy').oninput = () => { EV.bg_pos_y = +$('bgPy').value; $('bgPyV').textContent = $('bgPy').value + '%'; updateBgPreview(); };
   $('bgDim').oninput = () => { EV.bg_dim = +$('bgDim').value; $('bgDimV').textContent = Math.round(EV.bg_dim*100) + '%'; updateBgPreview(); };
-  $('fMaxPick').onchange = () => { EV.max_pick = Math.max(1, Math.min(50, +$('fMaxPick').value || 4)); $('fMaxPick').value = EV.max_pick; };
+  $('fMaxPick').oninput = () => { EV.max_pick = Math.max(1, Math.min(50, +$('fMaxPick').value || 4)); refreshSideMock(); };
+  $('fMaxPick').onchange = () => { $('fMaxPick').value = EV.max_pick; };
   $('fAdminKey').onchange = () => { EV.admin_key = $('fAdminKey').value.trim() || 'czxy2026'; };
-  $('fReqName').onchange = () => { EV.require_name = $('fReqName').checked ? 1 : 0; };
+  $('fReqName').onchange = () => { EV.require_name = $('fReqName').checked ? 1 : 0; refreshSideMock(); };
   $('fUseRoster').onchange = () => { EV.use_roster = $('fUseRoster').checked ? 1 : 0; };
-  $('fShowRes').onchange = () => { EV.show_result = $('fShowRes').checked ? 1 : 0; };
-  $('fVoteTip').oninput = () => { EV.vote_tip = $('fVoteTip').value; };
+  $('fShowRes').onchange = () => { EV.show_result = $('fShowRes').checked ? 1 : 0; refreshSideMock(); };
+  $('fVoteTip').oninput = () => { EV.vote_tip = $('fVoteTip').value; refreshSideMock(); };
 
   $('bgFileInput').onchange = async () => {
     const f = $('bgFileInput').files[0]; if (!f) return;
@@ -446,14 +536,14 @@ function renderBasic(){
       const d = await res.json();
       if (!res.ok) throw new Error(d.detail || '上传失败');
       EV.bg_image_url = d.url;
-      $('bgPrevImg').src = d.url; $('bgPrevImg').style.display = '';
+      if ($('bgPrevImg')) { $('bgPrevImg').src = d.url; $('bgPrevImg').style.display = ''; }
       $('bgInfo').textContent = '已上传，压缩后约 ' + Math.round(d.bytes/1024) + ' KB（已自动替换旧图）';
       updateBgPreview(); toast('背景图已上传并生效');
       refreshListQuiet();
     } catch(e){ toast(e.message, true); }
   };
   $('btnClearBg').onclick = async () => {
-    try { await api(`/api/vs/events/${EV.id}/bg`, {method:'DELETE'}); EV.bg_image_url = ''; $('bgPrevImg').style.display = 'none'; $('bgInfo').textContent = '已恢复默认纯色渐变背景'; updateBgPreview(); toast('已移除背景图'); }
+    try { await api(`/api/vs/events/${EV.id}/bg`, {method:'DELETE'}); EV.bg_image_url = ''; if ($('bgPrevImg')) $('bgPrevImg').style.display = 'none'; $('bgInfo').textContent = '已恢复默认纯色渐变背景'; updateBgPreview(); toast('已移除背景图'); }
     catch(e){ toast(e.message, true); }
   };
   updateBgPreview();
@@ -461,12 +551,17 @@ function renderBasic(){
 }
 function updateBgPreview(){
   const url = EV.bg_image_url || '';
-  $('bgPrevImg').style.objectPosition = EV.bg_pos_x + '% ' + EV.bg_pos_y + '%';
+  if ($('bgPrevImg')) $('bgPrevImg').style.objectPosition = EV.bg_pos_x + '% ' + EV.bg_pos_y + '%';
   const rgbMap = {gold:'253,247,235', red:'251,241,238', blue:'238,244,251', teal:'237,248,245', purple:'244,240,250'};
   const rgb = rgbMap[EV.theme] || rgbMap.gold;
-  $('bgPrevVeil').style.background = `linear-gradient(180deg, rgba(${rgb},${EV.bg_dim}) 0%, rgba(${rgb},${Math.min(0.95, EV.bg_dim+0.08)}) 100%)`;
-  $('bgPrevVeil').style.display = url ? 'block' : 'none';
-  $('mockBrand').textContent = EV.brand || ''; $('mockTitle').textContent = EV.title || ''; $('mockSub').textContent = EV.subtitle || '';
+  if ($('bgPrevVeil')) { $('bgPrevVeil').style.background = `linear-gradient(180deg, rgba(${rgb},${EV.bg_dim}) 0%, rgba(${rgb},${Math.min(0.95, EV.bg_dim+0.08)}) 100%)`; $('bgPrevVeil').style.display = url ? 'block' : 'none'; }
+  if ($('bgPrevImg')) { $('bgPrevImg').src = url; $('bgPrevImg').style.display = url ? '' : 'none'; $('bgPrevImg').style.objectPosition = EV.bg_pos_x + '% ' + EV.bg_pos_y + '%'; }
+  if ($('bgPrevVeil')) $('bgPrevVeil').style.background = `linear-gradient(180deg, rgba(${rgb},${EV.bg_dim}) 0%, rgba(${rgb},${Math.min(0.95, EV.bg_dim+0.08)}) 100%)`;
+  if ($('bgPrevVeil')) $('bgPrevVeil').style.display = url ? 'block' : 'none';
+  if ($('mockBrand')) $('mockBrand').textContent = EV.brand || '';
+  if ($('mockTitle')) $('mockTitle').textContent = EV.title || '';
+  if ($('mockSub')) $('mockSub').textContent = EV.subtitle || '';
+  refreshSideMock();
 }
 async function refreshListQuiet(){
   try { EVENTS = (await api('/api/vs/events')).events || []; renderEvList(); } catch(e){}
@@ -490,6 +585,7 @@ async function saveEvent(silent){
 function renderRounds(){
   const b = $('tabBody');
   b.innerHTML = `
+    <div class="with-pv"><div>
     <div class="card">
       <h3>投票分组 / 轮次与选项</h3>
       <p class="desc">分组数量完全自由：可以是单组评选，也可以是多个篇章/类别。每个分组可单独设置「最多可选几项」（0 表示跟随全局 ${EV.max_pick} 项）。删除已投票的选项会同时扣减对应票数，请谨慎操作。</p>
@@ -499,7 +595,8 @@ function renderRounds(){
       </div>
       <div id="roundList"></div>
     </div>
-    ${saveBarHtml('提示：在本页增删分组或选项后，请点击下方「保存设置」生效。')}
+    </div>${sidePreviewHtml()}
+    ${saveBarHtml('提示：右边预览窗可切换分组查看选项排版；在本页修改后请点击下方「保存设置」生效。')}
   `;
   $('btnAddRound').onclick = () => {
     EV.rounds.push({id:0, name:'新分组 ' + (EV.rounds.length+1), theme:'', en:'', max_pick:0, options:[{id:0, title:'新选项 1', tag:'', people:'', org:''}]});
@@ -520,6 +617,7 @@ function renderRoundList(){
         <div><label>英文小标(可空)</label><input type="text" data-rf="en" data-ri="${ri}" value="${esc(r.en)}"></div>
         <div><label>上限(0=全局)</label><input type="number" data-rf="max_pick" data-ri="${ri}" min="0" max="50" value="${r.max_pick||0}"></div>
         <div class="round-btns">
+          <button class="btn mini" data-pvri="${ri}" title="在右侧预览本组">预览</button>
           <button class="btn mini" data-act="up" data-ri="${ri}" title="上移">↑</button>
           <button class="btn mini" data-act="down" data-ri="${ri}" title="下移">↓</button>
           <button class="btn mini" data-act="del" data-ri="${ri}" title="删除分组">🗑</button>
@@ -540,6 +638,7 @@ function renderRoundList(){
   box.querySelectorAll('[data-rf]').forEach(inp => inp.oninput = () => {
     const r = EV.rounds[+inp.dataset.ri], k = inp.dataset.rf;
     r[k] = k === 'max_pick' ? Math.max(0, Math.min(50, parseInt(inp.value||'0',10)||0)) : inp.value;
+    refreshSideMock();
   });
   bindOptInputs(box);
   box.querySelectorAll('[data-act]').forEach(btn => btn.onclick = () => {
@@ -561,6 +660,8 @@ function renderRoundList(){
     bindOptInputs($('obody_' + ri));
   });
   box.querySelectorAll('[data-batch]').forEach(btn => btn.onclick = () => openBatchImport(+btn.dataset.batch));
+  box.querySelectorAll('[data-pvri]').forEach(btn => btn.onclick = () => { const st = getMockState('side'); st.cur = EV.rounds[+btn.dataset.pvri].id; refreshSideMock(); });
+  refreshSideMock();
 }
 
 function optRowsHtml(opts, ri){
@@ -581,6 +682,7 @@ function bindOptInputs(scope){
     const tr = inp.closest('tr'), ri = +inp.dataset.ri || +(inp.closest('[id^="obody_"]').id.slice(6));
     const oi = +inp.dataset.oi;
     EV.rounds[ri].options[oi][inp.dataset.of] = inp.value;
+    refreshSideMock();
   });
   scope.querySelectorAll('[data-delopt]').forEach(btn => btn.onclick = () => {
     const ri = +btn.dataset.ri, oi = +btn.dataset.delopt, o = EV.rounds[ri].options[oi];
@@ -588,6 +690,7 @@ function bindOptInputs(scope){
     EV.rounds[ri].options.splice(oi, 1);
     $('obody_' + ri).innerHTML = optRowsHtml(EV.rounds[ri].options, ri);
     bindOptInputs($('obody_' + ri));
+    refreshSideMock();
   });
 }
 
@@ -636,6 +739,7 @@ function openBatchImport(targetRi){
 function renderSections(){
   const b = $('tabBody');
   b.innerHTML = `
+    <div class="with-pv"><div>
     <div class="card">
       <h3>自定义板块</h3>
       <p class="desc">在投票页自由增加「投票规则说明」「奖项设置」「活动海报大图」「报名/通知链接按钮」等内容板块，放在投票列表上方或下方，可随时关闭隐藏。</p>
@@ -646,7 +750,8 @@ function renderSections(){
       </div>
       <div id="secList"></div>
     </div>
-    ${saveBarHtml('提示：板块文字、顺序、位置调整后点击保存；上传海报图片会自动先保存一次。')}
+    </div>${sidePreviewHtml()}
+    ${saveBarHtml('提示：右边手机预览可直观看到板块在「投票列表上方/下方」的位置；调整后点击保存生效。')}
   `;
   b.querySelectorAll('[data-addsec]').forEach(btn => btn.onclick = () => {
     const t = btn.dataset.addsec;
@@ -665,7 +770,7 @@ function secPreviewHtml(s){
 
 function renderSecList(){
   const box = $('secList');
-  if (!EV.sections.length){ box.innerHTML = '<div style="text-align:center;color:#A08D6D;font-size:12.5px;padding:20px">暂未添加自定义板块，点击上方按钮即可添加。</div>'; return; }
+  if (!EV.sections.length){ box.innerHTML = '<div style="text-align:center;color:#A08D6D;font-size:12.5px;padding:20px">暂未添加自定义板块，点击上方按钮即可添加。</div>'; refreshSideMock(); return; }
   box.innerHTML = EV.sections.map((s, i) => `
     <div class="sec-item">
       <div class="sec-hd">
@@ -681,7 +786,7 @@ function renderSecList(){
           <button class="btn mini danger" data-sdel="${i}">删除</button>
         </div>
       </div>
-      <div class="grid2">
+      <div>
         <div>
           <div class="f"><label>板块标题</label><input type="text" data-sf="title" data-si="${i}" value="${esc(s.title)}"></div>
           ${s.type === 'image' ? `
@@ -697,18 +802,17 @@ function renderSecList(){
             <div class="f"><label>按钮文字</label><input type="text" data-sf="btn_text" data-si="${i}" value="${esc(s.btn_text)}"></div>` : ''}
           <div class="f"><label>正文说明（换行直接生效）</label><textarea rows="3" data-sf="body" data-si="${i}">${esc(s.body)}</textarea></div>
         </div>
-        <div><label style="font-size:11.5px;color:#8C7754;display:block;margin-bottom:6px">实时预览</label><div id="sprev_${i}">${secPreviewHtml(s)}</div></div>
       </div>
     </div>`).join('');
 
   box.querySelectorAll('[data-sf]').forEach(inp => inp.onchange = () => {
     const si = +inp.dataset.si, k = inp.dataset.sf, s = EV.sections[si];
     s[k] = k === 'enabled' ? (inp.checked ? 1 : 0) : inp.value;
-    $('sprev_' + si).innerHTML = secPreviewHtml(s);
+    refreshSideMock();
   });
   box.querySelectorAll('[data-sf="title"],[data-sf="body"],[data-sf="link"],[data-sf="btn_text"]').forEach(inp => inp.oninput = () => {
     const si = +inp.dataset.si, s = EV.sections[si]; s[inp.dataset.sf] = inp.value;
-    $('sprev_' + si).innerHTML = secPreviewHtml(s);
+    refreshSideMock();
   });
   box.querySelectorAll('[data-smv]').forEach(btn => btn.onclick = () => {
     const i = +btn.dataset.si, d = +btn.dataset.smv, j = i + d;
@@ -741,6 +845,7 @@ function renderSecList(){
     try { await api(`/api/vs/events/${EV.id}/sections/${sid}/image`, {method:'DELETE'}); EV.sections[si].image = ''; renderSecList(); toast('已移除海报图片'); }
     catch(e){ toast(e.message, true); }
   });
+  refreshSideMock();
 }
 
 /* ==================== 现场控制通用（4 & 5） ==================== */
@@ -1034,57 +1139,338 @@ function renderShareTab(){
 $('btnNew').onclick = openNewModal;
 $('btnTplLib').onclick = openNewModal;
 
+let NEW_SEL = null, NEW_VIEW = 'vote', LEGACY_PKG = null;
+let SIDE_VIEW = 'vote';
+const MOCK_STATES = {}, MOCK_CTX = {};
+
+function getMockState(sk){
+  if (!MOCK_STATES[sk]) MOCK_STATES[sk] = {cur:0, picks:{}};
+  return MOCK_STATES[sk];
+}
+const PAL = {
+  gold:{bg:'#FBF6EC', ink:'#4B3618', muted:'#8C7550', accent:'#C9962F', accent2:'#E4BE72', deep:'#A8761C', rgb:'253,247,235'},
+  red:{bg:'#FBF1EE', ink:'#4E211A', muted:'#8E5549', accent:'#C8463B', accent2:'#E78A6E', deep:'#9E2F26', rgb:'251,241,238'},
+  blue:{bg:'#EEF4FB', ink:'#1C3554', muted:'#4B6B92', accent:'#2F6DB5', accent2:'#6FA8E8', deep:'#1E4E8C', rgb:'238,244,251'},
+  teal:{bg:'#EDF8F5', ink:'#163D35', muted:'#3D776B', accent:'#25997F', accent2:'#64C7AE', deep:'#17735D', rgb:'237,248,245'},
+  purple:{bg:'#F4F0FA', ink:'#352348', muted:'#6C5488', accent:'#8456B5', accent2:'#B58BE0', deep:'#5F3891', rgb:'244,240,250'}
+};
+
+function normMockSrc(input){
+  const rawCfg = input.config || input.cfg || input;
+  const cfg = {
+    title: rawCfg.title || '投票活动标题', subtitle: rawCfg.subtitle || '副标题说明文字', brand: rawCfg.brand || '主办方单位名称',
+    date_text: rawCfg.date_text || '2026年12月', place_text: rawCfg.place_text || '活动地点', title_img: rawCfg.title_img || '',
+    item_label: rawCfg.item_label || '节目', theme: PAL[rawCfg.theme] ? rawCfg.theme : 'gold',
+    bg_pos_x: rawCfg.bg_pos_x != null ? +rawCfg.bg_pos_x : 50, bg_pos_y: rawCfg.bg_pos_y != null ? +rawCfg.bg_pos_y : 50,
+    bg_dim: rawCfg.bg_dim != null ? +rawCfg.bg_dim : 0.72, max_pick: parseInt(rawCfg.max_pick||4, 10) || 4,
+    require_name: rawCfg.require_name != null ? +rawCfg.require_name : 1, show_result: rawCfg.show_result != null ? +rawCfg.show_result : 1,
+    vote_tip: rawCfg.vote_tip || '', qr_caption: rawCfg.qr_caption || '扫码投票 · 为TA助力', marquee: rawCfg.marquee || ''
+  };
+  let bgUrl = input.bgUrl || input.bg_image_url || rawCfg.bg_image || '';
+  bgUrl = String(bgUrl || '').split('?')[0];
+  const rounds = (input.rounds || []).map((r, i) => ({
+    id: r.id || i + 1, name: r.name || ('分组' + (i+1)), theme: r.theme || '', en: r.en || '',
+    max_pick: parseInt(r.max_pick||0, 10) || 0,
+    options: (r.options || []).map((o, j) => ({id: o.id || (i+1)*1000+j+1, title: o.title || ('选项'+(j+1)), tag:o.tag||'', people:o.people||'', org:o.org||'', seq:j+1}))
+  }));
+  const sections = (input.sections || []).map(s => ({type:s.type||'text', title:s.title||'', body:s.body||'', image:s.image||'', link:s.link||'', btn_text:s.btn_text||'', place:s.place||'bottom', enabled:(s.enabled==null?1:+s.enabled)}));
+  return {cfg, bgUrl, rounds, sections};
+}
+
+function secMockHtml(s, p){
+  if (!s.enabled) return '';
+  if (s.type === 'image'){
+    const im = s.image ? `<img class="mp-sec-img" src="${esc(s.image)}">` : `<div style="height:120px;border-radius:8px;margin:6px 0;background:linear-gradient(135deg,${p.accent2},${p.deep});display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700">海报图片展示区</div>`;
+    return `<div class="mp-sec"><div class="mp-sec-t">${esc(s.title)}</div>${im}<div class="mp-sec-b">${esc(s.body)}</div></div>`;
+  }
+  if (s.type === 'link'){
+    return `<div class="mp-sec"><div class="mp-sec-t">${esc(s.title)}</div><div class="mp-sec-b">${esc(s.body)}</div><span class="mp-sec-btn" data-mlink="1" style="background:linear-gradient(135deg,${p.accent2},${p.accent})">${esc(s.btn_text||'查看详情')} →</span></div>`;
+  }
+  return `<div class="mp-sec"><div class="mp-sec-t">${esc(s.title)}</div><div class="mp-sec-b">${esc(s.body)}</div></div>`;
+}
+
+function mockVoteHtml(N, st){
+  const p = PAL[N.cfg.theme], cfg = N.cfg;
+  let r = N.rounds.find(x => x.id === st.cur) || N.rounds[0];
+  if (!r) return '<div style="text-align:center;padding:30px;font-size:12px;color:#8C7754">暂未添加分组</div>';
+  st.cur = r.id;
+  const mp = r.max_pick || cfg.max_pick || 4;
+  const picks = st.picks[r.id] || (st.picks[r.id] = []);
+  const topSecs = N.sections.filter(s => s.place === 'top' && s.enabled).map(s => secMockHtml(s, p)).join('');
+  const botSecs = N.sections.filter(s => s.place !== 'top' && s.enabled).map(s => secMockHtml(s, p)).join('');
+  const bgCss = N.bgUrl ? `background:${p.bg}` : `background:linear-gradient(160deg,${p.bg},#fff)`;
+  const bgImgTag = N.bgUrl ? `<img src="${esc(N.bgUrl)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${cfg.bg_pos_x}% ${cfg.bg_pos_y}%"><div style="position:absolute;inset:0;background:rgba(${p.rgb},${cfg.bg_dim})"></div>` : '';
+  const chips = N.rounds.map(x => `<div class="mp-chip${x.id===r.id?' on':''}" data-mr="${x.id}" style="${x.id===r.id?`background:linear-gradient(135deg,${p.accent2},${p.accent});color:#fff;border-color:transparent`:''}">${esc(x.name)}<small style="${x.id===r.id?'color:#fff':''}">${esc(x.theme||x.en||'投票')}</small></div>`).join('');
+  const cards = r.options.length ? r.options.map((o, i) => {
+    const on = picks.indexOf(o.id) >= 0;
+    return `<div class="mp-card${on?' on':''}" data-mo="${o.id}" style="${on?`border-color:${p.accent};background:#FFFDF8;color:${p.deep}`:''}">
+      <span class="mp-num">${String(i+1).padStart(2,'0')}</span>
+      <div style="min-width:0"><div class="mp-ct">${esc(o.title)}${o.tag?`<span class="mp-tag">${esc(o.tag)}</span>`:''}</div>
+      ${o.people||o.org?`<div class="mp-cp">${esc([o.people,o.org].filter(Boolean).join(' · '))}</div>`:''}</div>
+      <div class="mp-ck" style="${on?`background:${p.accent};border-color:${p.accent}`:''}"></div>
+    </div>`;
+  }).join('') : '<div style="text-align:center;font-size:11px;color:#A08D6D;padding:18px">本组暂未添加选项</div>';
+  return `<div class="mp-phone" data-sk="${st.skKey}" style="${bgCss};color:${p.ink}">
+    <div style="position:relative;min-height:520px">
+      ${bgImgTag}
+      <div style="position:relative">
+        <div class="mp-topline">${cfg.show_result?`<span class="mp-rbtn" style="color:${p.accent}">📊 实时榜单</span>`:''}</div>
+        <div class="mp-scroll">
+          <div class="mp-hero">
+            <div class="mp-brand" style="color:${p.accent}">— ${esc(cfg.brand)} —</div>
+            ${cfg.title_img ? `<img class="mp-timg" src="${esc(cfg.title_img)}" onerror="this.style.display='none'">` : `<div class="mp-title" style="color:${p.deep}">${esc(cfg.title)}</div>`}
+            <div class="mp-sub">${esc(cfg.subtitle)}</div>
+            <div class="mp-meta">${esc([cfg.date_text, cfg.place_text].filter(Boolean).join(' · '))}</div>
+          </div>
+          ${topSecs}
+          <div class="mp-rounds">${chips}</div>
+          ${cfg.require_name ? `<div class="mp-name" style="color:${p.muted}"><b style="font-size:10.5px;color:${p.ink}">你的姓名</b><input placeholder="填写姓名用于核对" readonly></div>` : ''}
+          <div class="mp-tip">${cfg.vote_tip ? esc(cfg.vote_tip) : `本组最多可选 <b>${mp}</b> 个${esc(cfg.item_label)}，每人每组限投一次，投出即生效。`}</div>
+          <div class="mp-cards">${cards}</div>
+          ${botSecs}
+        </div>
+        <div class="mp-bar" style="color:${p.ink}"><span>已选 <b data-mcnt="${r.id}">${picks.length}</b>/${mp}</span><button data-msub="1" style="background:linear-gradient(135deg,${p.accent2},${p.accent})">投出这一票</button></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function mockBoardHtml(N){
+  const cfg = N.cfg;
+  const cols = N.rounds.map((r, idx) => {
+    const maxV = Math.max(6, r.options.length * 8);
+    const rows = r.options.slice(0, 8).map((o, i) => {
+      const v = (r.options.length - i) * 6 + (i % 2) * 3 + 8;
+      return `<div class="mb-rw"><span>${v}</span><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1}. ${esc(o.title)}</div><div class="mb-bbar" style="width:${Math.round(v/maxV*100)}%"></div></div>`;
+    }).join('');
+    return `<div class="mb-col"><div class="mb-cn">${esc(r.name)}</div><div style="font-size:9px;color:#B89B62;margin-top:2px">${esc(r.theme)}</div>${rows || '<div style="font-size:10px;color:#8C7754;margin-top:12px">暂无选项</div>'}</div>`;
+  }).join('');
+  return `<div class="mb-board">
+    <div class="mb-hd"><div><div style="font-size:9px;color:#C6A66A">${esc(cfg.brand)}</div><div class="mb-title">${esc(cfg.title)}</div></div><div class="mb-qr">二维码<br>扫码投票</div></div>
+    <div style="display:flex;gap:6px;margin-bottom:9px;font-size:9px"><span style="background:rgba(255,255,255,.07);padding:3px 8px;border-radius:6px">累计票数 --</span><span style="background:rgba(255,255,255,.07);padding:3px 8px;border-radius:6px">${N.rounds.length} 个分组</span><span style="background:rgba(255,255,255,.07);padding:3px 8px;border-radius:6px">实时更新</span></div>
+    <div class="mb-cols">${cols || '<div style="font-size:11px;color:#8C7754">暂无分组</div>'}</div>
+    <div style="font-size:9px;color:#B89B62;margin-top:8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(cfg.marquee || cfg.qr_caption)}</div>
+  </div>`;
+}
+
+function paintMockIn(box, src, view, sk){
+  if (!box) return;
+  MOCK_CTX[sk] = {box, src, view};
+  drawMock(sk);
+}
+function drawMock(sk){
+  const c = MOCK_CTX[sk]; if (!c || !c.box) return;
+  const oldScroll = c.box.querySelector('.mp-scroll') ? c.box.querySelector('.mp-scroll').scrollTop : 0;
+  const N = normMockSrc(c.src);
+  const st = getMockState(sk); st.skKey = sk;
+  c.box.innerHTML = c.view === 'board' ? mockBoardHtml(N) : mockVoteHtml(N, st);
+  const ns = c.box.querySelector('.mp-scroll'); if (ns) ns.scrollTop = oldScroll;
+}
+function refreshSideMock(){
+  const box = $('sideMockBox'); if (!box || !EV || !EV.rounds) return;
+  paintMockIn(box, {cfg: EV, bgUrl: EV.bg_image_url || '', rounds: EV.rounds, sections: EV.sections}, SIDE_VIEW, 'side');
+  document.querySelectorAll('.pv-sw').forEach(b => b.classList.toggle('on', b.dataset.pvview === SIDE_VIEW));
+}
+
+function sidePreviewHtml(){
+  return `<div class="pv-sticky"><div class="card" style="padding:12px 12px 13px;background:#F7F3EA;border-color:#E5D9C2">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:9px">
+      <b style="font-size:13px;color:#4A371D;margin-right:auto">实时预览窗口</b>
+      <button class="btn mini pv-sw pv-view-btn on" data-pvview="vote">投票页</button>
+      <button class="btn mini pv-sw pv-view-btn" data-pvview="board">大屏</button>
+    </div>
+    <div id="sideMockBox"></div>
+    <button class="btn mini" id="btnRealPv" style="width:100%;margin-top:9px">🔍 查看正式页面真实效果</button>
+    <div style="font-size:11px;color:#8C7754;margin-top:7px;line-height:1.55">左边一改这里马上变（保存前只有你自己能看到）。可直接点上方分组或选项卡片试试选投效果。</div>
+  </div></div>`;
+}
+
+/* 全局点击代理：模拟预览交互 & 预览窗口按钮 */
+document.addEventListener('click', e => {
+  const sw = e.target.closest('.pv-sw');
+  if (sw){ SIDE_VIEW = sw.dataset.pvview; refreshSideMock(); return; }
+  if (e.target.closest('#btnRealPv')){ openRealPreview(SIDE_VIEW === 'board' ? 'board' : 'm'); return; }
+  const chip = e.target.closest('.mp-chip[data-mr]');
+  if (chip){
+    const ph = chip.closest('.mp-phone'); const sk = ph.dataset.sk;
+    getMockState(sk).cur = parseInt(chip.dataset.mr, 10); drawMock(sk); return;
+  }
+  const card = e.target.closest('.mp-card[data-mo]');
+  if (card){
+    const ph = card.closest('.mp-phone'), sk = ph.dataset.sk, st = getMockState(sk);
+    const N = normMockSrc(MOCK_CTX[sk].src);
+    const r = N.rounds.find(x => x.id === st.cur) || N.rounds[0]; if (!r) return;
+    const mp = r.max_pick || N.cfg.max_pick || 4, oid = parseInt(card.dataset.mo, 10);
+    let arr = st.picks[r.id] || (st.picks[r.id] = []);
+    if (arr.indexOf(oid) >= 0) arr.splice(arr.indexOf(oid), 1);
+    else if (mp === 1) st.picks[r.id] = [oid];
+    else if (arr.length < mp) arr.push(oid);
+    else { toast('本组最多选择 ' + mp + ' 项（可在「最多可选几项」中修改）'); return; }
+    drawMock(sk); return;
+  }
+  if (e.target.closest('[data-msub]')){
+    const ph = e.target.closest('.mp-phone'), st = getMockState(ph.dataset.sk);
+    const N = normMockSrc(MOCK_CTX[ph.dataset.sk].src), r = N.rounds.find(x => x.id === st.cur) || N.rounds[0];
+    const n = (r && st.picks[r.id]) ? st.picks[r.id].length : 0;
+    if (!n) toast('先在预览里点选 1~N 个选项试试！'); else toast('模拟投票成功！已选 ' + n + ' 项（正式投票需保存后扫描真实链接）');
+    return;
+  }
+  if (e.target.closest('[data-mlink]')){ toast('正式投票时，观众点击这个按钮会跳转你设置的链接地址'); return; }
+});
+
+/* 正式页面 iframe 预览弹窗 */
+let PV_MODE = 'm';
+function openRealPreview(mode){
+  if (!EV || !EV.id) return;
+  PV_MODE = mode || 'm';
+  document.querySelectorAll('.pv-mode').forEach(b => b.classList.toggle('on', b.dataset.m === PV_MODE));
+  paintPvFrame();
+  openModal('pvModal');
+}
+function paintPvFrame(){
+  const f = $('pvFrame'); if (!f || !EV) return;
+  const w = PV_MODE === 'm' ? '390px' : (PV_MODE === 'pc' ? '1180px' : '1440px');
+  f.style.width = w;
+  const url = PV_MODE === 'board' ? ('/vote/board/' + EV.id) : ('/vote/e/' + EV.id);
+  f.src = url + '?pv=' + Date.now();
+}
+document.querySelectorAll('.pv-mode').forEach(b => b.onclick = () => { PV_MODE = b.dataset.m; document.querySelectorAll('.pv-mode').forEach(x=>x.classList.toggle('on', x===b)); paintPvFrame(); });
+$('btnPvRefresh').onclick = paintPvFrame;
+$('btnPvSaveReload').onclick = async () => {
+  if (await saveEvent(true)){ refreshSideMock(); paintPvFrame(); toast('已保存最新修改并刷新预览'); }
+};
+
+/* ---------- 新建弹窗模板选择与预览 ---------- */
+async function ensureLegacyPkg(){
+  if (LEGACY_PKG) return LEGACY_PKG;
+  const [meta, progs] = await Promise.all([
+    fetch('/api/vote/meta').then(r=>r.json()),
+    fetch('/api/vote/programs').then(r=>r.json())
+  ]);
+  const ev = meta.event || {};
+  LEGACY_PKG = {
+    config: {title: ev.title || '青春歌舞秀·新星闪耀 城治有戏', subtitle: ev.sub || '青春歌舞秀 · 观众投票', brand: '重庆超大城市数字化治理学院', date_text: ev.date || '2026年12月15日', place_text: ev.place || 'B校区1115', title_img:'/static/img/vote_title_cn_900.png', item_label:'节目', theme:'gold', max_pick: meta.max_pick || 4, require_name:1, show_result:1, vote_tip:''},
+    rounds: (meta.rounds || []).map(r => ({id:r.key, name:r.theme || r.name, theme:r.hint || '', en:r.en||'', options:(progs||[]).filter(p=>p.round===r.key).map(p=>({title:p.title, tag:p.tag||'', people:p.people||'', org:p.org||''}))})),
+    sections: [{type:'text', title:'投票须知', body:'每个篇章每人可投一次，请凭真实姓名投票。', place:'bottom', enabled:1}]
+  };
+  return LEGACY_PKG;
+}
+
+async function paintNewPreview(){
+  const box = $('newMockBox'); if (!box) return;
+  document.querySelectorAll('#newPvVote,#newPvBoard').forEach(b => b.classList.toggle('on', (b.id==='newPvVote') === (NEW_VIEW==='vote')));
+  let src = null, label = '';
+  if (NEW_SEL && NEW_SEL.kind === 'json'){ src = NEW_SEL.obj; label = '正在预览本地文件：' + NEW_SEL.label; }
+  else if (NEW_SEL && NEW_SEL.kind === 'legacy'){ box.innerHTML = '<div style="text-align:center;padding:30px;font-size:12px;color:#8C7754">正在加载歌舞秀真实节目单…</div>'; src = await ensureLegacyPkg().catch(()=>null); label = '正在预览：复制现有「青春歌舞秀」的效果'; }
+  else if (NEW_SEL && NEW_SEL.obj){ src = NEW_SEL.obj; label = '正在预览模板：' + (NEW_SEL.label || NEW_SEL.obj.name || ''); }
+  if (!src) src = {config:{title:'投票活动预览'}, rounds:[{name:'第一组', options:[{title:'示例选项1'},{title:'示例选项2'}]}]};
+  if (!src.__cfgApplied && src.name && src.config){ /* template top-level name is template name; config.title is activity title */ }
+  paintMockIn(box, src, NEW_VIEW, 'new');
+  if ($('newPvCap')) $('newPvCap').textContent = label;
+  if ($('btnNewPreviewCreate')) $('btnNewPreviewCreate').textContent = (NEW_SEL && NEW_SEL.kind === 'legacy') ? '一键复制歌舞秀生成新活动' : (NEW_SEL && NEW_SEL.kind === 'json' ? '用当前预览的 JSON 模板创建活动' : '使用当前预览的模板创建活动');
+}
+
+async function createFromPreviewSelection(){
+  if (!NEW_SEL) return;
+  try {
+    if (NEW_SEL.kind === 'legacy'){ doCopyLegacy(); return; }
+    const body = NEW_SEL.kind === 'json' ? {template_json: NEW_SEL.obj} : {template_key: NEW_SEL.key};
+    const d = await api('/api/vs/events', {method:'POST', body});
+    closeModal('newModal'); toast('已按模板创建活动');
+    await boot(); await selectEvent(d.id);
+  } catch(e){ toast(e.message, true); }
+}
+$('btnNewPreviewCreate').onclick = createFromPreviewSelection;
+$('newPvVote').onclick = () => { NEW_VIEW = 'vote'; paintNewPreview(); };
+$('newPvBoard').onclick = () => { NEW_VIEW = 'board'; paintNewPreview(); };
+
+function doCreateTplByKey(key){
+  const t = TEMPLATES.find(x => x.key === key);
+  if (!t) return;
+  NEW_SEL = {kind:'tpl', key: t.key, label: t.name, obj: t};
+  document.querySelectorAll('#tplGrid .tpl-card').forEach(c => c.classList.toggle('sel', c.dataset.key === t.key));
+  paintNewPreview();
+}
+
 async function openNewModal(){
   try { TEMPLATES = (await api('/api/vs/templates')).templates || []; } catch(e){}
   const grid = $('tplGrid');
   grid.innerHTML = TEMPLATES.map(t => {
     const nR = (t.rounds||[]).length, nO = (t.rounds||[]).reduce((a,r)=>a+((r.options||[]).length),0);
-    return `<div class="tpl-card">
-      <h4>${esc(t.name)} ${t.builtin?'':'<span class="badge">我的</span>'}</h4>
-      <p>${esc(t.desc || '')}<br><span style="font-size:11px;color:#A89068">${nR} 个分组 · 约 ${nO} 个选项 · ${(t.sections||[]).length} 个自定义板块</span></p>
+    return `<div class="tpl-card" data-key="${esc(t.key)}" style="padding:12px 14px">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+        <h4 style="margin:0;flex:1;font-size:14px">${esc(t.name)} ${t.builtin?'':'<span class="badge">我的</span>'}</h4>
+        <span style="font-size:11px;color:#A89068">${nR} 组 · 约 ${nO} 项</span>
+      </div>
+      <p style="margin-bottom:9px;font-size:11.5px;color:#8C7754;line-height:1.55">${esc(t.desc || '')}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn pri mini" data-usetpl="${esc(t.key)}">使用此模板创建</button>
+        <button class="btn pri mini" data-usetpl="${esc(t.key)}">直接创建</button>
+        <button class="btn mini" data-pvtpl="${esc(t.key)}">在右侧预览</button>
         <button class="btn mini" data-dltpl="${esc(t.key)}">下载 JSON</button>
         ${t.builtin ? '' : `<button class="btn mini danger" data-rmtpl="${esc(t.key)}">删除</button>`}
       </div>
     </div>`;
   }).join('');
-  grid.querySelectorAll('[data-usetpl]').forEach(btn => btn.onclick = async () => {
+  grid.querySelectorAll('.tpl-card').forEach(card => {
+    card.addEventListener('click', e => { if (!e.target.closest('button')) doCreateTplByKey(card.dataset.key); });
+  });
+  grid.querySelectorAll('[data-pvtpl]').forEach(btn => btn.onclick = e => { e.stopPropagation(); doCreateTplByKey(btn.dataset.pvtpl); });
+  grid.querySelectorAll('[data-usetpl]').forEach(btn => btn.onclick = async e => {
+    e.stopPropagation();
     try {
       const d = await api('/api/vs/events', {method:'POST', body:{template_key: btn.dataset.usetpl}});
-      closeModal('newModal'); toast('已按模板创建活动'); IS_ADMIN = true;
+      closeModal('newModal'); toast('已按模板创建活动');
       await boot(); await selectEvent(d.id);
-    } catch(e){ toast(e.message, true); }
+    } catch(e2){ toast(e2.message, true); }
   });
-  grid.querySelectorAll('[data-dltpl]').forEach(btn => btn.onclick = () => downloadFile('/api/vs/templates/' + encodeURIComponent(btn.dataset.dltpl) + '/download', 'vote-template.json').then(()=>toast('模板 JSON 已下载')).catch(e=>toast(e.message, true)));
-  grid.querySelectorAll('[data-rmtpl]').forEach(btn => btn.onclick = async () => {
+  grid.querySelectorAll('[data-dltpl]').forEach(btn => btn.onclick = e => { e.stopPropagation(); downloadFile('/api/vs/templates/' + encodeURIComponent(btn.dataset.dltpl) + '/download', 'vote-template.json').then(()=>toast('模板 JSON 已下载')).catch(e2=>toast(e2.message, true)); });
+  grid.querySelectorAll('[data-rmtpl]').forEach(btn => btn.onclick = async e => {
+    e.stopPropagation();
     if (!confirm('删除这个「我的模板」？（不影响已创建的活动）')) return;
     try { await api('/api/vs/templates/' + encodeURIComponent(btn.dataset.rmtpl), {method:'DELETE'}); openNewModal(); toast('模板已删除'); }
-    catch(e){ toast(e.message, true); }
+    catch(e2){ toast(e2.message, true); }
   });
+  if (TEMPLATES.length) NEW_SEL = {kind:'tpl', key:TEMPLATES[0].key, label:TEMPLATES[0].name, obj:TEMPLATES[0]};
+  document.querySelectorAll('#tplGrid .tpl-card').forEach(c => c.classList.toggle('sel', NEW_SEL && c.dataset.key === NEW_SEL.key));
+  $('jsonPvStatus').textContent = ''; $('jsonCreateNow').style.display = 'none'; $('jsonFileInput').value = '';
+  paintNewPreview();
   openModal('newModal');
 }
 
-$('btnCopyLegacy').onclick = async () => {
+async function doCopyLegacy(){
   const inc = $('legRosterChk').checked;
-  if (!confirm('将当前「青春歌舞秀」的节目单复制为一个全新的投票活动（0 票重新开始），是否继续？')) return;
   try {
     const d = await api('/api/vs/events/import-legacy', {method:'POST', body:{include_roster: inc}});
     closeModal('newModal'); toast('已复制歌舞秀生成新活动'); await boot(); await selectEvent(d.id);
   } catch(e){ toast(e.message, true); }
-};
+}
+$('btnCopyLegacy').onclick = () => { if (confirm('将当前「青春歌舞秀」的节目单复制为一个全新的投票活动（0 票重新开始），是否继续？')) doCopyLegacy(); };
+$('btnPreviewLegacy').onclick = () => { NEW_SEL = {kind:'legacy'}; document.querySelectorAll('#tplGrid .tpl-card').forEach(c=>c.classList.remove('sel')); paintNewPreview(); };
 
+let PENDING_JSON = null;
 $('jsonFileInput').onchange = async () => {
   const f = $('jsonFileInput').files[0]; if (!f) return;
   try {
     const txt = await f.text();
     const obj = JSON.parse(txt);
     if (!obj || (!obj.rounds && !obj.config && !obj.event)) throw new Error('这不是有效的投票模板 JSON 文件（需包含 config 和 rounds 字段）');
-    const d = await api('/api/vs/events', {method:'POST', body:{template_json: obj}});
+    PENDING_JSON = obj;
+    NEW_SEL = {kind:'json', obj, label: f.name};
+    document.querySelectorAll('#tplGrid .tpl-card').forEach(c=>c.classList.remove('sel'));
+    NEW_VIEW = 'vote';
+    $('jsonPvStatus').textContent = '已解析「' + f.name + '」，右侧就是它的效果预览，确认无误后点「确认创建此 JSON 模板活动」。';
+    $('jsonCreateNow').style.display = '';
+    paintNewPreview();
+  } catch(e){ toast('文件读取失败：' + e.message, true); }
+  $('jsonFileInput').value = '';
+};
+$('jsonCreateNow').onclick = async () => {
+  if (!PENDING_JSON) return;
+  try {
+    const d = await api('/api/vs/events', {method:'POST', body:{template_json: PENDING_JSON}});
     closeModal('newModal'); toast('已从 JSON 模板文件创建活动');
     await boot(); await selectEvent(d.id);
-  } catch(e){ toast('导入失败：' + e.message, true); }
-  $('jsonFileInput').value = '';
+  } catch(e){ toast('创建失败：' + e.message, true); }
 };
 
 boot();
