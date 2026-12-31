@@ -499,6 +499,11 @@ def init_db():
         c.execute("SELECT condition FROM materials LIMIT 1")
     except Exception:
         c.execute("ALTER TABLE materials ADD COLUMN condition TEXT DEFAULT '正常'")
+    # 兼容旧库：materials 表补充 remark 备注列
+    try:
+        c.execute("SELECT remark FROM materials LIMIT 1")
+    except Exception:
+        c.execute("ALTER TABLE materials ADD COLUMN remark TEXT DEFAULT ''")
 
     # 公告表（id=1 为管理员公告，损坏提醒自动生成）
     c.execute("""
@@ -1085,6 +1090,7 @@ class MaterialCreate(BaseModel):
     image: Optional[str] = ""
     qr_code: Optional[str] = ""
     cabinet_id: Optional[str] = ""
+    remark: Optional[str] = ""
     locations: list = []  # 多位置：[{"location": "A柜", "stock": 10}, ...]
 
 class MaterialUpdate(BaseModel):
@@ -1097,6 +1103,7 @@ class MaterialUpdate(BaseModel):
     image: Optional[str] = None
     qr_code: Optional[str] = None
     cabinet_id: Optional[str] = None
+    remark: Optional[str] = None
 
 class BorrowRequest(BaseModel):
     material_id: str
@@ -2370,7 +2377,7 @@ def list_materials(room: Optional[str] = None, cabinet_id: Optional[str] = None,
         where.append("location LIKE ?"); args.append(f"%{room}%")
     sql = """
         SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock,
-               location, image, operator, created_at, cabinet_id
+               location, image, operator, created_at, cabinet_id, remark
         FROM materials
     """
     if where:
@@ -2713,7 +2720,7 @@ def export_materials(conn=Depends(get_db), user=Depends(get_current_user)):
 def get_material_detail(material_id: str, conn=Depends(get_db), user=Depends(get_current_user)):
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator, cabinet_id
+        SELECT id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator, cabinet_id, remark
         FROM materials WHERE id = ?
     """, (material_id,))
     material = cur.fetchone()
@@ -2789,9 +2796,9 @@ def create_material(req: MaterialCreate, conn=Depends(get_db), user=Depends(get_
         if condition not in ("全新", "正常", "损坏"):
             condition = "正常"
         cur.execute("""
-            INSERT INTO materials (id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator, cabinet_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (material_id, req.name, qr_code, req.spec, condition, req.unit, total_stock, total_stock, primary_location, req.image, operator, cabinet_id))
+            INSERT INTO materials (id, name, qr_code, spec, condition, unit, total_stock, available_stock, location, image, operator, cabinet_id, remark)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (material_id, req.name, qr_code, req.spec, condition, req.unit, total_stock, total_stock, primary_location, req.image, operator, cabinet_id, (req.remark or "").strip()[:500]))
 
         # 创建位置记录
         for loc in locations:
@@ -3387,6 +3394,10 @@ def update_material(material_id: str, req: MaterialUpdate, conn=Depends(get_db),
     if req.image is not None:
         updates.append("image=?")
         params.append(req.image)
+
+    if req.remark is not None:
+        updates.append("remark=?")
+        params.append((req.remark or "").strip()[:500])
     
     if req.total_stock is not None:
         if req.total_stock < 0:

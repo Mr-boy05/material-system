@@ -33,6 +33,10 @@
       <text class="label">物资状态</text>
       <text class="value">{{material.condition}}</text>
     </view>
+    <view class="row-line" wx:if="{{material.remark}}">
+      <text class="label">备注</text>
+      <text class="value remark-value">{{material.remark}}</text>
+    </view>
     <view wx:if="{{locations.length}}" class="loc-list">
       <view class="muted">分位置库存</view>
       <view wx:for="{{locations}}" wx:key="location" class="loc-item">
@@ -96,6 +100,19 @@
 
   <scroll-view scroll-y class="sheet-scroll">
     <view class="sheet-body">
+      <view class="edit-img-card">
+        <view class="edit-img-preview" bindtap="previewEditImage">
+          <image wx:if="{{editImgPreview}}" src="{{editImgPreview}}" mode="aspectFill" class="edit-img" />
+          <view wx:else class="edit-img-ph">📦</view>
+        </view>
+        <view class="edit-img-right">
+          <view class="edit-img-btns">
+            <view class="edit-img-btn primary" bindtap="chooseEditImage">{{uploadingImg ? '上传中…' : '更换图片'}}</view>
+            <view class="edit-img-btn" wx:if="{{editImgPreview && !uploadingImg}}" bindtap="removeEditImage">移除图片</view>
+          </view>
+          <view class="edit-img-tip">可拍照或从相册选择，自动压缩后上传；保存后生效</view>
+        </view>
+      </view>
       <view class="fld">
         <text class="fld-lb">名称</text>
         <input class="fld-in" value="{{form.name}}" data-field="name" bindinput="onEditInput" placeholder-class="ph" />
@@ -134,6 +151,10 @@
       <view class="fld" wx:if="{{!form.cabinet_id}}">
         <text class="fld-lb">存放位置</text>
         <input class="fld-in" value="{{form.location}}" data-field="location" bindinput="onEditInput" placeholder="选填" placeholder-class="ph" />
+      </view>
+      <view class="fld fld-col">
+        <text class="fld-lb-top">备注</text>
+        <textarea class="fld-area" value="{{form.remark}}" data-field="remark" bindinput="onEditInput" placeholder="选填，如借用注意事项、配件情况、维护说明等" maxlength="500" auto-height placeholder-class="ph" />
       </view>
       <view class="fld-tip">调整总库存时，可用库存会按差额同步变化；绑定板块后位置将自动改为「物资室 · 柜号」。</view>
     </view>

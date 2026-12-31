@@ -1,4 +1,4 @@
-const { request } = require('../../utils/request')
+const { request, uploadFile } = require('../../utils/request')
 const { sharePage, timelinePage } = require('../../utils/share')
 const { thumbUrl, locationText, fullUrl } = require('../../utils/format')
 
@@ -35,6 +35,8 @@ Page({
     isAdmin: false,
     showEdit: false,
     saving: false,
+    uploadingImg: false,
+    editImgPreview: '',
     conditionLabels: ['全新', '正常', '损坏'],
     cabLabels: ['不绑定板块'],
     cabIds: [''],
@@ -47,7 +49,9 @@ Page({
       qr_code: '',
       location: '',
       cabinet_id: '',
-      cabinet_label: '不绑定板块'
+      cabinet_label: '不绑定板块',
+      image: '',
+      remark: ''
     }
   },
 
@@ -335,14 +339,55 @@ Page({
         qr_code: m.qr_code || '',
         location: m.location || '',
         cabinet_id: m.cabinet_id || '',
-        cabinet_label: cabLabel
-      }
+        cabinet_label: cabLabel,
+        image: m.image || '',
+        remark: m.remark || ''
+      },
+      editImgPreview: fullUrl(m.image || ''),
+      uploadingImg: false
     })
   },
 
   closeEdit() {
-    if (this.data.saving) return
+    if (this.data.saving || this.data.uploadingImg) return
     this.setData({ showEdit: false })
+  },
+
+  // 选择物资图片（拍照 / 相册，微信端先压缩再上传，服务端还会二次压缩）
+  chooseEditImage() {
+    if (this.data.uploadingImg) return
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['camera', 'album'],
+      sizeType: ['compressed'],
+      success: res => {
+        const f = (res.tempFiles || [])[0]
+        if (!f || !f.tempFilePath) return
+        this.setData({ uploadingImg: true })
+        uploadFile(f.tempFilePath, { url: '/api/upload', name: 'file' }).then(data => {
+          const url = (data && (data.url || data.image || data.path)) || ''
+          this.setData({
+            uploadingImg: false,
+            'form.image': url,
+            editImgPreview: fullUrl(url)
+          })
+          wx.showToast({ title: '图片已上传，保存后生效', icon: 'none' })
+        }).catch(err => {
+          this.setData({ uploadingImg: false })
+          wx.showToast({ title: (err && err.message) || '图片上传失败', icon: 'none' })
+        })
+      }
+    })
+  },
+
+  removeEditImage() {
+    if (this.data.uploadingImg) return
+    this.setData({ 'form.image': '', editImgPreview: '' })
+  },
+
+  previewEditImage() {
+    if (this.data.editImgPreview) wx.previewImage({ urls: [this.data.editImgPreview] })
   },
 
   onEditInput(e) {
@@ -368,6 +413,10 @@ Page({
 
   submitEdit() {
     const f = this.data.form
+    if (this.data.uploadingImg) {
+      wx.showToast({ title: '图片上传中，请稍候', icon: 'none' })
+      return
+    }
     const name = (f.name || '').trim()
     if (!name) {
       wx.showToast({ title: '物资名称不能为空', icon: 'none' })
@@ -391,7 +440,9 @@ Page({
         total_stock: stock,
         qr_code: (f.qr_code || '').trim(),
         location: (f.location || '').trim(),
-        cabinet_id: f.cabinet_id || ''
+        cabinet_id: f.cabinet_id || '',
+        image: f.image || '',
+        remark: (f.remark || '').trim()
       }
     }).then(() => {
       this.setData({ saving: false, showEdit: false })
