@@ -6,6 +6,7 @@
     class="tab-item {{active === item.key ? 'tab-on' : ''}}"
     data-key="{{item.key}}"
     data-path="{{item.path}}"
+    data-label="{{item.label}}"
     bindtap="onSwitch"
   >
     <text class="tab-icon">{{item.icon}}</text>

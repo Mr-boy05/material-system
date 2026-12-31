@@ -346,3 +346,52 @@ page {
 .mat-card:nth-child(5) { animation-delay: 0.19s; }
 .mat-card:nth-child(6) { animation-delay: 0.23s; }
 .mat-card:nth-child(n+7) { animation-delay: 0.26s; }
+
+/* ============ 顶部「物资 / 记录」标签栏 ============ */
+.mseg-wrap {
+  position: sticky;
+  top: 10rpx;
+  z-index: 25;
+  margin: 14rpx 24rpx 6rpx;
+}
+.mseg {
+  display: flex;
+  padding: 8rpx;
+  border-radius: 36rpx;
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(24rpx);
+  -webkit-backdrop-filter: blur(24rpx);
+  border: 1rpx solid var(--card-bd);
+  box-shadow: 0 8rpx 24rpx rgba(25, 90, 170, 0.10), inset 0 2rpx 2rpx rgba(255, 255, 255, 0.95);
+}
+.mseg-item {
+  flex: 1;
+  text-align: center;
+  font-size: 27rpx;
+  font-weight: 600;
+  color: var(--t2);
+  padding: 16rpx 0;
+  border-radius: 28rpx;
+  transition: background 0.22s ease, color 0.22s ease;
+}
+.mseg-on {
+  background: linear-gradient(135deg, var(--brand-2) 0%, var(--brand) 100%);
+  color: #fff;
+  box-shadow: 0 6rpx 16rpx rgba(25, 118, 210, 0.24);
+}
+
+/* ============ 物资内嵌记录列表 ============ */
+.rec-wrap .rec-card { margin-bottom: 20rpx; }
+.rec-wrap .top { justify-content: space-between; margin-bottom: 12rpx; }
+.rec-wrap .name { font-size: 30rpx; font-weight: 600; flex: 1; }
+.rec-wrap .badge { font-size: 22rpx; padding: 8rpx 20rpx; border-radius: 24rpx; margin-left: 16rpx; }
+.rec-wrap .st-active { background: var(--danger-soft); color: var(--danger); }
+.rec-wrap .st-issued { background: var(--warn-soft); color: var(--warn); }
+.rec-wrap .st-done { background: var(--ok-soft); color: var(--ok); }
+.rec-wrap .meta { font-size: 25rpx; color: var(--t2); margin-top: 10rpx; }
+.rec-wrap .rec-img { width: 160rpx; height: 160rpx; border-radius: 20rpx; margin-top: 16rpx; }
+.rec-wrap .seg { display: flex; margin: 16rpx 24rpx 10rpx; padding: 6rpx; background: var(--card); border-radius: 22rpx; backdrop-filter: blur(24rpx); }
+.rec-wrap .seg-item { flex: 1; text-align: center; font-size: 24rpx; color: var(--t3); padding: 12rpx 0; border-radius: 16rpx; }
+.rec-wrap .seg-on { background: var(--card-strong); color: var(--brand); font-weight: 600; box-shadow: 0 4rpx 14rpx rgba(25, 118, 210, 0.12); }
+.rec-wrap .rec-del { margin-top: 16rpx; text-align: right; font-size: 22rpx; color: var(--danger); padding: 8rpx 4rpx 2rpx; }
+.rec-wrap .rec-del:active { opacity: 0.6; }

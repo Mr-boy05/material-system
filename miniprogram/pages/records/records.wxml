@@ -29,4 +29,4 @@
         data-id="{{item.id}}" data-name="{{item.material_name}}">删除这条记录</view>
 </view>
 
-<tabbar active="records" />
+<tabbar active="home" />

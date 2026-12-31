@@ -172,7 +172,7 @@ Page({
   },
 
   goRecords() {
-    wx.reLaunch({ url: '/pages/records/records' })
+    wx.reLaunch({ url: '/pages/home/home?tab=records' })
   },
 
   openService() {

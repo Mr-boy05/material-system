@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "物资查询",
+  "navigationBarTitleText": "物资",
   "enablePullDownRefresh": true,
   "usingComponents": {
     "tabbar": "/components/tabbar/tabbar"

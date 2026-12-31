@@ -5,10 +5,9 @@ Component({
   data: {
     activeIndex: 0,
     tabs: [
-      { key: 'portal', label: '门户页', icon: '🌐', path: 'pages/portal/portal' },
-      { key: 'workbench', label: '工作台', icon: '🏠', path: 'pages/workbench/workbench' },
+      { key: 'portal', label: '首页', icon: '🏠', path: 'pages/portal/portal' },
+      { key: 'workbench', label: '工作台', icon: '💼', path: 'pages/workbench/workbench' },
       { key: 'home', label: '物资', icon: '📦', path: 'pages/home/home' },
-      { key: 'records', label: '记录', icon: '📋', path: 'pages/records/records' },
       { key: 'profile', label: '我的', icon: '👤', path: 'pages/profile/profile' }
     ]
   },
@@ -22,23 +21,27 @@ Component({
       if (i !== this.data.activeIndex) this.setData({ activeIndex: i })
     }
   },
-  lifetimes: {
-    attached() {
-      const u = wx.getStorageSync('userInfo') || {}
-      // 学委只保留 工作台 / 我的
-      if (u.role === 'class_admin') {
-        this.setData({
-          tabs: this.data.tabs.filter(function (t) {
-            return t.key === 'portal' || t.key === 'workbench' || t.key === 'profile'
-          })
-        })
-      }
-    }
-  },
   methods: {
     onSwitch(e) {
-      const { key, path } = e.currentTarget.dataset
+      const { key, path, label } = e.currentTarget.dataset
       if (key === this.properties.active) return
+      if (key !== 'portal' && !wx.getStorageSync('token')) {
+        wx.showModal({
+          title: '请先登录',
+          content: '「' + (label || '该板块') + '」仅对登录用户开放，登录后即可直接进入。',
+          confirmText: '去登录',
+          cancelText: '继续浏览',
+          success: r => {
+            if (r.confirm) {
+              wx.reLaunch({
+                url: '/pages/login/login?target=' + encodeURIComponent(key),
+                fail: () => wx.redirectTo({ url: '/pages/login/login?target=' + key })
+              })
+            }
+          }
+        })
+        return
+      }
       wx.redirectTo({
         url: '/' + path,
         fail: () => wx.reLaunch({ url: '/' + path })

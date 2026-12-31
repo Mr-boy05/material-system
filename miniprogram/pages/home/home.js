@@ -1,6 +1,6 @@
 const { sharePage, timelinePage } = require('../../utils/share')
 const { request, uploadFile, BASE_URL } = require('../../utils/request')
-const { thumbUrl, locationText } = require('../../utils/format')
+const { thumbUrl, locationText, statusText, statusClass, formatTime } = require('../../utils/format')
 
 const CONDITIONS = ['全新', '正常', '损坏']
 
@@ -15,6 +15,10 @@ Page({
     rawList: [],
     list: [],
     loading: false,
+    mainTab: 'list',
+    recList: [],
+    recLoading: false,
+    recTab: 'mine',
 
     isAdmin: false,
     showForm: false,
@@ -40,6 +44,10 @@ Page({
     /* 液态玻璃跟手高光 */
     searchHl: '',
     fabHl: ''
+  },
+
+  onLoad(options) {
+    if (options && options.tab === 'records') this.setData({ mainTab: 'records' })
   },
 
   noop() {},
@@ -86,6 +94,7 @@ Page({
     this.setData({ isAdmin: info.role === 'admin' })
     this.loadCabinets()
     this.loadList()
+    if (this.data.mainTab === 'records') this.loadRecList()
   },
 
   loadCabinets() {
@@ -210,8 +219,73 @@ Page({
   },
 
   onPullDownRefresh() {
-    Promise.all([this.loadCabinets(), this.loadList()]).finally(() => {
+    const p = this.data.mainTab === 'records'
+      ? this.loadRecList()
+      : Promise.all([this.loadCabinets(), this.loadList()])
+    Promise.resolve(p).finally(() => {
       wx.stopPullDownRefresh()
+    })
+  },
+
+  onMainTab(e) {
+    const mt = e.currentTarget.dataset.mt
+    if (!mt || mt === this.data.mainTab) return
+    this.setData({ mainTab: mt })
+    if (mt === 'records') this.loadRecList()
+  },
+
+  onRecTab(e) {
+    const tab = e.currentTarget.dataset.tab
+    if (!tab || tab === this.data.recTab) return
+    this.setData({ recTab: tab, recList: [] })
+    this.loadRecList()
+  },
+
+  recDecorate(t) {
+    return {
+      ...t,
+      img: thumbUrl(t.material_image),
+      statusText: statusText(t),
+      statusClass: statusClass(t),
+      borrowTime: formatTime(t.borrowed_at),
+      returnTime: formatTime(t.returned_at || t.return_time)
+    }
+  },
+
+  loadRecList() {
+    this.setData({ recLoading: true })
+    const url = (this.data.recTab === 'all' && this.data.isAdmin) ? '/api/transactions' : '/api/my-transactions'
+    return request({ url }).then(list => {
+      const rows = (Array.isArray(list) ? list : []).map(t => this.recDecorate(t))
+      this.setData({ recList: rows })
+    }).catch(err => {
+      wx.showToast({ title: (err && err.message) || '记录加载失败', icon: 'none' })
+    }).finally(() => {
+      this.setData({ recLoading: false })
+    })
+  },
+
+  onPreviewRecImage(e) {
+    const url = e.currentTarget.dataset.url
+    if (url) wx.previewImage({ urls: [url] })
+  },
+
+  onDeleteRec(e) {
+    const id = e.currentTarget.dataset.id
+    const name = e.currentTarget.dataset.name
+    wx.showModal({
+      title: '删除记录',
+      content: '将删除「' + name + '」的这条领用记录，库存不会自动回滚。确定吗？',
+      confirmColor: '#e53935',
+      success: r => {
+        if (!r.confirm) return
+        request({ url: '/api/transactions/' + id, method: 'DELETE' }).then(() => {
+          wx.showToast({ title: '已删除', icon: 'success' })
+          this.loadRecList()
+        }).catch(err => {
+          wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' })
+        })
+      }
     })
   },
 

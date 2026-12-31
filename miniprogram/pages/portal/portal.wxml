@@ -116,19 +116,5 @@
   </view>
 
   <!-- 圆角浮起液态玻璃底部标签栏：右起第一个为「我的」 -->
-  <view class="p-tabbar-float">
-    <view class="p-tab {{activeTab === 'home' ? 'on' : ''}}" bindtap="tabHome">
-      <view class="p-tab-ic ic-home" style="{{dynIcons.homeOn ? 'background-image:' + (activeTab === 'home' ? dynIcons.homeOn : dynIcons.homeOff) + ';' : ''}}"></view>
-      <text class="p-tab-lb">首页</text>
-    </view>
-    <view class="p-tab {{activeTab === 'moments' ? 'on' : ''}}" bindtap="tabMoments">
-      <view class="p-tab-ic ic-pic" style="{{dynIcons.homeOn ? 'background-image:' + (activeTab === 'moments' ? dynIcons.picOn : dynIcons.picOff) + ';' : ''}}"></view>
-      <text class="p-tab-lb">团学风采</text>
-    </view>
-    <view class="p-tab" bindtap="tabMine">
-      <view class="p-tab-ic ic-mine" style="{{dynIcons.mineOff ? 'background-image:' + dynIcons.mineOff + ';' : ''}}"></view>
-      <text class="p-tab-lb">我的</text>
-      <view class="p-mine-dot" wx:if="{{loggedIn}}"></view>
-    </view>
-  </view>
+  <tabbar active="portal" />
 </view>

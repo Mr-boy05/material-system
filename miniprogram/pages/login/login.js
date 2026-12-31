@@ -7,15 +7,28 @@ Page({
     password: '',
     loading: false,
     version: '',
-    fromMine: false
+    fromMine: false,
+    target: ''
   },
 
   onLoad(options) {
     if (options && options.from === 'mine') this.setData({ fromMine: true })
+    if (options && options.target && ['workbench', 'home', 'profile'].indexOf(options.target) >= 0) {
+      this.setData({ target: options.target })
+    }
     this.loadVersion()
     if (wx.getStorageSync('token')) {
-      wx.reLaunch({ url: this.data.fromMine ? '/pages/profile/profile' : '/pages/workbench/workbench' })
+      wx.reLaunch({ url: this._destUrl() })
     }
+  },
+
+  _destUrl() {
+    const map = {
+      workbench: '/pages/workbench/workbench',
+      home: '/pages/home/home',
+      profile: '/pages/profile/profile'
+    }
+    return map[this.data.target] || (this.data.fromMine ? '/pages/profile/profile' : '/pages/workbench/workbench')
   },
 
   goPortal() {
@@ -70,11 +83,7 @@ Page({
       getApp().setLogin(res.token, userInfo)
       wx.showToast({ title: '登录成功', icon: 'success' })
       setTimeout(() => {
-        if (this.data.fromMine) {
-          wx.redirectTo({ url: '/pages/profile/profile', fail: () => wx.reLaunch({ url: '/pages/profile/profile' }) })
-        } else {
-          wx.reLaunch({ url: '/pages/workbench/workbench' })
-        }
+        wx.reLaunch({ url: this._destUrl() })
       }, 400)
     }).catch(err => {
       const msg = (err && err.message) || '登录失败'
