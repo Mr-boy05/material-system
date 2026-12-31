@@ -1,0 +1,100 @@
+<view class="p-page">
+  <!-- 顶部品牌栏 -->
+  <view class="p-top">
+    <view class="p-brand-box">
+      <view class="p-brand">{{brand}}</view>
+      <view class="p-brand-sub">{{brandSub}}</view>
+    </view>
+    <view class="p-login-btn" bindtap="goSpace">{{loggedIn ? '个人空间 ›' : '登录 / 个人空间'}}</view>
+  </view>
+
+  <!-- 加载中 / 失败提示 -->
+  <view class="p-state" wx:if="{{loading}}">正在加载门户内容…</view>
+  <view class="p-state" wx:elif="{{loadError}}">
+    <view>{{loadError}}</view>
+    <view class="p-retry" bindtap="retryLoad">点击重试</view>
+  </view>
+
+  <block wx:else>
+    <!-- 首屏图片轮播（无视频） -->
+    <view class="p-hero-wrap" wx:if="{{heroes.length}}">
+      <swiper class="p-swiper" indicator-dots="{{true}}" indicator-color="rgba(255,255,255,0.45)" indicator-active-color="#ffffff" autoplay="{{true}}" interval="5000" duration="600" circular="{{true}}">
+        <swiper-item wx:for="{{heroes}}" wx:key="index">
+          <view class="p-hero-slide">
+            <view class="p-hero-img" style="background-image:url('{{item.url}}');background-position:{{item.posX}}% {{item.posY}}%;"></view>
+            <view class="p-hero-mask"></view>
+            <view class="p-hero-txt">
+              <view class="p-hero-title" wx:if="{{item.title}}">{{item.title}}</view>
+              <view class="p-hero-desc" wx:if="{{item.desc}}">{{item.desc}}</view>
+            </view>
+          </view>
+        </swiper-item>
+      </swiper>
+    </view>
+
+    <!-- 三个免登录公共板块 -->
+    <view class="p-quick-list">
+      <view class="p-quick-card" wx:for="{{quick}}" wx:key="key" bindtap="onQuick" data-key="{{item.key}}">
+        <view class="p-quick-ic">{{item.icon}}</view>
+        <view class="p-quick-body">
+          <view class="p-quick-title">{{item.title}}</view>
+          <view class="p-quick-sub">{{item.sub}}</view>
+        </view>
+        <view class="p-quick-arr">›</view>
+      </view>
+    </view>
+
+    <!-- 关于平台（精简文字） -->
+    <view class="p-about" wx:if="{{aboutH3 || aboutP1}}">
+      <view class="p-sec-tag">ABOUT</view>
+      <view class="p-about-title">{{aboutTitle}}</view>
+      <view class="p-about-h3" wx:if="{{aboutH3}}">{{aboutH3}}</view>
+      <view class="p-about-p1" wx:if="{{aboutP1}}">{{aboutP1}}</view>
+      <view class="p-tags" wx:if="{{tags.length}}">
+        <text class="p-tag" wx:for="{{tags}}" wx:key="*this">{{item}}</text>
+      </view>
+    </view>
+
+    <!-- 团学风采图片集 -->
+    <view class="p-moments" wx:if="{{moments.length}}">
+      <view class="p-sec-head">
+        <view>
+          <view class="p-sec-tag">MOMENTS</view>
+          <view class="p-sec-title">团学风采</view>
+        </view>
+        <view class="p-sec-hint">点图片看大图 · 可左右滑</view>
+      </view>
+      <view class="p-moment-grid">
+        <view class="p-moment-item" wx:for="{{moments}}" wx:key="index" bindtap="previewMoment" data-idx="{{index}}">
+          <image class="p-moment-img" src="{{item.url}}" mode="aspectFill" lazy-load="{{true}}"></image>
+        </view>
+      </view>
+    </view>
+
+    <!-- 双二维码 -->
+    <view class="p-qr-sec">
+      <view class="p-sec-tag" style="text-align:center;">FOLLOW US</view>
+      <view class="p-sec-title" style="text-align:center;">关注我们 · 随手直达</view>
+      <view class="p-qr-grid">
+        <view class="p-qr-card">
+          <image class="p-qr-img" src="{{qrMini}}" mode="aspectFit" show-menu-by-longpress="{{true}}" bindtap="previewQr" data-url="{{qrMini}}"></image>
+          <view class="p-qr-cap">{{qrMiniLabel}}</view>
+          <view class="p-qr-tip">长按识别或点看大图</view>
+        </view>
+        <view class="p-qr-card">
+          <image class="p-qr-img" src="{{qrMp}}" mode="aspectFit" show-menu-by-longpress="{{true}}" bindtap="previewQr" data-url="{{qrMp}}"></image>
+          <view class="p-qr-cap">{{qrMpLabel}}</view>
+          <view class="p-qr-tip">长按识别或点看大图</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部个人空间入口 -->
+    <view class="p-space-cta" bindtap="goSpace">
+      <view class="p-space-t">{{loggedIn ? '进入我的工作台' : '账号密码登录 · 进入个人空间'}}</view>
+      <view class="p-space-s">二课审核 · 物资协同 · 早自习与内部管理</view>
+    </view>
+
+    <view class="p-footer">© 2026 城治数字空间 CHENGZHI DIGITAL SPACE · 学生自主开发与运营团队</view>
+  </block>
+</view>

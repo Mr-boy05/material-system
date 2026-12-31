@@ -15,7 +15,8 @@
       <input class="input" password placeholder="请输入密码" value="{{password}}" data-field="password" bindinput="onInput" />
     </view>
     <button class="btn-primary" loading="{{loading}}" bindtap="onLogin">登 录</button>
-    <view class="tip muted">仅面向受邀成员开放使用</view>
+    <view class="tip muted">仅面向已注册成员开放使用 · 新用户请到电脑网页注册</view>
+    <view class="portal-back" bindtap="goPortal">← 返回门户首页（免登录浏览）</view>
   </view>
 
   <view class="ver" wx:if="{{version}}">v{{version}}</view>

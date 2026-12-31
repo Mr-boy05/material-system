@@ -1,5 +1,7 @@
 {
   "pages": [
+    "pages/portal/portal",
+    "pages/zhiji-guide/zhiji-guide",
     "pages/login/login",
     "pages/workbench/workbench",
     "pages/home/home",

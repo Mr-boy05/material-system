@@ -169,6 +169,10 @@ Page({
     })
   },
 
+  goPortal() {
+    wx.reLaunch({ url: '/pages/portal/portal' })
+  },
+
   onShareAppMessage() {
     return sharePage({ title: '我的 · 志记助手', path: '/pages/profile/profile' })
   },

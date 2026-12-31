@@ -1,0 +1,24 @@
+<view class="zj-page">
+  <view class="zj-card zj-top">
+    <view class="zj-eyebrow">ZHIJI ASSISTANT · 微信小程序</view>
+    <view class="zj-title">志记助手 · 把团学服务装进口袋</view>
+    <view class="zj-desc">由学生团队自主开发并上架的微信小程序，与电脑端个人空间数据实时同步，随时处理日常事务。</view>
+    <view class="zj-qr-box" bindtap="previewQr">
+      <image class="zj-qr" src="{{qrMini}}" mode="aspectFit" show-menu-by-longpress="{{true}}"></image>
+      <view class="zj-qr-cap">长按识别小程序码可分享好友</view>
+    </view>
+    <view class="zj-step"><text class="zj-n">1</text><text>打开本小程序，顶部「志记助手」与底部双二维码均可免登录查看。</text></view>
+    <view class="zj-step"><text class="zj-n">2</text><text>点击「登录个人空间」，输入平台账号密码进入工作台（新账号请在电脑网页门户注册）。</text></view>
+    <view class="zj-step"><text class="zj-n">3</text><text>登录后可使用二课活动审核、物资查询与借用归还、早自习记录等内部功能。</text></view>
+  </view>
+
+  <view class="zj-grid">
+    <view class="zj-card"><view class="zj-badge">🎓 移动审核</view><view class="zj-h3">二课活动随时审</view><view class="zj-p">适配第二课堂审核后台，登录直达审核页，手机上也能处理审批进度。</view></view>
+    <view class="zj-card"><view class="zj-badge zj-b-green">📦 物资协同</view><view class="zj-h3">物资查询与记录</view><view class="zj-p">随时查看物资库存与借用归还记录，活动物料流转清晰可查。</view></view>
+    <view class="zj-card"><view class="zj-badge zj-b-cyan">🌅 早自习管理</view><view class="zj-h3">考勤早自习在线记</view><view class="zj-p">移动端记录早自习与考勤情况，数据实时同步到后台统计。</view></view>
+    <view class="zj-card"><view class="zj-badge zj-b-blue">📚 公共免登录</view><view class="zj-h3">文档与小工具</view><view class="zj-p">技能文档分类查找下载、实用网站工具链接，不登录也能直接用。</view></view>
+  </view>
+
+  <button class="zj-btn-pri" bindtap="goLogin">登录进入个人空间</button>
+  <button class="zj-btn-ghost" bindtap="goPortal">返回门户首页</button>
+</view>

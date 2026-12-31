@@ -1,0 +1,23 @@
+page { background: #F4F2EC; }
+.zj-page { padding: 24rpx 24rpx 50rpx; color: #2F281D; }
+.zj-card { background: rgba(255,255,255,0.9); border: 1rpx solid rgba(220,208,184,0.5); border-radius: 26rpx; padding: 26rpx; box-shadow: 0 8rpx 22rpx rgba(80,64,30,0.05); }
+.zj-eyebrow { font-size: 20rpx; letter-spacing: 3rpx; font-weight: 700; color: #B3893B; }
+.zj-title { font-size: 35rpx; font-weight: 800; color: #2B2215; margin-top: 10rpx; line-height: 1.35; }
+.zj-desc { font-size: 25rpx; color: #6E614B; line-height: 1.7; margin-top: 14rpx; }
+.zj-qr-box { width: 360rpx; margin: 26rpx auto; background: #fff; border-radius: 22rpx; padding: 24rpx; text-align: center; border: 1rpx solid #EFE6D4; }
+.zj-qr { width: 312rpx; height: 312rpx; display: block; margin: 0 auto; }
+.zj-qr-cap { font-size: 21rpx; color: #8C7A59; margin-top: 12rpx; }
+.zj-step { display: flex; align-items: flex-start; gap: 16rpx; margin-top: 18rpx; font-size: 24rpx; color: #4D4334; line-height: 1.6; }
+.zj-n { width: 38rpx; height: 38rpx; border-radius: 10rpx; background: #FBF1DC; color: #9E7324; font-weight: 800; font-size: 22rpx; text-align: center; line-height: 38rpx; flex-shrink: 0; margin-top: 3rpx; }
+.zj-grid { margin-top: 20rpx; display: flex; flex-wrap: wrap; justify-content: space-between; }
+.zj-grid .zj-card { width: 48.5%; flex: 0 0 48.5%; box-sizing: border-box; margin-bottom: 18rpx; padding: 22rpx; }
+.zj-badge { display: inline-block; font-size: 21rpx; font-weight: 700; color: #B8862B; background: #FBF3E1; padding: 4rpx 12rpx; border-radius: 10rpx; }
+.zj-b-green { color: #2E7D5B; background: #E6F6EE; }
+.zj-b-cyan { color: #287D8C; background: #E4F5F7; }
+.zj-b-blue { color: #3568B8; background: #EAF1FC; }
+.zj-h3 { font-size: 27rpx; font-weight: 800; margin-top: 14rpx; }
+.zj-p { font-size: 22rpx; color: #7C6F58; line-height: 1.6; margin-top: 8rpx; }
+.zj-btn-pri { margin-top: 18rpx; background: linear-gradient(135deg, #D4AC5C, #A87C2C); color: #fff; font-weight: 800; font-size: 28rpx; border-radius: 99rpx; }
+.zj-btn-ghost { margin-top: 16rpx; background: #fff; color: #6E5630; font-size: 26rpx; border-radius: 99rpx; border: 1rpx solid #DFCEA9; }
+.zj-btn-pri, .zj-btn-ghost { width: 100%; display: block; line-height: 2.6; padding: 0; }
+.zj-btn-pri::after, .zj-btn-ghost::after { border: none; }

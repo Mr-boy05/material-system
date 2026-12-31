@@ -1,8 +1,8 @@
 <view class="page">
 
-  <view class="tip">点击卡片复制链接；点右侧「⋯」可编辑或删除</view>
+  <view class="tip">{{canManage ? '点击卡片复制链接；点右侧「⋯」可编辑或删除' : '公共小工具 · 无需登录，点击卡片即可复制链接'}}</view>
 
-  <view class="empty" wx:if="{{!loading && !links.length}}">暂无分享的工具，点右下角＋添加</view>
+  <view class="empty" wx:if="{{!loading && !links.length}}">{{canManage ? '暂无分享的工具，点右下角＋添加' : '暂未发布公开小工具'}}</view>
 
   <view class="tool" wx:for="{{links}}" wx:key="id">
     <view class="tool-hit" bindtap="onCopy" data-url="{{item.url}}">
@@ -13,10 +13,10 @@
         <view class="tool-url">{{item.url}}</view>
       </view>
     </view>
-    <view class="tool-more" catchtap="onMore" data-id="{{item.id}}">⋯</view>
+    <view class="tool-more" wx:if="{{canManage}}" catchtap="onMore" data-id="{{item.id}}">⋯</view>
   </view>
 
-  <view class="fab" bindtap="openAdd">＋</view>
+  <view class="fab" wx:if="{{canManage}}" bindtap="openAdd">＋</view>
 
 </view>
 

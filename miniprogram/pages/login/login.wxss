@@ -73,3 +73,5 @@
 
 /* ---- 入场 ---- */
 .form { animation: cz-pop 0.46s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+
+.portal-back { margin-top: 28rpx; text-align: center; font-size: 24rpx; color: var(--t2, #7a6b53); text-decoration: underline; }

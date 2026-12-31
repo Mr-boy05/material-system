@@ -16,6 +16,10 @@ Page({
     }
   },
 
+  goPortal() {
+    wx.reLaunch({ url: '/pages/portal/portal' })
+  },
+
   loadVersion() {
     request({ url: '/api/version', auth: false }).then(res => {
       if (res && res.version) this.setData({ version: res.version })

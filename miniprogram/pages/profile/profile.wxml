@@ -20,6 +20,10 @@
       <text class="label">邮箱</text>
       <text class="value">{{userInfo.email}}</text>
     </view>
+    <view class="row-line row-link" bindtap="goPortal">
+      <text class="label">返回门户首页</text>
+      <text class="value link">浏览门户 ›</text>
+    </view>
     <view class="row-line row-link" bindtap="openPwd">
       <text class="label">修改密码</text>
       <text class="value link">去修改 ›</text>

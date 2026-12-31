@@ -610,6 +610,49 @@ def register_portal_routes(app, get_db, get_current_user, upload_dir, data_owner
         merged, news = _site_effective(conn)
         return JSONResponse({'success': True, 'texts': merged, 'news': news}, headers={'Cache-Control': 'no-cache'})
 
+    @app.get('/api/public/portal-mini')
+    def portal_public_mini(conn=Depends(get_db)):
+        data = _payload(conn, False)
+        slots = data.get('slots') or {}
+        texts, _news = _site_effective(conn)
+        heroes = []
+        for i in range(1, 11):
+            s = slots.get('hero_%d' % i) or {}
+            if s.get('kind') == 'image' and s.get('url'):
+                heroes.append({
+                    'url': s['url'], 'title': s.get('title') or '',
+                    'desc': s.get('desc') or '',
+                    'pos_x': s.get('pos_x', 50.0), 'pos_y': s.get('pos_y', 50.0)
+                })
+        moments = []
+        for i in range(1, 10):
+            s = slots.get('moment_%d' % i) or {}
+            if s.get('kind') == 'image' and s.get('url'):
+                moments.append({'url': s['url'], 'title': s.get('title') or '', 'desc': s.get('desc') or ''})
+        qr_mini = (slots.get('qr_mini') or {}).get('url') or '/static/portal_assets/qr_mini.jpg'
+        qr_mp = (slots.get('qr_mp') or {}).get('url') or '/static/portal_assets/qr_mp.jpg'
+        return JSONResponse({
+            'success': True,
+            'brand': texts.get('brand_name') or '城治数字空间',
+            'brand_sub': texts.get('brand_sub') or 'CHENGZHI DIGITAL SPACE',
+            'cta_text': texts.get('header_cta') or '进入个人空间',
+            'heroes': heroes,
+            'quick': [
+                {'key': 'skills', 'icon': texts.get('quick_1_icon') or '📚', 'title': texts.get('quick_1_title') or '技能文档', 'sub': texts.get('quick_1_sub') or ''},
+                {'key': 'tools', 'icon': texts.get('quick_2_icon') or '🧰', 'title': texts.get('quick_2_title') or '小工具', 'sub': texts.get('quick_2_sub') or ''},
+                {'key': 'zhiji', 'icon': texts.get('quick_3_icon') or '📱', 'title': texts.get('quick_3_title') or '志记助手', 'sub': texts.get('quick_3_sub') or ''}
+            ],
+            'about_title': texts.get('about_title') or '平台概览',
+            'about_h3': texts.get('about_h3') or '',
+            'about_p1': texts.get('about_p1') or '',
+            'tags': [texts.get('about_tag_%d' % i) or '' for i in range(1, 6) if texts.get('about_tag_%d' % i)],
+            'moments': moments,
+            'qr_mini': qr_mini if str(qr_mini).startswith('/') else '/static/portal_assets/qr_mini.jpg',
+            'qr_mp': qr_mp if str(qr_mp).startswith('/') else '/static/portal_assets/qr_mp.jpg',
+            'qr_mini_label': (slots.get('qr_mini') or {}).get('label') or '志记助手小程序码',
+            'qr_mp_label': (slots.get('qr_mp') or {}).get('label') or '微信公众号二维码'
+        }, headers={'Cache-Control': 'no-cache'})
+
     @app.put('/api/portal/site-text')
     def portal_site_text_put(body: SiteTextIn, conn=Depends(get_db), user=Depends(get_current_user)):
         if not _can_manage(user):

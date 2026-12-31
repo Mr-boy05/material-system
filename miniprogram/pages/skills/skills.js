@@ -38,8 +38,9 @@ Page({
   noop() {},
 
   onLoad() {
+    const token = wx.getStorageSync('token')
     const info = wx.getStorageSync('userInfo') || {}
-    this.setData({ isAdmin: info.role === 'admin' })
+    this.setData({ isAdmin: !!(token && info.role === 'admin') })
     this.load()
   },
 
@@ -49,7 +50,8 @@ Page({
 
   load() {
     this.setData({ loading: true })
-    return request({ url: '/api/skills' }).then(res => {
+    const hasToken = !!wx.getStorageSync('token')
+    return request(hasToken ? { url: '/api/skills' } : { url: '/api/public/skills', auth: false }).then(res => {
       const list = (res || []).map(f => ({
         id: f.id,
         title: f.title || f.original_name || '未命名文档',
@@ -87,7 +89,7 @@ Page({
     this.setData({ downloading: id })
     dl.show(this, { title: '正在下载文档', name: fname })
     dl.download(this, {
-      url: BASE_URL + '/api/skills/' + id + '/download',
+      url: BASE_URL + (token ? '/api/skills/' : '/api/public/skills/') + id + '/download',
       header: token ? { Authorization: 'Bearer ' + token } : {}
     }).then(res => {
       dl.hide(this)

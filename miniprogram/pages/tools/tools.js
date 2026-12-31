@@ -4,6 +4,7 @@ const { sharePage, timelinePage } = require('../../utils/share')
 Page({
   data: {
     loading: true,
+    canManage: false,
     links: [],
     showForm: false,
     saving: false,
@@ -14,6 +15,7 @@ Page({
   noop() {},
 
   onLoad() {
+    this.setData({ canManage: !!wx.getStorageSync('token') })
     this.load()
   },
 
@@ -23,7 +25,8 @@ Page({
 
   load() {
     this.setData({ loading: true })
-    return request({ url: '/api/tool-links' }).then(res => {
+    const url = this.data.canManage ? '/api/tool-links' : '/api/public/tool-links'
+    return request(this.data.canManage ? { url } : { url, auth: false }).then(res => {
       const links = (res || []).map(x => ({
         id: x.id,
         title: x.title || '未命名工具',
