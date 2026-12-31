@@ -1,4 +1,4 @@
-<view class="p-page">
+<view class="p-page" style="{{dynStyle}}">
   <!-- 沉浸式顶部毛玻璃品牌栏（右侧避让微信胶囊按钮） -->
   <view class="p-glass-nav {{navSolid ? 'solid' : ''}}" style="padding-top: {{statusBarH}}px;">
     <view class="p-glass-nav-inner">
@@ -33,7 +33,7 @@
     <view class="p-fade-in">
     <!-- 首屏图片轮播（无视频） -->
     <view class="p-hero-wrap" wx:if="{{heroes.length}}">
-      <swiper class="p-swiper" indicator-dots="{{true}}" indicator-color="rgba(255,255,255,0.45)" indicator-active-color="#ffffff" autoplay="{{true}}" interval="5000" duration="600" circular="{{true}}">
+      <swiper class="p-swiper" bindchange="onHeroChange" indicator-dots="{{true}}" indicator-color="rgba(255,255,255,0.45)" indicator-active-color="#ffffff" autoplay="{{true}}" interval="5000" duration="600" circular="{{true}}">
         <swiper-item wx:for="{{heroes}}" wx:key="index">
           <view class="p-hero-slide">
             <view class="p-hero-img" style="background-image:url('{{item.url}}');background-position:{{item.posX}}% {{item.posY}}%;"></view>
@@ -118,15 +118,15 @@
   <!-- 圆角浮起液态玻璃底部标签栏：右起第一个为「我的」 -->
   <view class="p-tabbar-float">
     <view class="p-tab {{activeTab === 'home' ? 'on' : ''}}" bindtap="tabHome">
-      <view class="p-tab-ic ic-home"></view>
+      <view class="p-tab-ic ic-home" style="{{dynIcons.homeOn ? 'background-image:' + (activeTab === 'home' ? dynIcons.homeOn : dynIcons.homeOff) + ';' : ''}}"></view>
       <text class="p-tab-lb">首页</text>
     </view>
     <view class="p-tab {{activeTab === 'moments' ? 'on' : ''}}" bindtap="tabMoments">
-      <view class="p-tab-ic ic-pic"></view>
+      <view class="p-tab-ic ic-pic" style="{{dynIcons.homeOn ? 'background-image:' + (activeTab === 'moments' ? dynIcons.picOn : dynIcons.picOff) + ';' : ''}}"></view>
       <text class="p-tab-lb">团学风采</text>
     </view>
     <view class="p-tab" bindtap="tabMine">
-      <view class="p-tab-ic ic-mine"></view>
+      <view class="p-tab-ic ic-mine" style="{{dynIcons.mineOff ? 'background-image:' + dynIcons.mineOff + ';' : ''}}"></view>
       <text class="p-tab-lb">我的</text>
       <view class="p-mine-dot" wx:if="{{loggedIn}}"></view>
     </view>

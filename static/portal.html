@@ -526,6 +526,22 @@ body > header.site-header { backdrop-filter: blur(16px) saturate(160%) !importan
 }
 
 </style>
+
+<style id="portalAmbientSync">
+:root { --bg-accent-rgb: 46, 112, 222; --bg-accent-deep: #2e6fde; }
+body > header.site-header { box-shadow: 0 8px 30px rgba(var(--bg-accent-rgb), 0.10); transition: box-shadow 0.8s ease, background-color 0.8s ease; }
+.hdot { transition: background-color 0.6s ease, width 0.35s ease, opacity 0.35s ease; }
+.hdot.active { background: var(--bg-accent-deep) !important; }
+.tag { background: rgba(var(--bg-accent-rgb), 0.12) !important; color: var(--bg-accent-deep) !important; transition: background-color 0.6s ease, color 0.6s ease; }
+.qr-item, .about-card, .feat-card, .g-card { transition: box-shadow 0.7s ease, border-color 0.7s ease; }
+body { box-shadow: inset 0 0 0 rgba(0,0,0,0); }
+.ambient-light-wash {
+  position: fixed; inset: auto 0 0 0; height: 320px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 70% 100% at 50% 100%, rgba(var(--bg-accent-rgb), 0.16), transparent 72%);
+  transition: opacity 0.8s ease;
+}
+</style>
+
 </head>
 <body id="top">
 <button type="button" id="modeSwitchFab" class="edit-state" onclick="toggleBrowseMode()">✔ 编辑完成 · 切换浏览模式</button>
@@ -2613,5 +2629,75 @@ renderNews();
 initOdometers();
 loadMedia();
 </script>
+
+<script>
+(function(){
+  var wash = document.createElement('div');
+  wash.className = 'ambient-light-wash';
+  document.body.appendChild(wash);
+  var PRESETS = [[46,112,222],[208,92,132],[32,146,134],[112,92,210],[216,130,48],[42,122,196],[186,72,96],[58,136,190]];
+  var lastSig = '';
+  function applyRgb(r, g, b) {
+    var key = r + ',' + g + ',' + b;
+    if (key === lastSig) return;
+    lastSig = key;
+    document.documentElement.style.setProperty('--bg-accent-rgb', r + ', ' + g + ', ' + b);
+    document.documentElement.style.setProperty('--bg-accent-deep', 'rgb(' + r + ',' + g + ',' + b + ')');
+  }
+  function mix(a, b, t) { return Math.round(a + (b - a) * t); }
+  function extract(i) {
+    var preset = PRESETS[i % PRESETS.length];
+    var slides = document.querySelectorAll('.hero-slide');
+    var slide = slides[i] || slides[0];
+    var imgEl = slide ? slide.querySelector('img') : null;
+    var url = '';
+    if (imgEl && imgEl.currentSrc) url = imgEl.currentSrc;
+    else if (imgEl && imgEl.src) url = imgEl.src;
+    else if (slide) {
+      var bgEl = slide.querySelector('[style*="background-image"]') || slide;
+      var m = (bgEl.style.backgroundImage || getComputedStyle(bgEl).backgroundImage || '').match(/url\(["']?([^"')]+)["']?\)/);
+      if (m) url = m[1];
+    }
+    applyRgb(preset[0], preset[1], preset[2]);
+    if (!url) return;
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function() {
+      try {
+        var cv = document.createElement('canvas');
+        cv.width = 8; cv.height = 8;
+        var ctx = cv.getContext('2d');
+        ctx.drawImage(im, 0, 0, 8, 8);
+        var d = ctx.getImageData(0, 0, 8, 8).data;
+        var sr = 0, sg = 0, sb = 0, sw = 0;
+        for (var k = 0; k < d.length; k += 4) {
+          var r = d[k], g = d[k+1], b = d[k+2];
+          var mx = Math.max(r,g,b), mn = Math.min(r,g,b);
+          var sat = mx ? (mx-mn)/mx : 0;
+          var lum = (mx+mn)/510;
+          if (lum < 0.08 || lum > 0.96) continue;
+          var w = 0.2 + sat * 1.8;
+          sr += r*w; sg += g*w; sb += b*w; sw += w;
+        }
+        if (!sw) return;
+        var ar = Math.round(sr/sw), ag = Math.round(sg/sw), ab = Math.round(sb/sw);
+        ar = mix(ar, 46, 0.15); ag = mix(ag, 112, 0.15); ab = mix(ab, 222, 0.15);
+        applyRgb(ar, ag, ab);
+      } catch (e) {}
+    };
+    im.src = url;
+  }
+  window.__portalAmbientExtract = extract;
+  if (typeof setHero === 'function') {
+    var origSetHero = setHero;
+    setHero = function(i) {
+      origSetHero(i);
+      try { extract(typeof S !== 'undefined' && S.cur ? S.cur : i); } catch (e) {}
+    };
+  }
+  setTimeout(function(){ extract(0); }, 600);
+})();
+</script>
+
 </body>
 </html>

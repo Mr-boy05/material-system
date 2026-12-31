@@ -107,3 +107,14 @@ page { background: #F4F2EC; }
 .p-tabbar-float .p-tab.on .ic-pic { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D43D72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 15.5l-4.5-4.5L6 20'/%3E%3C/svg%3E"); }
 .p-tabbar-float .p-tab.on .ic-mine { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D43D72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E"); }
 .p-tabbar-float .p-mine-dot { top: 10rpx; right: calc(50% - 24rpx); width: 11rpx; height: 11rpx; background: #2DB56D; border: 2rpx solid #FFF6FA; border-radius: 50%; position: absolute; }
+
+/* ===== v3.52.0 门户玻璃色随轮播背景实时变换（平滑过渡） ===== */
+.p-tabbar-float { background-color: var(--dyn-bar-bg, rgba(255, 246, 250, 0.74)); box-shadow: 0 18rpx 44rpx var(--dyn-glow, rgba(196, 112, 138, 0.2)), 0 0 0 10rpx var(--dyn-halo, rgba(250, 214, 228, 0.1)), inset 0 2rpx 0 rgba(255,255,255,0.95); transition: background-color 0.75s ease, box-shadow 0.75s ease; }
+.p-tabbar-float .p-tab.on { background-image: none; background-color: var(--dyn-pill-bg, rgba(252, 206, 221, 0.76)); transition: background-color 0.75s ease; }
+.p-tabbar-float .p-tab-lb { color: var(--dyn-sub, #947B88); transition: color 0.6s ease; }
+.p-tabbar-float .p-tab.on .p-tab-lb { color: var(--dyn-accent, #B83262); transition: color 0.6s ease; }
+.p-tab-ic { transition: background-image 0.4s ease; }
+.p-glass-dot { background: var(--dyn-dot-bg, linear-gradient(135deg, #D8B366, #A87C2C)); box-shadow: 0 0 0 6rpx var(--dyn-halo, rgba(212,172,92,0.18)); transition: background 0.7s ease, box-shadow 0.7s ease; }
+.p-quick-ic { background: var(--dyn-icon-soft, linear-gradient(135deg, #FBF4E2, #F2E2BE)); transition: background 0.7s ease; }
+.p-quick-arr { color: var(--dyn-accent, #C4A05A); transition: color 0.6s ease; }
+.p-glass-nav.solid { background-color: var(--dyn-bar-bg, rgba(250, 248, 243, 0.82)); transition: background-color 0.75s ease; }

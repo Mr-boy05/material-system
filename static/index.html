@@ -659,6 +659,160 @@
             .ct-row > *:nth-child(5) { grid-column:2; grid-row:1; }
         }
 </style>
+
+<style id="sereneBlueGlassTheme">
+/* ===== v3.52.0 沉静雾蓝液态玻璃后台 ===== */
+html, body {
+  background-color: #e4f0ff;
+  background-image:
+    radial-gradient(ellipse 55% 45% at 88% 8%, rgba(120, 186, 255, 0.30), transparent 70%),
+    radial-gradient(ellipse 50% 55% at 6% 92%, rgba(138, 160, 248, 0.22), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 55% 55%, rgba(118, 210, 232, 0.16), transparent 70%),
+    linear-gradient(150deg, #e8f2ff 0%, #dceafa 36%, #e6f1ff 68%, #e1eefc 100%);
+  background-attachment: fixed;
+  color: #234266;
+}
+#sonarCanvas { display: none !important; }
+
+/* 左侧磨砂玻璃导航 */
+.sidebar {
+  background: rgba(247, 251, 255, 0.62);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+  color: #24456e;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(45, 98, 180, 0.12), inset 0 1px 0 rgba(255,255,255,0.95);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 165, 228, 0.35) transparent;
+}
+.sidebar::-webkit-scrollbar { width: 5px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(120, 165, 228, 0.35); border-radius: 6px; }
+.sidebar .logo {
+  margin: 12px 12px 6px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(94, 156, 244, 0.88), rgba(60, 122, 226, 0.84));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 8px 22px rgba(60, 122, 226, 0.22), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+.sidebar .logo #systemName { color: rgba(255, 255, 255, 0.95) !important; }
+.sidebar .nav { padding: 8px 0 12px; }
+.sidebar .nav-item { color: #3d5d87; margin: 3px 12px; border-radius: 12px; font-weight: 500; }
+.sidebar .nav-item:hover { background: rgba(255, 255, 255, 0.68); color: #1e5fd3; box-shadow: 0 4px 14px rgba(64, 130, 230, 0.08); }
+.sidebar .nav-item.active {
+  background: linear-gradient(135deg, rgba(110, 169, 248, 0.30), rgba(74, 134, 236, 0.20));
+  color: #1958d0;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.86), 0 4px 14px rgba(59, 125, 233, 0.12);
+}
+.sidebar .dropdown-menu { background: rgba(224, 238, 255, 0.52); margin: 2px 12px; border-radius: 12px; overflow: hidden; }
+.sidebar .dropdown-item { color: #48698f; border-radius: 9px; margin: 1px 4px; padding: 9px 12px 9px 38px; }
+.sidebar .dropdown-item:hover { background: rgba(255, 255, 255, 0.65); color: #1e5fd3; }
+.sidebar .dropdown-item.active { background: rgba(102, 162, 246, 0.24); color: #1958d0; font-weight: 600; }
+.sidebar .user-box { border-top: 1px solid rgba(150, 185, 232, 0.30); background: rgba(255,255,255,0.28); margin: 0 10px 8px; border-radius: 12px; padding: 12px 14px; }
+.sidebar .user-box .name { color: #1f406b; }
+.sidebar .user-box .role { color: #5e7ca8 !important; }
+.sidebar .user-box .logout { background: rgba(255, 255, 255, 0.68); border: 1px solid rgba(150, 185, 232, 0.45); color: #2b5b9c; border-radius: 10px; }
+.sidebar .user-box .logout:hover { background: rgba(226, 239, 255, 0.92); }
+.sidebar-version { border-top: 1px solid rgba(150, 185, 232, 0.28); }
+.sidebar-version .ver { color: #5b7ca8; }
+.sidebar-version .ver:hover { color: #245ec4; }
+.sidebar-version .changelog-tip, .sidebar-version .copyright { color: #7b96bd !important; }
+.sidebar-bottom { background: rgba(255,255,255,0.45) !important; border: 1px solid rgba(255,255,255,0.8) !important; color: #2b5b9c !important; }
+
+/* 主区域玻璃面板与层级卡片 */
+.page-title { color: #1a3f73; letter-spacing: 0.3px; }
+.filter-bar, .form-card, .dept-ov-card, .dept-col, .gfolder, .tree-wrap, .users-tabs, .user-filter-bar, .contact-toolbar, .card {
+  background: rgba(255, 255, 255, 0.64);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(45, 100, 190, 0.08), inset 0 1px 0 rgba(255,255,255,0.92);
+}
+.stat-card {
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border-radius: 18px;
+  box-shadow: 0 10px 26px rgba(45, 100, 190, 0.11), inset 0 1px 0 rgba(255,255,255,0.5);
+}
+.stat-card:hover { filter: brightness(1.03); transform: translateY(-2px); }
+.filter-bar input, .filter-bar select, .form-group input, .form-group select, .form-group textarea, .modal input, .modal select, .modal textarea {
+  background: rgba(255, 255, 255, 0.80);
+  border: 1px solid rgba(160, 195, 238, 0.48);
+  color: #23436d;
+  border-radius: 10px;
+}
+.filter-bar input:focus, .filter-bar select:focus, .form-group input:focus, .modal input:focus {
+  outline: none; border-color: #5b9bf3; box-shadow: 0 0 0 3px rgba(91, 155, 243, 0.16);
+}
+.filter-bar .btn-reset { background: rgba(232, 242, 255, 0.9); color: #3d6496; border-radius: 10px; }
+.filter-bar .filter-label { color: #4b6b92; }
+
+/* 表格液态玻璃 */
+table {
+  background: rgba(255, 255, 255, 0.70);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(45, 100, 190, 0.08);
+}
+.table-wrap {
+  background: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(45, 100, 190, 0.08);
+}
+th { background: rgba(223, 236, 255, 0.88) !important; color: #234b80 !important; }
+td { color: #2c486e; }
+tbody tr:hover td, tr:hover { background-color: rgba(232, 243, 255, 0.72); }
+.table-wrap table, table table { background: transparent; box-shadow: none; }
+
+/* 主按钮与弹窗 */
+.btn { border-radius: 12px; }
+.btn-primary, .btn-submit {
+  background: linear-gradient(135deg, #5d9bf3, #3b7de9);
+  box-shadow: 0 8px 20px rgba(59, 125, 233, 0.24);
+}
+.btn-primary:hover { background: linear-gradient(135deg, #4d8dee, #3271dc); box-shadow: 0 10px 24px rgba(59, 125, 233, 0.30); }
+.btn-cancel { background: rgba(255, 255, 255, 0.78); color: #3c5c85; border: 1px solid rgba(150, 185, 232, 0.48); box-shadow: none; }
+.modal, .dept-modal, .modal-content, .xf-panel {
+  background: rgba(247, 251, 255, 0.92);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgba(28, 74, 145, 0.20), inset 0 1px 0 #fff;
+  color: #234266;
+}
+.modal h3, .dept-modal h3 { color: #1a3f73; }
+
+/* 公告栏浅蓝玻璃 */
+.notice-bar {
+  background: linear-gradient(90deg, rgba(228, 241, 255, 0.84), rgba(241, 247, 255, 0.82));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(150, 195, 248, 0.52);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(59, 125, 233, 0.08);
+}
+.notice-bar .notice-track { color: #2b5488; }
+.notice-bar .notice-track .notice-damaged { color: #c62828 !important; }
+.notice-edit { background: linear-gradient(135deg, #5d9bf3, #3b7de9); color: #fff; border-radius: 9px; }
+
+/* 页脚与滚动条 */
+.footer { color: #5f7ea8 !important; }
+.main ::-webkit-scrollbar, body ::-webkit-scrollbar { width: 8px; height: 8px; }
+body ::-webkit-scrollbar-thumb { background: rgba(115, 160, 222, 0.34); border-radius: 8px; }
+body ::-webkit-scrollbar-track { background: transparent; }
+</style>
+
 </head>
 <body>
 <canvas id="sonarCanvas" aria-hidden="true"></canvas>

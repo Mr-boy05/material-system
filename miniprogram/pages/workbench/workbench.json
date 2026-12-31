@@ -3,5 +3,8 @@
   "enablePullDownRefresh": true,
   "usingComponents": {
     "tabbar": "/components/tabbar/tabbar"
-  }
+  },
+  "navigationBarBackgroundColor": "#4A8CE8",
+  "backgroundColor": "#e8f1fd",
+  "backgroundColorContent": "#e8f1fd"
 }
