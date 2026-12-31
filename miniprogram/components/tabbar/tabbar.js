@@ -5,6 +5,7 @@ Component({
   data: {
     activeIndex: 0,
     tabs: [
+      { key: 'portal', label: '门户页', icon: '🌐', path: 'pages/portal/portal' },
       { key: 'workbench', label: '工作台', icon: '🏠', path: 'pages/workbench/workbench' },
       { key: 'home', label: '物资', icon: '📦', path: 'pages/home/home' },
       { key: 'records', label: '记录', icon: '📋', path: 'pages/records/records' },
@@ -28,7 +29,7 @@ Component({
       if (u.role === 'class_admin') {
         this.setData({
           tabs: this.data.tabs.filter(function (t) {
-            return t.key === 'workbench' || t.key === 'profile'
+            return t.key === 'portal' || t.key === 'workbench' || t.key === 'profile'
           })
         })
       }
