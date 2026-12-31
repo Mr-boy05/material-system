@@ -6,13 +6,15 @@ Page({
     username: '',
     password: '',
     loading: false,
-    version: ''
+    version: '',
+    fromMine: false
   },
 
-  onLoad() {
+  onLoad(options) {
+    if (options && options.from === 'mine') this.setData({ fromMine: true })
     this.loadVersion()
     if (wx.getStorageSync('token')) {
-      wx.reLaunch({ url: '/pages/workbench/workbench' })
+      wx.reLaunch({ url: this.data.fromMine ? '/pages/profile/profile' : '/pages/workbench/workbench' })
     }
   },
 
@@ -67,7 +69,7 @@ Page({
       }
       getApp().setLogin(res.token, userInfo)
       wx.showToast({ title: '登录成功', icon: 'success' })
-      setTimeout(() => wx.reLaunch({ url: '/pages/workbench/workbench' }), 400)
+      setTimeout(() => wx.reLaunch({ url: this.data.fromMine ? '/pages/profile/profile' : '/pages/workbench/workbench' }), 400)
     }).catch(err => {
       const msg = (err && err.message) || '登录失败'
       if (!force && /强制|两台|同时登录|已满/.test(msg)) {

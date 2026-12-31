@@ -81,6 +81,32 @@ Page({
     this.loadPortal()
   },
 
+  tabHome() {
+    wx.pageScrollTo({ scrollTop: 0, duration: 280 })
+  },
+
+  tabMoments() {
+    wx.pageScrollTo({
+      selector: '#secMoments',
+      duration: 300,
+      fail: () => wx.pageScrollTo({ scrollTop: 1200, duration: 300 })
+    })
+  },
+
+  tabMine() {
+    if (wx.getStorageSync('token')) {
+      wx.navigateTo({
+        url: '/pages/profile/profile',
+        fail: () => wx.reLaunch({ url: '/pages/profile/profile' })
+      })
+    } else {
+      wx.navigateTo({
+        url: '/pages/login/login?from=mine',
+        fail: () => wx.reLaunch({ url: '/pages/login/login?from=mine' })
+      })
+    }
+  },
+
   goSpace() {
     if (wx.getStorageSync('token')) {
       wx.reLaunch({ url: '/pages/workbench/workbench' })

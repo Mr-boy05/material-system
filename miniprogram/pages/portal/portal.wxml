@@ -56,7 +56,7 @@
     </view>
 
     <!-- 团学风采图片集 -->
-    <view class="p-moments" wx:if="{{moments.length}}">
+    <view class="p-moments" id="secMoments" wx:if="{{moments.length}}">
       <view class="p-sec-head">
         <view>
           <view class="p-sec-tag">MOMENTS</view>
@@ -97,4 +97,21 @@
 
     <view class="p-footer">© 2026 城治数字空间 CHENGZHI DIGITAL SPACE · 学生自主开发与运营团队</view>
   </block>
+
+  <!-- App 风格底部固定标签栏：右起第一个为「我的」 -->
+  <view class="p-tabbar">
+    <view class="p-tab" bindtap="tabHome">
+      <view class="p-tab-ic ic-home"></view>
+      <text class="p-tab-lb active">首页</text>
+    </view>
+    <view class="p-tab" bindtap="tabMoments">
+      <view class="p-tab-ic ic-pic"></view>
+      <text class="p-tab-lb">团学风采</text>
+    </view>
+    <view class="p-tab" bindtap="tabMine">
+      <view class="p-tab-ic ic-mine"></view>
+      <text class="p-tab-lb">我的</text>
+      <view class="p-mine-dot" wx:if="{{loggedIn}}"></view>
+    </view>
+  </view>
 </view>
