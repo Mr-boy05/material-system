@@ -1,8 +1,7 @@
 {
-  "navigationBarTitleText": "城治数字空间",
-  "enablePullDownRefresh": true,
-  "backgroundColor": "#F4F2EC",
-  "backgroundColorContent": "#F4F2EC",
-  "navigationStyle": "custom",
-  "navigationBarTextStyle": "dark"
+    "navigationBarTitleText":  "城治数字空间",
+    "enablePullDownRefresh":  true,
+    "backgroundColor":  "#F4F2EC",
+    "backgroundColorContent":  "#F4F2EC",
+    "navigationStyle":  "custom"
 }
