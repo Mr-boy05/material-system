@@ -27,9 +27,10 @@
     "navigationBarTitleText": "志记助手",
     "navigationBarBackgroundColor": "@navBg",
     "navigationBarTextStyle": "@navText",
-    "backgroundColor": "@bgColor",
+    "backgroundColor": "#f3f6fb",
     "backgroundTextStyle": "@bgText",
-    "enablePullDownRefresh": false
+    "enablePullDownRefresh": false,
+    "backgroundColorContent": "#f3f6fb"
   },
   "darkmode": true,
   "themeLocation": "theme.json",

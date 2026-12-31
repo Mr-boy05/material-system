@@ -24,8 +24,17 @@
   </scroll-view>
 </view>
 
-<view wx:if="{{loading}}" class="empty">加载中…</view>
-<view wx:elif="{{list.length === 0}}" class="empty">没有找到匹配的物资</view>
+<block wx:if="{{loading && !list.length}}">
+  <view class="g-skel-card" wx:for="{{4}}" wx:key="*this">
+    <view class="g-skel g-skel-thumb"></view>
+    <view class="g-skel-mid">
+      <view class="g-skel g-skel-l1"></view>
+      <view class="g-skel g-skel-l2"></view>
+      <view class="g-skel g-skel-l3"></view>
+    </view>
+  </view>
+</block>
+<view wx:elif="{{!loading && list.length === 0}}" class="empty">没有找到匹配的物资</view>
 
 <view wx:for="{{list}}" wx:key="id" class="card mat-card" data-id="{{item.id}}" bindtap="onOpenDetail">
   <image wx:if="{{item.img}}" class="thumb" id="thumb-{{item.id}}" src="{{item.img}}" mode="aspectFill"></image>

@@ -339,3 +339,17 @@ page {
   backdrop-filter: blur(24rpx) saturate(170%);
   box-shadow: 0 18rpx 30rpx -26rpx rgba(16, 52, 92, 0.55);
 }
+
+/* ===== v3.51.3 全局丝滑淡入与共享骨架屏 ===== */
+page { animation: mpPageIn 0.22s ease-out; }
+@keyframes mpPageIn { from { opacity: 0.3; } to { opacity: 1; } }
+
+.g-skel { position: relative; overflow: hidden; background: rgba(180, 198, 222, 0.34); border-radius: 12rpx; }
+.g-skel::after { content: ''; position: absolute; top: 0; left: -60%; width: 55%; height: 100%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.82), rgba(255,255,255,0)); animation: gSkelMove 1.3s ease-in-out infinite; }
+@keyframes gSkelMove { from { left: -60%; } to { left: 120%; } }
+.g-skel-card { display: flex; align-items: center; gap: 20rpx; background: rgba(255,255,255,0.78); border: 1rpx solid rgba(255,255,255,0.9); border-radius: 26rpx; padding: 24rpx 26rpx; margin: 20rpx 24rpx; box-shadow: 0 6rpx 20rpx rgba(25,118,210,0.06); }
+.g-skel-thumb { width: 108rpx; height: 108rpx; border-radius: 18rpx; flex-shrink: 0; }
+.g-skel-mid { flex: 1; }
+.g-skel-l1 { height: 28rpx; width: 58%; }
+.g-skel-l2 { height: 22rpx; width: 86%; margin-top: 16rpx; }
+.g-skel-l3 { height: 20rpx; width: 38%; margin-top: 14rpx; }

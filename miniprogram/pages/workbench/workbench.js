@@ -9,6 +9,7 @@ Page({
     userInfo: null,
     roleText: '',
     stats: {},
+    statsLoading: true,
     notice: '',
     damaged: [],
     menus: [],
@@ -81,7 +82,9 @@ Page({
         ['activity_count', Number(data.activity_count) || 0],
         ['users.active', Number((data.users || {}).active) || 0]
       ])
-    }).catch(() => {})
+    }).catch(() => {}).finally(() => {
+      if (this.data.statsLoading) this.setData({ statsLoading: false })
+    })
   },
 
   /* 统计数字递增 */

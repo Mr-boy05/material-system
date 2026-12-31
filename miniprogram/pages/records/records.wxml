@@ -3,8 +3,14 @@
   <view class="seg-item {{tab === 'all' ? 'seg-on' : ''}}" data-tab="all" bindtap="onTab">全部记录</view>
 </view>
 
-<view wx:if="{{loading}}" class="empty">加载中…</view>
-<view wx:elif="{{list.length === 0}}" class="empty">暂无领用 / 归还记录</view>
+<block wx:if="{{loading && !list.length}}">
+  <view class="g-skel-card" wx:for="{{4}}" wx:key="*this" style="display:block;">
+    <view class="g-skel g-skel-l1" style="width:46%;margin-top:0;"></view>
+    <view class="g-skel g-skel-l2" style="width:88%;"></view>
+    <view class="g-skel g-skel-l3"></view>
+  </view>
+</block>
+<view wx:elif="{{!loading && list.length === 0}}" class="empty">暂无领用 / 归还记录</view>
 
 <view wx:for="{{list}}" wx:key="id" class="card rec-card">
   <view class="row top">

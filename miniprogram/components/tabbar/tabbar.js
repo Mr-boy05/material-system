@@ -38,7 +38,10 @@ Component({
     onSwitch(e) {
       const { key, path } = e.currentTarget.dataset
       if (key === this.properties.active) return
-      wx.reLaunch({ url: '/' + path })
+      wx.redirectTo({
+        url: '/' + path,
+        fail: () => wx.reLaunch({ url: '/' + path })
+      })
     }
   }
 })

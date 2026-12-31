@@ -523,3 +523,5 @@ page {
 .grid-item:nth-child(6) { animation-delay: 0.34s; }
 .service { animation: cz-up 0.5s 0.2s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
 .notice-warn .notice-icon { animation: cz-pulse 2.4s ease-in-out infinite; }
+.stat-sk-num { width: 64rpx; height: 38rpx; margin: 4rpx auto 0; }
+.stat-sk-lb { width: 88rpx; height: 20rpx; margin: 14rpx auto 4rpx; }

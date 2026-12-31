@@ -30,7 +30,13 @@
   </view>
 
   <!-- 数据概览 -->
-  <view class="stat-row" wx:if="{{!hideBiz}}">
+  <view class="stat-row" wx:if="{{!hideBiz && statsLoading}}">
+    <view class="stat-card" wx:for="{{4}}" wx:key="*this">
+      <view class="g-skel stat-sk-num"></view>
+      <view class="g-skel stat-sk-lb"></view>
+    </view>
+  </view>
+  <view class="stat-row" wx:elif="{{!hideBiz}}">
     <view class="stat-card">
       <view class="stat-num">{{stats.material_count || 0}}</view>
       <view class="stat-lb">物资种类</view>
