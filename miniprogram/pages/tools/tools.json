@@ -1,4 +1,6 @@
 {
   "navigationBarTitleText": "小工具分享",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "backgroundColor": "#f5f7fa",
+  "backgroundColorContent": "#f5f7fa"
 }

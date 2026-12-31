@@ -1,21 +1,36 @@
 <view class="p-page">
-  <!-- 顶部品牌栏 -->
-  <view class="p-top">
-    <view class="p-brand-box">
-      <view class="p-brand">{{brand}}</view>
-      <view class="p-brand-sub">{{brandSub}}</view>
+  <!-- 沉浸式顶部毛玻璃品牌栏（右侧避让微信胶囊按钮） -->
+  <view class="p-glass-nav {{navSolid ? 'solid' : ''}}" style="padding-top: {{statusBarH}}px;">
+    <view class="p-glass-nav-inner">
+      <view class="p-glass-dot"></view>
+      <view class="p-glass-brand">{{brand}}</view>
     </view>
-    <view class="p-login-btn" bindtap="goSpace">{{loggedIn ? '个人空间 ›' : '登录 / 个人空间'}}</view>
   </view>
 
-  <!-- 加载中 / 失败提示 -->
-  <view class="p-state" wx:if="{{loading}}">正在加载门户内容…</view>
+  <view class="p-body-pad" style="padding-top: {{statusBarH + 50}}px;">
+
+  <!-- 流光骨架屏：初次加载先展示骨架，数据到了再淡入 -->
+  <view class="p-skel-wrap" wx:if="{{loading}}">
+    <view class="sk sk-hero"></view>
+    <view class="sk-card" wx:for="{{3}}" wx:key="*this">
+      <view class="sk sk-ic"></view>
+      <view class="sk-lines"><view class="sk sk-t1"></view><view class="sk sk-t2"></view></view>
+    </view>
+    <view class="sk-card sk-about">
+      <view class="sk sk-t1" style="width:38%;margin-left:0;"></view>
+      <view class="sk sk-line"></view>
+      <view class="sk sk-line" style="width:88%;margin-left:0;"></view>
+    </view>
+    <view class="sk-grid"><view class="sk sk-cell" wx:for="{{9}}" wx:key="*this"></view></view>
+  </view>
+
   <view class="p-state" wx:elif="{{loadError}}">
     <view>{{loadError}}</view>
     <view class="p-retry" bindtap="retryLoad">点击重试</view>
   </view>
 
   <block wx:else>
+    <view class="p-fade-in">
     <!-- 首屏图片轮播（无视频） -->
     <view class="p-hero-wrap" wx:if="{{heroes.length}}">
       <swiper class="p-swiper" indicator-dots="{{true}}" indicator-color="rgba(255,255,255,0.45)" indicator-active-color="#ffffff" autoplay="{{true}}" interval="5000" duration="600" circular="{{true}}">
@@ -96,15 +111,17 @@
     </view>
 
     <view class="p-footer">© 2026 城治数字空间 CHENGZHI DIGITAL SPACE · 学生自主开发与运营团队</view>
-  </block>
-
-  <!-- App 风格底部固定标签栏：右起第一个为「我的」 -->
-  <view class="p-tabbar">
-    <view class="p-tab" bindtap="tabHome">
-      <view class="p-tab-ic ic-home"></view>
-      <text class="p-tab-lb active">首页</text>
     </view>
-    <view class="p-tab" bindtap="tabMoments">
+  </block>
+  </view>
+
+  <!-- 圆角浮起液态玻璃底部标签栏：右起第一个为「我的」 -->
+  <view class="p-tabbar-float">
+    <view class="p-tab {{activeTab === 'home' ? 'on' : ''}}" bindtap="tabHome">
+      <view class="p-tab-ic ic-home"></view>
+      <text class="p-tab-lb">首页</text>
+    </view>
+    <view class="p-tab {{activeTab === 'moments' ? 'on' : ''}}" bindtap="tabMoments">
       <view class="p-tab-ic ic-pic"></view>
       <text class="p-tab-lb">团学风采</text>
     </view>

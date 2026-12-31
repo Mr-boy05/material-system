@@ -9,6 +9,10 @@
 
   <view class="count" wx:if="{{!loading}}">共 {{files.length}} 份文档</view>
 
+  <block wx:if="{{loading && !files.length}}">
+    <view class="sk-row" wx:for="{{4}}" wx:key="*this"><view class="sk-blk sk-ic-b"></view><view class="sk-mid"><view class="sk-blk sk-l1"></view><view class="sk-blk sk-l2"></view></view></view>
+  </block>
+
   <view class="empty" wx:if="{{!loading && !files.length}}">该分类下暂无文档</view>
 
   <view class="doc" wx:for="{{files}}" wx:key="id">

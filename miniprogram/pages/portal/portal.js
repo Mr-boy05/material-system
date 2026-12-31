@@ -11,6 +11,10 @@ Page({
     loading: true,
     loadError: '',
     loggedIn: false,
+    statusBarH: 24,
+    navBarH: 44,
+    navSolid: false,
+    activeTab: 'home',
     brand: '城治数字空间',
     brandSub: 'CHENGZHI DIGITAL SPACE',
     ctaText: '进入个人空间',
@@ -28,11 +32,25 @@ Page({
   },
 
   onLoad() {
+    let statusBarH = 24
+    try {
+      const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+      if (win && win.statusBarHeight) statusBarH = win.statusBarHeight
+    } catch (e) {}
+    this.setData({ statusBarH })
     this.loadPortal()
   },
 
   onShow() {
     this.setData({ loggedIn: !!wx.getStorageSync('token') })
+  },
+
+  onPageScroll(e) {
+    const st = (e && e.scrollTop) || 0
+    const solid = st > 60
+    if (solid !== this.data.navSolid) this.setData({ navSolid: solid })
+    const tab = st > 820 ? 'moments' : 'home'
+    if (tab !== this.data.activeTab) this.setData({ activeTab: tab })
   },
 
   onPullDownRefresh() {
@@ -82,10 +100,12 @@ Page({
   },
 
   tabHome() {
-    wx.pageScrollTo({ scrollTop: 0, duration: 280 })
+    this.setData({ activeTab: 'home' })
+    wx.pageScrollTo({ scrollTop: 0, duration: 300 })
   },
 
   tabMoments() {
+    this.setData({ activeTab: 'moments' })
     wx.pageScrollTo({
       selector: '#secMoments',
       duration: 300,

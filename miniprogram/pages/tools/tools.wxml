@@ -1,5 +1,9 @@
 <view class="page">
 
+  <block wx:if="{{loading && !links.length}}">
+    <view class="sk-row" wx:for="{{4}}" wx:key="*this"><view class="sk-blk sk-ic-b"></view><view class="sk-mid"><view class="sk-blk sk-l1"></view><view class="sk-blk sk-l2"></view></view></view>
+  </block>
+
   <view class="tip">{{canManage ? '点击卡片复制链接；点右侧「⋯」可编辑或删除' : '公共小工具 · 无需登录，点击卡片即可复制链接'}}</view>
 
   <view class="empty" wx:if="{{!loading && !links.length}}">{{canManage ? '暂无分享的工具，点右下角＋添加' : '暂未发布公开小工具'}}</view>

@@ -24,7 +24,7 @@ Page({
   },
 
   goPortal() {
-    wx.reLaunch({ url: '/pages/portal/portal' })
+    wx.navigateBack({ fail: () => wx.reLaunch({ url: '/pages/portal/portal' }) })
   },
 
   onShareAppMessage() {

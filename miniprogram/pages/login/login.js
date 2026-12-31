@@ -19,7 +19,7 @@ Page({
   },
 
   goPortal() {
-    wx.reLaunch({ url: '/pages/portal/portal' })
+    wx.navigateBack({ fail: () => wx.reLaunch({ url: '/pages/portal/portal' }) })
   },
 
   loadVersion() {
@@ -69,7 +69,13 @@ Page({
       }
       getApp().setLogin(res.token, userInfo)
       wx.showToast({ title: '登录成功', icon: 'success' })
-      setTimeout(() => wx.reLaunch({ url: this.data.fromMine ? '/pages/profile/profile' : '/pages/workbench/workbench' }), 400)
+      setTimeout(() => {
+        if (this.data.fromMine) {
+          wx.redirectTo({ url: '/pages/profile/profile', fail: () => wx.reLaunch({ url: '/pages/profile/profile' }) })
+        } else {
+          wx.reLaunch({ url: '/pages/workbench/workbench' })
+        }
+      }, 400)
     }).catch(err => {
       const msg = (err && err.message) || '登录失败'
       if (!force && /强制|两台|同时登录|已满/.test(msg)) {

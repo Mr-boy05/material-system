@@ -61,3 +61,45 @@ page { background: #F4F2EC; }
 .ic-pic { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239A8B6F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 15.5l-4.5-4.5L6 20'/%3E%3C/svg%3E"); }
 .ic-mine { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239A8B6F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E"); }
 .p-mine-dot { position: absolute; top: 6rpx; right: calc(50% - 26rpx); width: 12rpx; height: 12rpx; border-radius: 50%; background: #2DB56D; border: 2rpx solid #FFFDF9; }
+
+/* ===== v3.51.2 沉浸式玻璃 + 骨架屏 + 圆角浮起导航 ===== */
+page { background: #F4F2EC; }
+.p-page { padding-top: 0 !important; padding-bottom: 210rpx; background: radial-gradient(circle at 12% 2%, rgba(216,184,120,0.20), transparent 46%), radial-gradient(circle at 94% 16%, rgba(125,178,166,0.16), transparent 44%), linear-gradient(180deg, #F6F3EB 0%, #F4F2EC 100%); }
+.p-body-pad { padding: 8rpx 24rpx 0; }
+
+.p-glass-nav { position: fixed; left: 0; right: 0; top: 0; z-index: 90; transition: background 0.25s ease, box-shadow 0.25s ease; background: transparent; }
+.p-glass-nav.solid { background: rgba(250,248,243,0.82); backdrop-filter: blur(20rpx) saturate(160%); -webkit-backdrop-filter: blur(20rpx) saturate(160%); box-shadow: 0 4rpx 20rpx rgba(96,76,36,0.06); border-bottom: 1rpx solid rgba(220,208,184,0.35); }
+.p-glass-nav-inner { height: 88rpx; padding: 0 30rpx; display: flex; align-items: center; gap: 12rpx; }
+.p-glass-dot { width: 16rpx; height: 16rpx; border-radius: 50%; background: linear-gradient(135deg, #D8B366, #A87C2C); box-shadow: 0 0 0 6rpx rgba(212,172,92,0.18); }
+.p-glass-brand { font-size: 30rpx; font-weight: 800; letter-spacing: 2rpx; color: #2E2517; }
+
+.p-fade-in { animation: pFadeUp 0.42s ease-out both; }
+@keyframes pFadeUp { from { opacity: 0; transform: translateY(18rpx); } to { opacity: 1; transform: translateY(0); } }
+
+/* 流光骨架屏 */
+.p-skel-wrap { padding-top: 8rpx; }
+.sk { position: relative; overflow: hidden; background: #E8E2D5; border-radius: 14rpx; }
+.sk::after { content: ''; position: absolute; top: 0; left: -60%; width: 55%; height: 100%; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.72) 50%, rgba(255,255,255,0) 100%); animation: skShimmer 1.35s ease-in-out infinite; }
+@keyframes skShimmer { 0% { left: -60%; } 100% { left: 120%; } }
+.sk-hero { height: 460rpx; border-radius: 28rpx; }
+.sk-card { display: flex; align-items: center; gap: 20rpx; background: rgba(255,255,255,0.78); border-radius: 24rpx; padding: 22rpx 24rpx; margin-top: 18rpx; }
+.sk-ic { width: 80rpx; height: 80rpx; border-radius: 20rpx; flex-shrink: 0; }
+.sk-lines { flex: 1; }
+.sk-t1 { height: 26rpx; width: 52%; margin-left: 24rpx; }
+.sk-lines .sk-t1 { margin-left: 0; }
+.sk-t2 { height: 20rpx; width: 78%; margin-top: 16rpx; }
+.sk-about { display: block; }
+.sk-line { height: 22rpx; width: 100%; margin-top: 18rpx; margin-left: 0; }
+.sk-grid { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 26rpx; }
+.sk-cell { flex: 0 0 225rpx; width: 225rpx; height: 225rpx; margin-bottom: 12rpx; border-radius: 18rpx; }
+
+/* 圆角浮起液态玻璃底部导航 */
+.p-tabbar-float { position: fixed; left: 28rpx; right: 28rpx; bottom: calc(22rpx + env(safe-area-inset-bottom)); z-index: 99; height: 110rpx; border-radius: 999rpx; background: rgba(255,253,249,0.76); backdrop-filter: blur(28rpx) saturate(180%); -webkit-backdrop-filter: blur(28rpx) saturate(180%); border: 1.5rpx solid rgba(255,255,255,0.88); box-shadow: 0 18rpx 44rpx rgba(82,62,26,0.14), inset 0 1rpx 0 rgba(255,255,255,0.9); display: flex; align-items: center; justify-content: space-between; padding: 10rpx 14rpx; box-sizing: border-box; }
+.p-tabbar-float .p-tab { position: relative; flex: 1; height: 100%; border-radius: 999rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: background 0.25s ease, transform 0.2s ease; }
+.p-tabbar-float .p-tab.on { background: linear-gradient(135deg, rgba(232,204,140,0.42), rgba(212,172,92,0.26)); box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.75); }
+.p-tabbar-float .p-tab-lb { font-size: 21rpx; color: #8C7E65; margin-top: 4rpx; font-weight: 600; }
+.p-tabbar-float .p-tab.on .p-tab-lb { color: #9A6D20; font-weight: 800; }
+.p-tabbar-float .ic-home { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A87C2C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5L12 3l9 7.5'/%3E%3Cpath d='M5 9.5V21h14V9.5'/%3E%3Cpath d='M9.5 21v-6h5v6'/%3E%3C/svg%3E"); }
+.p-tabbar-float .ic-pic { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238C7E65' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='3'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M21 15.5l-4.5-4.5L6 20'/%3E%3C/svg%3E"); }
+.p-tabbar-float .ic-mine { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238C7E65' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E"); }
+.p-tabbar-float .p-mine-dot { top: 10rpx; right: calc(50% - 24rpx); width: 11rpx; height: 11rpx; background: #2DB56D; border: 2rpx solid #FFFDF9; border-radius: 50%; position: absolute; }

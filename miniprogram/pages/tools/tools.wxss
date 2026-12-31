@@ -258,3 +258,13 @@
 .btn-dis {
   opacity: 0.55;
 }
+
+
+.sk-row { display: flex; align-items: center; gap: 20rpx; background: rgba(255,255,255,0.85); border-radius: 20rpx; padding: 24rpx; margin-top: 16rpx; }
+.sk-blk { position: relative; overflow: hidden; background: #E5E1D8; border-radius: 12rpx; }
+.sk-blk::after { content: ''; position: absolute; top: 0; left: -60%; width: 55%; height: 100%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.75), rgba(255,255,255,0)); animation: skMove 1.35s ease-in-out infinite; }
+@keyframes skMove { from { left: -60%; } to { left: 120%; } }
+.sk-ic-b { width: 76rpx; height: 76rpx; flex-shrink: 0; border-radius: 18rpx; }
+.sk-mid { flex: 1; }
+.sk-l1 { height: 26rpx; width: 60%; }
+.sk-l2 { height: 20rpx; width: 85%; margin-top: 16rpx; }
